@@ -64,6 +64,24 @@
 - Cost
 
 
+### Describe how instances of each model connect to instances of at least two other models
+
+
+## Communities/Organizations
+- Green Spaces: Communities/Organizations that frequent specific Green Spaces
+- Programs/Events: Communities/Organizations that are holding those specific Programs/Events
+
+
+## Green Spaces
+- Communities/Organizations: Green Spaces that are frequented by specific Communities/Organizations
+- Programs/Events: Green Spaces where specific Programs/Events take place.
+
+
+## Programs/Events
+- Communities/Organizations: Programs/Events held by specific Communities/Organizations
+- Green Spaces: Programs/Events that take place in specific Green Spaces
+
+
 ### Describe at least two types of media for each model
 - Model 1: text, videos, and website link
 - Model 2: text, images, and maps
