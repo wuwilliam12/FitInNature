@@ -15,9 +15,9 @@ function Splash() {
           <div className="collapse navbar-collapse" id="navbarNav">
             <ul className="navbar-nav ms-auto">
               <li className="nav-item"><Link className="nav-link" to="/about">About</Link></li>
-              <li className="nav-item"><Link className="nav-link" to="/models/model1">Model 1</Link></li>
-              <li className="nav-item"><Link className="nav-link" to="/models/model2">Model 2</Link></li>
-              <li className="nav-item"><Link className="nav-link" to="/models/model3">Model 3</Link></li>
+              <li className="nav-item"><Link className="nav-link" to="/models/communities_organizations">Communities/Organizations</Link></li>
+              <li className="nav-item"><Link className="nav-link" to="/models/green_spaces">Green Spaces</Link></li>
+              <li className="nav-item"><Link className="nav-link" to="/models/events_programs">Programs/Events</Link></li>
             </ul>
           </div>
         </div>
