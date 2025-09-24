@@ -1,0 +1,11 @@
+stages: [deploy]
+
+deploy:
+  stage: deploy
+  image: amazon/aws-cli:2
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - aws --version
+    - aws s3 sync public "s3://$S3_BUCKET" --delete
+    - aws cloudfront create-invalidation --distribution-id "$CF_DISTRIBUTION_ID" --paths "/*"
