@@ -24,9 +24,16 @@ function Green_Spaces_Instance3() {
       </nav>
 
       <div className="container py-5">
-        <h1>...</h1>
-        <p>...</p>
-        <p>...</p>
+        <h1>Pease Park</h1>
+        <p>Type: Park</p>
+        <p>City/Address: 1100 Kingsbury St, Austin, TX 78703</p>
+        <p>Proximity: ...</p>
+        <p>Size: ...</p>
+        <p>Local Communities/Organizations: <Link className="instance-link" to="../models/communities_organizations/instances/Communities_Instance3">Nature Spirit Yoga</Link></p>
+        <p>Upcoming Events: <Link className="instance-link" to="../models/events_programs/instances/Events_Instance3">Yoga at Pease Park</Link></p>
+        <br />
+        <p>TODO: fill in missing info</p>
+        <p>TODO: include media</p>
       </div>
 
       <footer className="bg-dark text-light text-center py-3 mt-5">

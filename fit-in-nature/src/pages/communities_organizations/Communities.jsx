@@ -27,9 +27,9 @@ function Communities() {
         <h1>...</h1>
         <p>...</p>
         <p>...</p>
-        <p><Link className="instance-link" to="./instances/Communities_Instance1">Communities_Instance1</Link></p>
-        <p><Link className="instance-link" to="./instances/Communities_Instance2">Communities_Instance2</Link></p>
-        <p><Link className="instance-link" to="./instances/Communities_Instance3">Communities_Instance3</Link></p>
+        <p><Link className="instance-link" to="./instances/Communities_Instance1">Drum Community</Link></p>
+        <p><Link className="instance-link" to="./instances/Communities_Instance2">Gevity Club</Link></p>
+        <p><Link className="instance-link" to="./instances/Communities_Instance3">Nature Spirit Yoga</Link></p>
       </div>
 
       <footer className="bg-dark text-light text-center py-3 mt-5">
