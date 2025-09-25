@@ -27,9 +27,9 @@ function Events() {
         <h1>...</h1>
         <p>...</p>
         <p>...</p>
-        <p><Link className="instance-link" to="./instances/Events_Instance1">Events_Instance1</Link></p>
-        <p><Link className="instance-link" to="./instances/Events_Instance2">Events_Instance2</Link></p>
-        <p><Link className="instance-link" to="./instances/Events_Instance3">Events_Instance3</Link></p>
+        <p><Link className="instance-link" to="./instances/Events_Instance1">Weekly Drum Circle at Barton Springs</Link></p>
+        <p><Link className="instance-link" to="./instances/Events_Instance2">Yoga & Watercoloring at Mueller Park</Link></p>
+        <p><Link className="instance-link" to="./instances/Events_Instance3">Yoga at Pease Park</Link></p>
       </div>
 
       <footer className="bg-dark text-light text-center py-3 mt-5">

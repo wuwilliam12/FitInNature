@@ -27,9 +27,9 @@ function Green_Spaces() {
         <h1>...</h1>
         <p>...</p>
         <p>...</p>
-        <p><Link className="instance-link" to="./instances/Green_Spaces_Instance1">Green_Spaces_Instance1</Link></p>
-        <p><Link className="instance-link" to="./instances/Green_Spaces_Instance2">Green_Spaces_Instance2</Link></p>
-        <p><Link className="instance-link" to="./instances/Green_Spaces_Instance3">Green_Spaces_Instance3</Link></p>
+        <p><Link className="instance-link" to="./instances/Green_Spaces_Instance1">Barton Springs</Link></p>
+        <p><Link className="instance-link" to="./instances/Green_Spaces_Instance2">Mueller Park</Link></p>
+        <p><Link className="instance-link" to="./instances/Green_Spaces_Instance3">Pease Park</Link></p>
       </div>
 
       <footer className="bg-dark text-light text-center py-3 mt-5">

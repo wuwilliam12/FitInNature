@@ -49,6 +49,17 @@ const TEAM = [
     ],
     gitlab: { username: "wuwil1216", email: "william@example.edu" },
   },
+    {
+    name: "Aarish Rajwani",
+    photo: "https://placehold.co/240x240?text=Aarish",
+    bio: "about me:",
+    responsibilities: [
+      "Responsibilities 1",
+      "Responsibilities 2",
+      "Responsibilities 3",
+    ],
+    gitlab: { username: "AarishRajwani", email: "aarishrajwani1@gmail.com" },
+  }
 ];
 
 function About() {
