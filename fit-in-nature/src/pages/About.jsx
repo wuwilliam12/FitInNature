@@ -11,7 +11,7 @@ const TEAM = [
       "Frontend architecture (React + Bootstrap)",
       "About page & site polish",
     ],
-    gitlab: { username: "Maggy.chinta", email: "maggy.chinta@gmail.com" },
+    gitlab: { username: "maggy.chinta", email: "maggy.chinta@gmail.com" },
   },
   {
     name: "Noga Rosenberg",
