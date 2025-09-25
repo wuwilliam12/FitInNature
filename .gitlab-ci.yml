@@ -1,0 +1,42 @@
+stages: [deploy]
+
+variables:
+  # Prevent AWS CLI from paging output
+  AWS_PAGER: ""
+
+deploy:
+  stage: deploy
+  image: amazon/aws-cli:2
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  before_script:
+    - aws --version
+    - test -d public  # ensure your site files exist
+  script:
+    # 1) Upload HTML with short/no caching so edits show quickly
+    - |
+      aws s3 sync public "s3://$S3_BUCKET" --delete \
+        --exclude "assets/*" \
+        --cache-control "no-store, max-age=0" \
+        --content-type text/html \
+        --metadata-directive REPLACE \
+        --exclude ".DS_Store"
+    # 2) Upload static assets with long caching + immutable
+    - |
+      if [ -d public/assets ]; then
+        aws s3 sync public/assets "s3://$S3_BUCKET/assets" --delete \
+          --cache-control "public, max-age=31536000, immutable" \
+          --exclude ".DS_Store"
+      fi
+    # 3) Invalidate CloudFront so new files show immediately
+    - aws cloudfront create-invalidation \
+        --distribution-id "$CF_DISTRIBUTION_ID" \
+        --paths "/*"
+  environment:
+    name: production
+    url: $PUBLIC_BASE_URL
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      dotenv: # optional; surface the domain for later jobs
