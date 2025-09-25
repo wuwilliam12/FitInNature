@@ -7,6 +7,9 @@ variables:
 deploy:
   stage: deploy
   image: amazon/aws-cli:latest
+  # Add explicit shell
+  variables:
+    SHELL: "/bin/bash"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
@@ -14,13 +17,13 @@ deploy:
     - test -d public  # ensure your site files exist
   script:
     # 1) Upload HTML with short/no caching so edits show quickly
-    - |
-      aws s3 sync public "s3://$S3_BUCKET" --delete \
-        --exclude "assets/*" \
-        --cache-control "no-store, max-age=0" \
-        --content-type text/html \
-        --metadata-directive REPLACE \
-        --exclude ".DS_Store"
+    - >
+      aws s3 sync public "s3://$S3_BUCKET" --delete
+      --exclude "assets/*"
+      --cache-control "no-store, max-age=0"
+      --content-type text/html
+      --metadata-directive REPLACE
+      --exclude ".DS_Store"
     # 2) Upload static assets with long caching + immutable
     - |
       if [ -d public/assets ]; then
@@ -29,9 +32,10 @@ deploy:
           --exclude ".DS_Store"
       fi
     # 3) Invalidate CloudFront so new files show immediately
-    - aws cloudfront create-invalidation \
-        --distribution-id "$CF_DISTRIBUTION_ID" \
-        --paths "/*"
+    - >
+      aws cloudfront create-invalidation
+      --distribution-id "$CF_DISTRIBUTION_ID"
+      --paths "/*"
   environment:
     name: production
     url: $PUBLIC_BASE_URL
@@ -39,4 +43,4 @@ deploy:
     when: always
     expire_in: 1 week
     reports:
-      dotenv: # optional; surface the domain for later jobs
+      dotenv: deploy.env  # specify the actual file name
