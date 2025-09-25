@@ -6,7 +6,7 @@ variables:
 
 deploy:
   stage: deploy
-  image: amazon/aws-cli:2
+  image: amazon/aws-cli:latest
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
