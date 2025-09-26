@@ -6,13 +6,11 @@ variables:
 
 deploy:
   stage: deploy
-  image: amazon/aws-cli:latest
-  # Add explicit shell
-  variables:
-    SHELL: "/bin/bash"
+  image: alpine:latest
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
+    - apk add --no-cache aws-cli
     - aws --version
     - test -d public  # ensure your site files exist
   script:
