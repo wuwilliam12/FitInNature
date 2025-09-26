@@ -55,7 +55,7 @@ const TEAM = [
         "Infra (AWS/GCP) + HTTPS",
         "Monitoring & error budgets",
       ],
-      gitlab: { username: "wuwil1216", email: "wuwil1216@gmail.com" },
+      gitlab: { username: "wuwil1216", email: "156850936+wuwilliam12@users.noreply.github.com" },
       unitTests: 0,
     },
     {
