@@ -7,22 +7,48 @@ import Footer from "../../components/Footer";
 function Events_Instance3() {
   return (
     <>
-      < Navigation/>
+      <Navigation />
 
       <div className="container py-5">
-        <h1>Yoga at Pease Park</h1>
-        <p>More Info: <Link className="event-link" to="https://www.eventbrite.com/e/yoga-at-pease-park-tickets-1677279360719?aff=ebdssbdestsearch">https://www.eventbrite.com/e/yoga-at-pease-park-tickets-1677279360719?aff=ebdssbdestsearch</Link></p>
+        <h1>Ranger-Led Hike at McKinney Falls</h1>
+        <p>
+          More Info:{" "}
+          <Link
+            className="event-link"
+            to="https://tpwd.texas.gov/state-parks/mckinney-falls/park_events"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            https://tpwd.texas.gov/state-parks/mckinney-falls/park_events
+          </Link>
+        </p>
         <p>Type: Social, Health</p>
-        <p>Date: 10/05/2025</p>
-        <p>Address: 2208 Parkway Austin, TX 78703</p>
-        <p>Cost: Free</p>
-        <p>Events/Programs Host: <Link className="instance-link" to="../models/communities_organizations/instances/Communities_Instance3">Nature Spirit Yoga</Link></p>
-        <p>Event Location: <Link className="instance-link" to="../models/green_spaces/instances/Green_Spaces_Instance3">Pease Park</Link></p>
+        <p>Date: 10/19/2025</p>
+        <p>Address: 5808 McKinney Falls Pkwy, Austin, TX 78744</p>
+        <p>Cost: $10</p>
+        <p>
+          Events/Programs Host:{" "}
+          <Link
+            className="instance-link"
+            to="../models/communities_organizations/instances/Communities_Instance3"
+          >
+            Friends of McKinney Falls
+          </Link>
+        </p>
+        <p>
+          Event Location:{" "}
+          <Link
+            className="instance-link"
+            to="../models/green_spaces/instances/Green_Spaces_Instance3"
+          >
+            McKinney Falls State Park
+          </Link>
+        </p>
         <br />
         <p>TODO: include media</p>
       </div>
 
-      < Footer/>
+      <Footer />
     </>
   );
 }

@@ -4,14 +4,6 @@ import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
 
-// GreenSpace type for reference
-// {
-//   name: string;
-//   address: string;
-//   operator: string;
-//   city: string;
-//   country: string;
-// }
 
 function Green_Spaces() {
   const [spaces, setSpaces] = useState([]);
@@ -68,6 +60,7 @@ function Green_Spaces() {
                 <div className="card-footer text-center">
                   <Link
                     to={`./instances/Green_Spaces_Instance${index + 1}`}
+                    state={{ space: s }}
                     className="btn btn-primary"
                   >
                     View {s.name}
