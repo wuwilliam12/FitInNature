@@ -34,7 +34,7 @@ deploy:
     - >
       aws cloudfront create-invalidation
       --distribution-id "$CF_DISTRIBUTION_ID"
-      --paths "/*"
+      --paths "/*" || echo "CloudFront invalidation failed, continuing..."
   environment:
     name: production
     url: $PUBLIC_BASE_URL
