@@ -13,88 +13,123 @@ function Splash() {
     <>
       < Navigation/>
 
-      <div class="body">
-        <div class="container-fluid">
-          <div class="row">
-            <div class="col-sm-8">
+      <div class="back">
+        <div className="container-fluid">
+          <div className="row mt-3 p-5">
+            <div className="col-sm-7">
               {/* Carousel */}
-              <div id="mainCarousel" class="carousel slide" data-bs-ride="carousel">
-                <div class="carousel-inner">
-                  <div class="carousel-item active">
-                    <img src="/img/slide1.webp" class="d-block w-100 rounded img-fluid" alt="First slide"></img>
-                    <div class="carousel-caption d-none d-md-block">
-                      <h3>First slide label</h3>
-                      <p>Nulla vitae elit libero, a pharetra augue mollis interdum.</p>
+              <div id="mainCarousel" className="carousel slide" data-bs-ride="carousel">
+                <div className="carousel-inner">
+                  <div className="carousel-item active">
+                    <div className="carousel-grad">
+                      <img src="/img/slide1.webp" className="carousel-img" alt="First slide"></img>
+                    </div>
+                    <div className="carousel-caption d-none d-md-block">
+                      <h3>Discover hidden gems!</h3>
+                      <p>Utilize our databse to find the green space for you!</p>
                     </div>
                   </div>
-                  <div class="carousel-item">
-                    <img src="/img/slide2.webp" class="d-block w-100 rounded img-fluid" alt="Second slide"></img>
-                    <div class="carousel-caption d-none d-md-block">
-                      <h3>Second slide label</h3>
-                      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                  <div className="carousel-item">
+                    <div className="carousel-grad">
+                      <img src="/img/slide2.webp" className="carousel-img" alt="Second slide"></img>
+                    </div>
+                    <div className="carousel-caption d-none d-md-block">
+                      <h3>Reconnect with nature</h3>
+                      <p>Touch grass.</p>
                     </div>
                   </div>
-                  <div class="carousel-item">
-                    <img src="/img/slide3.jpg" class="d-block w-100 rounded img-fluid" alt="Third slide"></img>
-                    <div class="carousel-caption d-none d-md-block">
-                      <h3>Third slide label</h3>
-                      <p>Praesent commodo cursus magna, vel scelerisque nisl c.</p>
+                  <div className="carousel-item">
+                    <div className="carousel-grad">
+                      <img src="/img/slide3.jpg" className="carousel-img" alt="Third slide"></img>
+                    </div>
+                    <div className="carousel-caption d-none d-md-block">
+                      <h3>"Have you seen the trees?"</h3>
+                      <p>Greenlight for socialization</p>
                     </div>
                   </div>
                 </div>
-                <button class="carousel-control-prev" type="button" data-bs-target="#mainCarousel" data-bs-slide="prev">
-                  <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                  <span class="visually-hidden">Previous</span>
+                <button className="carousel-control-prev" type="button" data-bs-target="#mainCarousel" data-bs-slide="prev">
+                  <span className="carousel-control-prev-icon" aria-hidden="true"></span>
+                  <span className="visually-hidden">Previous</span>
                 </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#mainCarousel" data-bs-slide="next">
-                  <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                  <span class="visually-hidden">Next</span>
+                <button className="carousel-control-next" type="button" data-bs-target="#mainCarousel" data-bs-slide="next">
+                  <span className="carousel-control-next-icon" aria-hidden="true"></span>
+                  <span className="visually-hidden">Next</span>
                 </button>
               </div>
             </div>
 
             {/* Introduction */}
-            <div class="col-sm-4 p-2">
-              <div class="container">
+            <div className="col-sm-5 p-2 d-flex align-items-center">
+              <div className="container m-5">
                 <h1>Find your place in a greener life.</h1>
                 <p>Discover new opportunities in your community and places closer to nature!</p>
-                <a href="/about" class="btn btn-success about-btn">Find Out More About Us!</a>
+                <a href="/about" className="btn btn-success about-btn">Find Out More About Us!</a>
               </div>
             </div>
           </div>
 
-          <div class="row">
-            <div class="card text-bg-dark">
-              <img src="/img/row2.avif" class="card-img" alt="Greener pastures"></img>
-              <div class="card-img-overlay">
-                <h1 class="card-title">Greener pastures</h1>
-                <p class="card-text">Find parks and greenspaces near you.</p>
-              </div>
-            </div>
-          </div>
+          <a className="row" href="/models/green_spaces">
+            <div className="col-12 p-0">
+              <div className="position-relative">
+                <img
+                  src="/img/row2.avif"
+                  alt="Greener pastures"
+                  className="img-fluid w-100"
+                  style={{ height: '60vh', objectFit: 'cover' }}
+                />
 
-          <div class="row">
-            <div class="col">
-              <div class="card text-bg-dark">
-                <img src="/img/row2.avif" class="card-img" alt="Your next event"></img>
-                <div class="card-img-overlay">
-                  <h1 class="card-title">Your next event.</h1>
-                  <p class="card-text">Attend Events!</p>
+                {/* Gradiented overlay */}
+                <div
+                  className="position-absolute top-0 start-0 w-100 h-100"
+                  style={{
+                    backgroundImage: `radial-gradient(
+                      circle at center,
+                      rgba(34, 34, 34, 0.8),
+                      rgba(116, 116, 116, 0),
+                      rgba(255, 255, 255, 0.8)
+                    )`,
+                  }}
+                ></div>
+
+                <div className="position-absolute top-50 start-50 translate-middle text-white text-center p-4 rounded">
+                  <h1 className="fs-1 fw-bold mb-3" style={{ color: "white" }}>Greener Pastures</h1>
+                  <p className="fs-3">Find parks and greenspaces near you.</p>
                 </div>
               </div>
             </div>
+          </a>
 
-            <div class="col">
-              <div class="card text-bg-dark">
-                <img src="/img/row2.avif" class="card-img" alt="Greener pastures"></img>
-                <div class="card-img-overlay">
-                  <h1 class="card-title">Find your community.</h1>
-                  <p class="card-text">Find and join groups near you!</p>
+          {/* Bottom Cards */}
+          <div className="row mt-3 p-5">
+            <div className="col-6 d-flex">
+              <a className="card flex-fill" href="/models/events_programs">
+                <div className="card-grad">
+                  <img src="/img/row3-1.webp" className="card-img" alt="Your next event"></img>
                 </div>
-              </div>
+                
+                <div className="card-img-overlay m-3" style={{color: 'white'}}>
+                  <h1>Your next event.</h1>
+                  <p className="card-text">Attend Events!</p>
+                </div>
+              </a>
+            </div>
+
+            <div className="col-6 d-flex">
+              <a className="card flex-fill" href="/models/communities_organizations">
+                <div className="card-grad">
+                  <img src="/img/row3-2.png" className="card-img" alt="Greener pastures"></img>
+                </div>
+
+                <div className="card-img-overlay m-3" style={{color: 'white'}}>
+                  <h1>Find your community.</h1>
+                  <p>Find and join groups near you!</p>
+                </div>
+              </a>
             </div>
           </div>
         </div>
+
       </div>
       
       < Footer/>

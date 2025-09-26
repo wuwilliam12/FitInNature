@@ -13,6 +13,7 @@ function Navigation() {
             <img src="/logo192.png" width="30" height="30" alt="" class="d-inline-block align-top p-1"></img>
             Fit In Nature
           </Link>
+          
           <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span className="navbar-toggler-icon"></span>
           </button>
