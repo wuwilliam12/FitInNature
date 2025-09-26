@@ -1,7 +1,9 @@
 # CS373 Fall 2025 55085_05
 
+
 ### Canvas / Slack group number
 - 55085_05
+
 
 ### Names, EID, and GitLab-ID of the team members
 - Meghana Chinta
@@ -20,9 +22,11 @@
     - EID:       wrw827
     - GitLab ID: wuwil1216
 
+
 ### Git Info
 - Git SHA: ...
 - GitLab Pipelines: ...
+
 
 ### Other
 - Estimated completion time: ...
@@ -32,13 +36,17 @@
 
 
 
+
 # Project Proposal
+
 
 ### Name of the project (alphanumeric, no spaces, max 32 chars; this will also be your URL)
 - FitInNature
 
+
 ### The proposed project
 - FitInNature is a website created to help low-income individuals looking for cost-effective, healthy means of reconnecting with nature and their local communities by finding the nearest green spaces to them with the best activities and groups to take part in. 
+
 
 ### URLs of at least three data sources that you will programmatically scrape
 - https://www.eventbrite.com/
@@ -46,15 +54,18 @@
 - https://ridb.recreation.gov/docs#/
 - https://serpapi.com/google-events-api
 
+
 ### At least three models
 1. Communities/Organizations
 2. Green Spaces (parks, trails)
 3. Programs/Events 
 
+
 ### An estimate of the number of instances of each model
 1. About 50 instances
 2. About 250 instances
 3. About 400 instances
+
 
 ### Describe five of those attributes for each model that will be on the cards and that you can filter or sort by
 #### Communities/Organizations
@@ -76,6 +87,7 @@
 - Type (music, sports, etc.)
 - Cost
 
+
 ### Describe how instances of each model connect to instances of at least two other models
 #### Communities/Organizations
 - Green Spaces: Communities/Organizations that frequent specific Green Spaces
@@ -87,10 +99,12 @@
 - Communities/Organizations: Programs/Events held by specific Communities/Organizations
 - Green Spaces: Programs/Events that take place in specific Green Spaces
 
+
 ### Describe at least two types of media for each model
 - Model 1: text, videos, and website link
 - Model 2: text, images, and maps
 - Model 3: text, images, and website link
+
 
 ### Describe three questions that your site will answer
 - What green spaces are in your area?
