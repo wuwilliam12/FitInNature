@@ -56,6 +56,11 @@ function About() {
     load();
   }, []);
 
+  const totalUnitTests = useMemo(
+    () => TEAM.reduce((sum, m) => sum + (Number(m.unitTests) || 0), 0),
+    []
+  );
+
   const totalCommits = useMemo(
     () =>
       (contributors || []).reduce(
@@ -76,7 +81,7 @@ function About() {
 
   return (
     <>
-      < Navigation/>
+      <Navigation />
 
       <div className="container py-5">
         <h1 className="mb-4">About the Team</h1>
@@ -89,8 +94,11 @@ function About() {
             <span className="badge bg-success me-2">
               Commits: {totalCommits}
             </span>
-            <span className="badge bg-info text-dark">
+            <span className="badge bg-info text-dark me-2">
               Issues: {totalIssues}
+            </span>
+            <span className="badge bg-primary">
+              Unit tests: {totalUnitTests}
             </span>
           </div>
         </div>
@@ -122,7 +130,13 @@ function About() {
                     src={member.photo}
                     alt={`${member.name} headshot`}
                     className="card-img-top"
-                    style={{ objectFit: "cover", height: 240 }}
+                    style={{
+                      height: 240,
+                      width: "100%",
+                      objectFit: "contain",
+                      objectPosition: "center",
+                      backgroundColor: "#f8f9fa", // neutral backdrop for letterboxing
+                    }}
                   />
                   <div className="card-body d-flex flex-column">
                     <h5 className="card-title mb-1">{member.name}</h5>
@@ -134,6 +148,9 @@ function About() {
                       </span>
                       <span className="badge bg-info text-dark">
                         Issues: {userIssues.length}
+                      </span>
+                      <span className="badge bg-primary">
+                        Unit tests: {member.unitTests ?? 0}
                       </span>
                     </div>
 
@@ -162,8 +179,8 @@ function About() {
           })}
         </div>
       </div>
-      
-      < Footer/>
+
+      <Footer />
     </>
   );
 }

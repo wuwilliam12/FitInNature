@@ -1,9 +1,15 @@
 // src/data/teamData.js
 
+import meghana from "../media/meg_pic.JPG";
+import noga from "../media/noga_pic.PNG";
+import asrith from "../media/asrith_pic.PNG";
+import william from "../media/william_pic.JPG";
+
+
 const TEAM = [
     {
       name: "Meghana Chinta",
-      photo: "https://placehold.co/240x240?text=Meghana",
+      photo: meghana,
       bio: "Full-stack and data pipeline lead. Focused on scraping pipelines, data modeling, and React UX polish.",
       responsibilities: [
         "Scrapers for RIDB + AllTrails",
@@ -11,10 +17,11 @@ const TEAM = [
         "About page & site polish",
       ],
       gitlab: { username: "maggy.chinta", email: "maggy.chinta@gmail.com" },
+      unitTests: 0,
     },
     {
       name: "Noga Rosenberg",
-      photo: "https://placehold.co/240x240?text=Noga",
+      photo: noga,
       bio: "Data quality & testing. Ensures scraping fidelity, dedupe, and comprehensive unit/acceptance tests.",
       responsibilities: [
         "Scrape verification & deduplication",
@@ -25,10 +32,11 @@ const TEAM = [
         username: "noga.rosenberg007",
         email: "noga.rosenberg007@gmail.com",
       },
+      unitTests: 0,
     },
     {
       name: "Asrith Sreeram",
-      photo: "https://placehold.co/240x240?text=Asrith",
+      photo: asrith,
       bio: "Search, filter, and sort systems. Implements fast, Google-like search with highlighting.",
       responsibilities: [
         "Search index + highlighting",
@@ -36,10 +44,11 @@ const TEAM = [
         "Performance profiling",
       ],
       gitlab: { username: "AsrithSreeram", email: "asrithsreeram@gmail.com" },
+      unitTests: 0,
     },
     {
       name: "William R. Wu",
-      photo: "https://placehold.co/240x240?text=William",
+      photo: william,
       bio: "DevOps & CI. Maintains GitLab CI, pipelines, code formatters, and deploys to AWS/GCP.",
       responsibilities: [
         "GitLab CI pipelines",
@@ -47,6 +56,7 @@ const TEAM = [
         "Monitoring & error budgets",
       ],
       gitlab: { username: "wuwil1216", email: "william@example.edu" },
+      unitTests: 0,
     },
     {
       name: "Aarish Rajwani",
@@ -58,6 +68,7 @@ const TEAM = [
         "Responsibilities 3",
       ],
       gitlab: { username: "AarishRajwani", email: "aarishrajwani1@gmail.com" },
+      unitTests: 0,
     },
   ];
   
