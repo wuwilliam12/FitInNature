@@ -12,6 +12,7 @@ deploy:
   before_script:
     - apk add --no-cache aws-cli
     - aws --version
+    - cd fit-in-nature
     - test -d public  # ensure your site files exist
   script:
     # 1) Upload HTML with short/no caching so edits show quickly
