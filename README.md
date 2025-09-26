@@ -1,13 +1,42 @@
-### Canvas / Slack group number (be very sure about this)
+#### CS373 Fall 2025 55085_05
+
+
+### Canvas / Slack group number
 - 55085_05
 
 
-### Names of the team members
+### Names, EID, and GitLab-ID of the team members
 - Meghana Chinta
+    * EID:       mc76389
+    * GitLab ID: maggy.chinta
 - Aarish Rajwani
+    * EID:       akr2896
+    * GitLab ID: aarishrajwani
 - Noga Rosenberg
+    * EID:       nr25997
+    * GitLab ID: noga.rosenberg007
 - Asrith Sreeram
+    * EID:       as229844
+    * GitLab ID: AsrithSreeram
 - William R. Wu
+    * EID:       wrw827
+    * GitLab ID: wuwil1216
+
+
+### Git Info
+* Git SHA: ...
+* GitLab Pipelines: ...
+
+
+### Other
+* Estimated completion time: ...
+* Actual completion time: ...
+* Comments: ...
+
+
+
+
+#### Project Proposal
 
 
 ### Name of the project (alphanumeric, no spaces, max 32 chars; this will also be your URL)
