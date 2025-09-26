@@ -1,0 +1,62 @@
+/* ================================
+   Base Styles
+=================================== */
+body {
+  background-color: var(--color-soft-moss);
+  color: var(--color-deep-charcoal);
+  line-height: 1.6;
+}
+
+/* ================================
+   Carousel
+=================================== */
+.carousel-caption h3,
+.carousel-caption p {
+  background-color: var(--color-leaf-green-70);
+  color: var(--color-off-white);
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+}
+
+/* ================================
+   Introduction Section
+=================================== */
+.container.py-5 {
+  background-color: var(--color-off-white);
+  border-left: 5px solid var(--color-sky-blue);
+  border-radius: 8px;
+}
+
+/* ================================
+   Buttons
+=================================== */
+.about-btn {
+  background-color: var(--color-leaf-green);
+  border-color: var(--color-sky-blue);
+  color: var(--color-off-white);
+}
+.about-btn:hover,
+.about-btn:focus {
+  background-color: var(--color-leaf-green);
+  border-color: var(--color-leaf-green);
+  color: var(--color-off-white);
+}
+
+/* ================================
+   Text
+=================================== */
+h1, h3, .h {
+  color: var(--color-leaf-green);
+  font-weight: 700;
+}
+
+/* ================================
+   Utility/Formatting Tweaks
+=================================== */
+img {
+  max-width: 100%;
+  height: auto;
+}
+.row {
+  margin-bottom: 1rem;
+}
