@@ -2,6 +2,9 @@ import React, { useEffect, useState, useMemo } from "react";
 import { fetchMemberStats, getIssues } from "../api/gitlabStats";
 import TEAM from "../data/teamData";
 
+import Navigation from "./components/Navigation";
+import Footer from "./components/Footer";
+
 function norm(s) {
   return (s || "").toLowerCase().trim();
 }
@@ -73,6 +76,8 @@ function About() {
 
   return (
     <>
+      < Navigation/>
+
       <div className="container py-5">
         <h1 className="mb-4">About the Team</h1>
         <div
@@ -157,9 +162,8 @@ function About() {
           })}
         </div>
       </div>
-      <footer className="bg-dark text-light text-center py-3 mt-5">
-        <p className="mb-0">Fit in Nature</p>
-      </footer>
+      
+      < Footer/>
     </>
   );
 }
