@@ -1,66 +1,31 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { fetchMemberStats, getIssues } from "../api/gitlabStats";
+import TEAM from "../data/teamData";
 
-const TEAM = [
-  {
-    name: "Meghana Chinta",
-    photo: "https://placehold.co/240x240?text=Meghana",
-    bio: "Full-stack and data pipeline lead. Focused on scraping pipelines, data modeling, and React UX polish.",
-    responsibilities: [
-      "Scrapers for RIDB + AllTrails",
-      "Frontend architecture (React + Bootstrap)",
-      "About page & site polish",
-    ],
-    gitlab: { username: "maggy.chinta", email: "maggy.chinta@gmail.com" },
-  },
-  {
-    name: "Noga Rosenberg",
-    photo: "https://placehold.co/240x240?text=Noga",
-    bio: "Data quality & testing. Ensures scraping fidelity, dedupe, and comprehensive unit/acceptance tests.",
-    responsibilities: [
-      "Scrape verification & deduplication",
-      "Jest + PyTest unit tests",
-      "Selenium acceptance tests",
-    ],
-    gitlab: {
-      username: "noga.rosenberg007",
-      email: "noga.rosenberg007@gmail.com",
-    },
-  },
-  {
-    name: "Asrith Sreeram",
-    photo: "https://placehold.co/240x240?text=Asrith",
-    bio: "Search, filter, and sort systems. Implements fast, Google-like search with highlighting.",
-    responsibilities: [
-      "Search index + highlighting",
-      "Client-side filters & pagination",
-      "Performance profiling",
-    ],
-    gitlab: { username: "AsrithSreeram", email: "asrithsreeram@gmail.com" },
-  },
-  {
-    name: "William R. Wu",
-    photo: "https://placehold.co/240x240?text=William",
-    bio: "DevOps & CI. Maintains GitLab CI, pipelines, code formatters, and deploys to AWS/GCP.",
-    responsibilities: [
-      "GitLab CI pipelines",
-      "Infra (AWS/GCP) + HTTPS",
-      "Monitoring & error budgets",
-    ],
-    gitlab: { username: "wuwil1216", email: "william@example.edu" },
-  },
-    {
-    name: "Aarish Rajwani",
-    photo: "https://placehold.co/240x240?text=Aarish",
-    bio: "about me:",
-    responsibilities: [
-      "Responsibilities 1",
-      "Responsibilities 2",
-      "Responsibilities 3",
-    ],
-    gitlab: { username: "AarishRajwani", email: "aarishrajwani1@gmail.com" },
-  }
-];
+function norm(s) {
+  return (s || "").toLowerCase().trim();
+}
+
+function findContributorForMember(member, contributors) {
+  const wantName = norm(member.name);
+  const wantEmail = norm(member.gitlab?.email);
+  const wantUser = norm(member.gitlab?.username);
+
+  let found = contributors.find((c) => norm(c.email) === wantEmail);
+  if (found) return found;
+
+  found = contributors.find((c) => norm(c.name) === wantName);
+  if (found) return found;
+
+  found = contributors.find((c) => norm(c.name) === wantUser);
+  if (found) return found;
+
+  const loose = (s) => norm(s).replace(/\./g, "").replace(/\s+/g, " ");
+  found = contributors.find((c) => loose(c.name) === loose(member.name));
+  if (found) return found;
+
+  return null;
+}
 
 function About() {
   const [contributors, setContributors] = useState([]);
@@ -88,15 +53,6 @@ function About() {
     load();
   }, []);
 
-  // fast lookup by contributor name (case-insensitive)
-  const contribByName = useMemo(() => {
-    const map = new Map();
-    (contributors || []).forEach((c) => {
-      map.set((c.name || "").toLowerCase(), c);
-    });
-    return map;
-  }, [contributors]);
-
   const totalCommits = useMemo(
     () =>
       (contributors || []).reduce(
@@ -117,11 +73,8 @@ function About() {
 
   return (
     <>
-      {/* Page container to match Splash styling */}
       <div className="container py-5">
         <h1 className="mb-4">About the Team</h1>
-
-        {/* Totals summary */}
         <div
           className="alert alert-secondary d-flex justify-content-between align-items-center"
           role="alert"
@@ -150,7 +103,10 @@ function About() {
         {/* Team grid */}
         <div className="row g-4">
           {TEAM.map((member) => {
-            const contributor = contribByName.get(member.name.toLowerCase());
+            const contributor = findContributorForMember(
+              member,
+              contributors || []
+            );
             const commits = contributor ? Number(contributor.commits) || 0 : 0;
             const userIssues = issuesByUser[member.gitlab.username] || [];
 
@@ -184,7 +140,6 @@ function About() {
                         </li>
                       ))}
                     </ul>
-
                     {userIssues.length > 0 && (
                       <>
                         <h6 className="mb-2">Recent Issues</h6>
@@ -202,8 +157,6 @@ function About() {
           })}
         </div>
       </div>
-
-      {/* Footer like Splash */}
       <footer className="bg-dark text-light text-center py-3 mt-5">
         <p className="mb-0">Fit in Nature</p>
       </footer>
