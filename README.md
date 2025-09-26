@@ -1,37 +1,37 @@
-### CS373 Fall 2025 55085_05
+# CS373 Fall 2025 55085_05
 
 ## Canvas / Slack group number
 - 55085_05
 
 ## Names, EID, and GitLab-ID of the team members
 - Meghana Chinta
-    * EID:       mc76389
-    * GitLab ID: maggy.chinta
+    - EID:       mc76389
+    - GitLab ID: maggy.chinta
 - Aarish Rajwani
-    * EID:       akr2896
-    * GitLab ID: aarishrajwani
+    - EID:       akr2896
+    - GitLab ID: aarishrajwani
 - Noga Rosenberg
-    * EID:       nr25997
-    * GitLab ID: noga.rosenberg007
+    - EID:       nr25997
+    - GitLab ID: noga.rosenberg007
 - Asrith Sreeram
-    * EID:       as229844
-    * GitLab ID: AsrithSreeram
+    - EID:       as229844
+    - GitLab ID: AsrithSreeram
 - William R. Wu
-    * EID:       wrw827
-    * GitLab ID: wuwil1216
+    - EID:       wrw827
+    - GitLab ID: wuwil1216
 
 ## Git Info
-* Git SHA: ...
-* GitLab Pipelines: ...
+- Git SHA: ...
+- GitLab Pipelines: ...
 
 ## Other
-* Estimated completion time: ...
-* Actual completion time: ...
-* Comments: ...
+- Estimated completion time: ...
+- Actual completion time: ...
+- Comments: ...
 
 
 
-### Project Proposal
+# Project Proposal
 
 ## Name of the project (alphanumeric, no spaces, max 32 chars; this will also be your URL)
 - FitInNature
@@ -57,21 +57,21 @@
 
 
 ## Describe five of those attributes for each model that will be on the cards and that you can filter or sort by
-# Communities/Organizations
+### Communities/Organizations
 - Name
 - Type (nonprofit, social, etc)
 - Membership (open/closed)
 - Upcoming involvements (are there? yes/no)
 - Contact information (is there? yes/no)
 
-# Green Spaces
+### Green Spaces
 - Name
 - City/Address
 - Type (park, trails)
 - Proximity
 - Size (acreage)
 
-# Programs/Events
+### Programs/Events
 - Name
 - Date
 - Location/Address
@@ -80,15 +80,15 @@
 
 
 ## Describe how instances of each model connect to instances of at least two other models
-# Communities/Organizations
+### Communities/Organizations
 - Green Spaces: Communities/Organizations that frequent specific Green Spaces
 - Programs/Events: Communities/Organizations that are holding those specific Programs/Events
 
-# Green Spaces
+### Green Spaces
 - Communities/Organizations: Green Spaces that are frequented by specific Communities/Organizations
 - Programs/Events: Green Spaces where specific Programs/Events take place.
 
-# Programs/Events
+### Programs/Events
 - Communities/Organizations: Programs/Events held by specific Communities/Organizations
 - Green Spaces: Programs/Events that take place in specific Green Spaces
 
