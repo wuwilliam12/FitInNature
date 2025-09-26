@@ -1,11 +1,9 @@
-const TOKEN = process.env.REACT_APP_GITLAB_TOKEN;
-const PROJECT_ID = process.env.REACT_APP_GITLAB_PROJECT_ID;
+const PROJECT_ID = 74669336;
 
 const BASE = `https://gitlab.com/api/v4/projects/${encodeURIComponent(PROJECT_ID)}`;
 
 export async function fetchMemberStats() {
   try {
-    const headers = TOKEN ? { "PRIVATE-TOKEN": TOKEN } : undefined;
     const res = await fetch(`${BASE}/repository/contributors?per_page=100`);
     if (!res.ok) throw new Error(`GitLab ${res.status}`);
     return await res.json(); // just return the raw contributors list
@@ -17,7 +15,6 @@ export async function fetchMemberStats() {
 
 export async function getIssues(username) {
   if (!username) return [];
-  const headers = TOKEN ? { "PRIVATE-TOKEN": TOKEN } : undefined;
 
   const perPage = 100;
   let page = 1;
