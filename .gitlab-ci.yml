@@ -30,17 +30,6 @@ deploy:
           --cache-control "public, max-age=31536000, immutable" \
           --exclude ".DS_Store"
       fi
-
-    # 2.5) Temporary test step
-    - >
-      aws sts get-caller-identity
-
-      echo "CF_DISTRIBUTION_ID=[$CF_DISTRIBUTION_ID]"
-
-      aws cloudfront list-distributions \
-        --query 'DistributionList.Items[].{Id:Id,Domain:DomainName}' \
-        --output table
-
     # 3) Invalidate CloudFront so new files show immediately
     - >
       aws cloudfront create-invalidation
