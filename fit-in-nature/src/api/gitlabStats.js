@@ -6,9 +6,7 @@ const BASE = `https://gitlab.com/api/v4/projects/${encodeURIComponent(PROJECT_ID
 export async function fetchMemberStats() {
   try {
     const headers = TOKEN ? { "PRIVATE-TOKEN": TOKEN } : undefined;
-    const res = await fetch(`${BASE}/repository/contributors?per_page=100`, {
-      headers,
-    });
+    const res = await fetch(`${BASE}/repository/contributors?per_page=100`);
     if (!res.ok) throw new Error(`GitLab ${res.status}`);
     return await res.json(); // just return the raw contributors list
   } catch (e) {
@@ -31,7 +29,7 @@ export async function getIssues(username) {
         username
       )}&per_page=${perPage}&page=${page}&order_by=created_at&sort=desc`;
 
-      const res = await fetch(url, { headers });
+      const res = await fetch(url);
       if (!res.ok) throw new Error(`GitLab ${res.status}`);
 
       const chunk = await res.json();
