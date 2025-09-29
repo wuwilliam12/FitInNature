@@ -22,11 +22,12 @@ build:
 
 deploy:
   stage: deploy
-  image: amazon/aws-cli:latest        # or pin e.g. :2.15.40
+  image: alpine:3.20
   needs: [build]
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
+    - apk add --no-cache aws-cli
     - aws --version
     - cd fit-in-nature
   script:
