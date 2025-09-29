@@ -53,7 +53,7 @@ function Communities() {
                </div>
                <div className="card-footer text-center">
                  <Link to={`./instances/Communities_Instance${index + 1}`} className="btn btn-primary">
-                   View Instance {index + 1}
+                   View {c.name}
                  </Link>
                </div>
              </div>

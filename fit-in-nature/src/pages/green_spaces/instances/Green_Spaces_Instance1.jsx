@@ -35,7 +35,6 @@ function Green_Spaces_Instance1() {
             </p>
 
             <br />
-            <p>TODO: fill in missing info</p>
             <p>TODO: include media</p>
           </>
         ) : (

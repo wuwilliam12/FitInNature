@@ -52,7 +52,7 @@ function Events() {
                </div>
                <div className="card-footer text-center">
                  <Link to={`./instances/Events_Instance${index + 1}`} className="btn btn-primary">
-                   View Instance {index + 1}
+                   View {e.name}
                  </Link>
                </div>
              </div>
