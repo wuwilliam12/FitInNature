@@ -4,6 +4,8 @@ import meghana from "../media/meg_pic.JPG";
 import noga from "../media/noga_pic.PNG";
 import asrith from "../media/asrith_pic.PNG";
 import william from "../media/william_pic.JPG";
+import aarish from "../media/aarish_pic.JPG";
+
 
 
 const TEAM = [
@@ -60,12 +62,12 @@ const TEAM = [
     },
     {
       name: "Aarish Rajwani",
-      photo: "https://placehold.co/240x240?text=Aarish",
+      photo: aarish,
       bio: "about me:",
       responsibilities: [
-        "Responsibilities 1",
-        "Responsibilities 2",
-        "Responsibilities 3",
+        "Postman Documentation",
+        "RESTful API Integration",
+        "Assist with pipeline maintenance",
       ],
       gitlab: { username: "AarishRajwani", email: "aarishrajwani1@gmail.com" },
       unitTests: 0,
