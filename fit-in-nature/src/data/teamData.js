@@ -19,6 +19,17 @@ const TEAM = [
     unitTests: 0,
   },
   {
+    name: "Aarish Rajwani",
+    photo: aarish,
+    bio: "Junior at UT Austin.",
+    responsibilities: [
+      "AWS deployment",
+      "Postman documentation"
+    ],
+    gitlab: { username: "AarishRajwani", email: "aarishrajwani1@gmail.com" },
+    unitTests: 0,
+  },
+  {
     name: "Noga Rosenberg",
     photo: noga,
     bio: "Junior at UT Austin.",
@@ -52,17 +63,6 @@ const TEAM = [
       "Design & UI/UX"
     ],
     gitlab: { username: "wuwil1216", email: "wuwil1216@gmail.com" },
-    unitTests: 0,
-  },
-  {
-    name: "Aarish Rajwani",
-    photo: aarish,
-    bio: "Junior at UT Austin.",
-    responsibilities: [
-      "AWS deployment",
-      "Postman documentation"
-    ],
-    gitlab: { username: "AarishRajwani", email: "aarishrajwani1@gmail.com" },
     unitTests: 0,
   },
 ];
