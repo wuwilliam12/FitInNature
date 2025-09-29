@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
+import Media from "../../components/Media";
 
 function Communities_Instance3() {
   return (
@@ -42,7 +43,12 @@ function Communities_Instance3() {
           </Link>
         </p>
         <br />
-        <p>TODO: include media</p>
+        <Media
+          showImg={{ display: 'block' }}
+          showMap={{ display: 'none' }}
+          imgSrc="https://www.mckinneyfalls.org/uploads/1/2/5/4/125481372/73275418-527883411337104-7565851244300861440-o.jpg"
+          mapSrc=""
+        />
       </div>
 
       <Footer />
