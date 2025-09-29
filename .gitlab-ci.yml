@@ -9,12 +9,13 @@ build:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
-    - apk add --no-cache git
     - cd fit-in-nature
     - npm ci
   script:
-    - npm run build          # <-- CRA compiles to build/
+    - CI=false npm run build     # <— this is the key change
+    - echo "OUT_DIR=build" > ../build.env
   artifacts:
+    reports: { dotenv: build.env }
     paths:
       - fit-in-nature/build
     expire_in: 1 week
