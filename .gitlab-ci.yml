@@ -22,11 +22,12 @@ build:
 
 deploy:
   stage: deploy
-  image: public.ecr.aws/aws-cli/aws-cli:2
+  image: amazon/aws-cli:latest        # or pin e.g. :2.15.40
   needs: [build]
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
+    - aws --version
     - cd fit-in-nature
   script:
     # 1) Upload html with no caching
