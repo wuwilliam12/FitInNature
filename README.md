@@ -28,6 +28,27 @@ Name: ...
 Responsibilities: ...
 
 
+### Phase 1: Estimated/Actual Times 
+- Meghana Chinta
+    - Estimated completion time: 15 hours
+    - Actual completion time: ... hours
+- Aarish Rajwani
+    - Estimated completion time: 15 hours
+    - Actual completion time: ... hours
+- Noga Rosenberg
+    - Estimated completion time: 17 hours
+    - Actual completion time: ... hours
+- Asrith Sreeram
+    - Estimated completion time: 15 hours
+    - Actual completion time: ... hours
+- William R. Wu
+    - Estimated completion time: 20 hours
+    - Actual completion time: ... hours
+- User Stories
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+
+
 ### Git Info
 - GitLab URL: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05 
 - Git SHA: ...
@@ -36,8 +57,6 @@ Responsibilities: ...
 
 ### Other
 - Website link: https://www.fitinnature.me/
-- Estimated completion time: ...
-- Actual completion time: ...
 - Comments: ...
 
 
