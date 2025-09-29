@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
+import Media from "../../components/Media";
 
 function Communities_Instance1() {
   return (
@@ -18,7 +19,13 @@ function Communities_Instance1() {
         <p>Upcoming Events/Programs: <Link className="instance-link" to="../models/events_programs/instances/Events_Instance1">Weekly Drum Circle at Barton Springs</Link></p>
         <p>Hosting Spaces: <Link className="instance-link" to="../models/green_spaces/instances/Green_Spaces_Instance1">French Legation State Historic Site</Link></p>
         <br />
-        <p>TODO: include media</p>
+        
+        <Media
+          showImg={{ display: 'block' }}
+          showMap={{ display: 'none' }}
+          imgSrc="https://www.thcfriends.org/wp-content/uploads/2023/10/San-Felipe-Ground-Breaking-0623-e1731970181947.jpg"
+          mapSrc=""
+        />
       </div>
 
       < Footer/>

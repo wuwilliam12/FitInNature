@@ -35,7 +35,7 @@ function Splash() {
                     </div>
                     <div className="carousel-caption d-none d-md-block">
                       <h3>Reconnect with nature</h3>
-                      <p>Touch grass.</p>
+                      <p>Feel the grass between your fingers.</p>
                     </div>
                   </div>
                   <div className="carousel-item">

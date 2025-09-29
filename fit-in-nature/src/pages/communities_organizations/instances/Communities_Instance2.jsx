@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
+import Media from "../../components/Media";
 
 function Communities_Instance2() {
   return (
@@ -18,7 +19,13 @@ function Communities_Instance2() {
         <p>Upcoming Events/Programs: <Link className="instance-link" to="../models/events_programs/instances/Events_Instance1">Weekly Drum Circle at Barton Creek</Link></p>
         <p>Hosting Spaces: <Link className="instance-link" to="../models/green_spaces/instances/Green_Spaces_Instance1">Barton Creek Greenbelt</Link></p>
         <br />
-        <p>TODO: include media</p>
+        
+        <Media
+          showImg={{ display: 'block' }}
+          showMap={{ display: 'none' }}
+          imgSrc="https://img.evbuc.com/https%3A%2F%2Fcdn.evbuc.com%2Fimages%2F512339149%2F390395706531%2F1%2Foriginal.20220319-202549?w=940&auto=format%2Ccompress&q=75&sharp=10&rect=0%2C245%2C980%2C490&s=eaa4109ffbc6eb8de0eae06ac983ff29"
+          mapSrc=""
+        />
       </div>
 
       < Footer/>
