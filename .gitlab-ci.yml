@@ -3,27 +3,22 @@ stages: [build, deploy]
 variables:
   AWS_PAGER: ""
 
-# 1) Build CRA → ./build
 build:
   stage: build
   image: node:18-alpine
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
+    - apk add --no-cache git
     - cd fit-in-nature
-    - node -v && npm -v
     - npm ci
   script:
-    - npm run build
-    - echo "OUT_DIR=build" > ../build.env
+    - npm run build          # <-- CRA compiles to build/
   artifacts:
-    reports:
-      dotenv: build.env
     paths:
       - fit-in-nature/build
     expire_in: 1 week
 
-# 2) Deploy build/ to S3 and invalidate CloudFront
 deploy:
   stage: deploy
   image: amazon/aws-cli:2
@@ -31,22 +26,23 @@ deploy:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
-    - aws --version
     - cd fit-in-nature
   script:
-    # Only *.html get text/html and no-store
+    # 1) Upload html with no caching
     - >
-      aws s3 sync "$OUT_DIR" "s3://$S3_BUCKET" --delete
-      --exclude "*" --include "*.html"
+      aws s3 sync build "s3://$S3_BUCKET" --delete
+      --exclude "static/*"
       --cache-control "no-store, max-age=0"
-      --content-type "text/html"
+      --content-type text/html
       --metadata-directive REPLACE
-
-    # Everything else: let AWS infer correct content-type
-    - >
-      aws s3 sync "$OUT_DIR" "s3://$S3_BUCKET" --delete
-      --exclude "*.html" --exclude ".DS_Store"
-
-    # CRA hashed assets live under /static → long cache
+    # 2) Upload static assets with long cache
     - |
-      if [ -d "$OUT_DIR/static" ]; th_]()
+      if [ -d build/static ]; then
+        aws s3 sync build/static "s3://$S3_BUCKET/static" --delete \
+          --cache-control "public, max-age=31536000, immutable"
+      fi
+    # 3) Invalidate CloudFront
+    - >
+      aws cloudfront create-invalidation
+      --distribution-id "$CF_DISTRIBUTION_ID"
+      --paths "/*"
