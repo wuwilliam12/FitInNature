@@ -38,10 +38,9 @@ function About() {
   useEffect(() => {
     async function load() {
       try {
-        const contribs = await fetchMemberStats(); // commits per contributor
+        const contribs = await fetchMemberStats();
         setContributors(contribs || []);
 
-        // fetch issues per user in parallel
         const results = await Promise.all(
           TEAM.map(async (m) => {
             const issues = await getIssues(m.gitlab.username);
@@ -84,12 +83,158 @@ function About() {
       <Navigation />
 
       <div className="container py-5">
-        <h1 className="mb-4">About the Team</h1>
+        {/* Project Overview */}
+        <h1 className="mb-4">Project Overview</h1>
+        <p>
+          <strong>FitInNature</strong> helps low-income individuals reconnect
+          with nature by finding affordable green spaces, events, and community
+          programs near them. The site pulls in real-world data on parks,
+          trails, and events, making it easy to discover nearby opportunities
+          for outdoor activity and community engagement.
+        </p>
+
+        {/* Data Sources */}
+        <div className="mt-5">
+          <h2>Data Sources</h2>
+          <p>
+            We collect and integrate data from several public APIs and event
+            platforms. Currently, only <strong>Geoapify</strong> is fully
+            implemented.
+          </p>
+          <div className="list-group">
+            <a
+              href="https://www.geoapify.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="list-group-item list-group-item-action"
+            >
+              🌍 Geoapify API – Provides geolocation and green space data
+              <br />
+              <small className="text-muted">
+                How we scraped: We called the Geoapify REST API with the keyword
+                <code>"Austin"</code> to fetch park and trail data. These
+                results populate our <em>Green Spaces</em> model pages, showing
+                all the local green spaces in Austin.
+              </small>
+            </a>
+
+            <a
+              href="https://www.alltrails.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="list-group-item list-group-item-action"
+            >
+              🥾 AllTrails – Hiking trail and park information
+              <br />
+              <small className="text-muted">
+                Planned integration: would scrape trail and park listings for
+                broader coverage.
+              </small>
+            </a>
+
+            <a
+              href="https://www.eventbrite.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="list-group-item list-group-item-action"
+            >
+              🎟️ Eventbrite – Local events and activities
+              <br />
+              <small className="text-muted">
+                Planned integration: would scrape local outdoor and community
+                event data.
+              </small>
+            </a>
+
+            <a
+              href="https://ridb.recreation.gov/docs#/"
+              target="_blank"
+              rel="noreferrer"
+              className="list-group-item list-group-item-action"
+            >
+              🏞️ RIDB – Recreation.gov public lands and facilities database
+              <br />
+              <small className="text-muted">
+                Planned integration: would provide official park and facility
+                info.
+              </small>
+            </a>
+
+            <a
+              href="https://serpapi.com/google-events-api"
+              target="_blank"
+              rel="noreferrer"
+              className="list-group-item list-group-item-action"
+            >
+              🔍 SerpAPI – Google Events API for live event listings
+              <br />
+              <small className="text-muted">
+                Planned integration: would return live event data from Google
+                search.
+              </small>
+            </a>
+          </div>
+        </div>
+
+        {/* Tools */}
+        <div className="mt-5">
+          <h2>Tools Used</h2>
+          <ul>
+            <li>
+              <strong>GitLab</strong> – Source control, collaboration, and CI/CD
+              pipelines
+            </li>
+            <li>
+              <strong>React</strong> – Frontend framework for building
+              interactive UI
+            </li>
+            <li>
+              <strong>REST APIs</strong> – Data integration from external
+              sources (Geoapify, Eventbrite, etc.)
+            </li>
+            <li>
+              <strong>AWS</strong> – Hosting, deployment, and cloud
+              infrastructure
+            </li>
+            <li>
+              <strong>Bootstrap</strong> – Styling and responsive layout for
+              clean design
+            </li>
+          </ul>
+        </div>
+
+        {/* Links */}
+        <div className="mt-5">
+          <h2>Links</h2>
+          <div className="d-flex flex-wrap gap-3">
+            <a
+              href="https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-outline-dark"
+            >
+              📂 GitLab Repository
+            </a>
+            <a
+              href="https://www.postman.com/security-architect-16135226/idb1-public-workspace/collection/ectsfiu/idb1-fit-in-nature"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-outline-primary"
+            >
+              🔗 Postman API Workspace
+            </a>
+          </div>
+        </div>
+
+        {/* Team */}
+        <h2 className="mt-5 mb-4">Meet the Team</h2>
+
+        {/* Project stats summary */}
         <div
           className="alert alert-secondary d-flex justify-content-between align-items-center"
           role="alert"
         >
-          <div className="fw-semibold mb-0">Project Summary</div>
+          <div className="fw-semibold mb-0">Team Contributions</div>
           <div>
             <span className="badge bg-success me-2">
               Commits: {totalCommits}
@@ -135,7 +280,7 @@ function About() {
                       width: "100%",
                       objectFit: "contain",
                       objectPosition: "center",
-                      backgroundColor: "#f8f9fa", // neutral backdrop for letterboxing
+                      backgroundColor: "#f8f9fa",
                     }}
                   />
                   <div className="card-body d-flex flex-column">
@@ -162,6 +307,7 @@ function About() {
                         </li>
                       ))}
                     </ul>
+
                     {userIssues.length > 0 && (
                       <>
                         <h6 className="mb-2">Recent Issues</h6>
