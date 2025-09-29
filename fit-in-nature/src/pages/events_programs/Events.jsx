@@ -5,29 +5,29 @@ import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
 
 function Events() {
- const [events] = useState([
-   {
-     name: "Weekly Drum Circle at Barton Springs",
-     date: "10/05/2025",
-     location: "1000 Azie Morton Road Austin, TX 78704",
-     type: "Social, Music",
-     cost: "Free",
-   },
-   {
-     name: "Yoga & Watercoloring at Mueller Park",
-     date: "12/06/2025",
-     location: "4550 Mueller Boulevard Austin, TX 78723",
-     type: "Social, Health",
-     cost: "Free",
-   },
-   {
-     name: "Yoga at Pease Park",
-     date: "10/05/2025",
-     location: "2208 Parkway Austin, TX 78703",
-     type: "Social, Health",
-     cost: "Free",
-   },
- ]);
+  const [events] = useState([
+    {
+      name: "Guided Tour of the French Legation",
+      date: "10/12/2025",
+      location: "802 San Marcos St, Austin, TX 78702",
+      type: "Historical, Cultural",
+      cost: "Free",
+    },
+    {
+      name: "Weekly Drum Circle at Barton Creek",
+      date: "10/05/2025",
+      location: "1000 Azie Morton Road Austin, TX 78704",
+      type: "Social, Music",
+      cost: "Free",
+    },
+    {
+      name: "Ranger-Led Hike at McKinney Falls",
+      date: "10/19/2025",
+      location: "5808 McKinney Falls Pkwy, Austin, TX 78744",
+      type: "Social, Health",
+      cost: "$10",
+    },
+  ]);
 
 
  return (

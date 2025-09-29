@@ -5,29 +5,30 @@ import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
 
 function Communities() {
- const [communities] = useState([
-   {
-     name: "Drum Community",
-     type: "Social, Music",
-     membership: "Open",
-     involvement: "Yes",
-     contact: "https://www.eventbrite.com/o/drum-community-events-austin-tx-41021775333",
-   },
-   {
-     name: "Gevity Club",
-     type: "Social, Health",
-     membership: "Open",
-     involvement: "Yes",
-     contact: "https://www.eventbrite.com/o/gevityclub-44994893833",
-   },
-   {
-     name: "Nature Spirit Yoga",
-     type: "Social, Health",
-     membership: "Open",
-     involvement: "Yes",
-     contact: "https://www.eventbrite.com/o/nature-spirit-yoga-33178725623",
-   },
- ]);
+  const [communities] = useState([
+    {
+      name: "French Legation Friends",
+      type: "Historical, Social",
+      membership: "Open",
+      involvement: "Yes",
+      contact: "https://www.thestoryoftexas.com/visit/french-legation",
+    },
+    {
+      name: "Drum Community",
+      type: "Social, Music",
+      membership: "Open",
+      involvement: "Yes",
+      contact:
+        "https://www.eventbrite.com/o/drum-community-events-austin-tx-41021775333",
+    },
+    {
+      name: "Friends of McKinney Falls",
+      type: "Social, Health",
+      membership: "Open",
+      involvement: "Yes",
+      contact: "https://tpwd.texas.gov/state-parks/mckinney-falls",
+    },
+  ]);
 
 
  return (
