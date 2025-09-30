@@ -15,8 +15,7 @@ function Green_Spaces() {
       const cacheExpiry = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
 
       // Check cache first
-      // const cached = localStorage.getItem(cacheKey);
-      const cached = false;
+      const cached = localStorage.getItem(cacheKey);
       if (cached) {
         const { data, timestamp } = JSON.parse(cached);
         if (Date.now() - timestamp < cacheExpiry) {
