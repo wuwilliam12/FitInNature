@@ -294,7 +294,7 @@ function About() {
             <span className="badge bg-primary text-light me-2">
               Commits: {totalCommits}
             </span>
-            <span className="badge bg-primary-subtle text-dark me-4">
+            <span className="badge bg-warning text-dark me-4">
               Unit Tests: {totalUnitTests}
             </span>
             <span className="badge bg-info text-light me-2">
@@ -356,7 +356,7 @@ function About() {
                       <span className="badge bg-primary text-light">
                         Commits: {commits}
                       </span>
-                      <span className="badge bg-primary-subtle text-dark">
+                      <span className="badge bg-warning text-dark">
                         Unit Tests: {member.unitTests ?? 0}
                       </span>
                     </div>
