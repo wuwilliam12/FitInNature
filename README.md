@@ -43,7 +43,7 @@ Responsibilities:
     - Actual completion time: 14 hours
 - Asrith Sreeram
     - Estimated completion time: 15 hours
-    - Actual completion time: ... hours
+    - Actual completion time: 15 hours
 - William R. Wu
     - Estimated completion time: 20 hours
     - Actual completion time: 15 hours
@@ -60,7 +60,7 @@ Responsibilities:
 
 ### Other
 - Website link: https://www.fitinnature.me/
-- Comments: ...
+- Comments: ... The commits shown on the About page for each team member are inaccurate right now since some of our team members were committing from different emails/names. We were able to standardize this moving forward so it should track accurately from now on. 
 
 
 
@@ -106,9 +106,9 @@ Responsibilities:
 #### Green Spaces
 - Name
 - City/Address
-- Type (park, trails)
-- Proximity
-- Size (acreage)
+- Operator
+- County
+- Coordinates
 #### Programs/Events
 - Name
 - Date

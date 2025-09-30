@@ -1,57 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useContext } from "react";
 import { Link } from "react-router-dom";
 
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
-
+import { GreenSpacesContext } from "../../App";
 
 function Green_Spaces() {
-  const [spaces, setSpaces] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchSpaces = async () => {
-      const cacheKey = 'greenSpacesCache';
-      const cacheExpiry = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
-
-      // Check cache first
-      const cached = localStorage.getItem(cacheKey);
-      if (cached) {
-        const { data, timestamp } = JSON.parse(cached);
-        if (Date.now() - timestamp < cacheExpiry) {
-          setSpaces(data);
-          setLoading(false);
-          return;
-        }
-      }
-
-      try {
-        const response = await fetch(
-          `https://api.geoapify.com/v2/places?categories=leisure.park,national_park,entertainment.activity_park&filter=place:5138805de59b6d58c05978c7c3d9be4e3e40f00101f901a2ba010000000000c0020692030641757374696e&limit=3&apiKey=${process.env.REACT_APP_API_KEY}`
-        );
-        const data = await response.json();
-
-        const mapped = data.features.map((f) => ({
-          name: f.properties.name || "N/A",
-          address: f.properties.formatted || "N/A",
-          operator: f.properties.operator || "N/A",
-          county: f.properties.county || "N/A",
-          coordinates: `${f.properties.lat}, ${f.properties.lon}` || "N/A",
-        }));
-
-        setSpaces(mapped);
-        setLoading(false);
-
-        // Cache the result
-        localStorage.setItem(cacheKey, JSON.stringify({ data: mapped, timestamp: Date.now() }));
-      } catch (error) {
-        console.error("Error fetching green spaces:", error);
-        setLoading(false);
-      }
-    };
-
-    fetchSpaces();
-  }, []);
+  const { spaces, loading } = useContext(GreenSpacesContext);
 
   return (
     <>
@@ -69,8 +24,7 @@ function Green_Spaces() {
         ) : (
           <>
             <p>
-              <strong>Total green spaces: </strong>{" "}
-              {spaces.length}
+              <strong>Total green spaces: </strong> {spaces.length}
             </p>
 
             <div className="row">
@@ -78,7 +32,9 @@ function Green_Spaces() {
                 <div key={index} className="col-md-4 mb-4">
                   <div className="card h-100 shadow-sm">
                     <div className="card-body">
-                      <h5 className="card-title"><strong>Name:</strong> {s.name}</h5>
+                      <h5 className="card-title">
+                        <strong>Name:</strong> {s.name}
+                      </h5>
                       <ul className="list-unstyled">
                         <li><strong>Address:</strong> {s.address}</li>
                         <li><strong>Operator:</strong> {s.operator}</li>
@@ -89,7 +45,6 @@ function Green_Spaces() {
                     <div className="card-footer text-center">
                       <Link
                         to={`./instances/Green_Spaces_Instance${index + 1}`}
-                        state={{ space: s }}
                         className="btn btn-primary"
                       >
                         View {s.name}
