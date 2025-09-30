@@ -34,7 +34,7 @@ Responsibilities:
 ### Phase 1: Estimated/Actual Times 
 - Meghana Chinta
     - Estimated completion time: 15 hours
-    - Actual completion time: ... hours
+    - Actual completion time: 12 hours
 - Aarish Rajwani
     - Estimated completion time: 15 hours
     - Actual completion time: 10 hours
@@ -60,7 +60,7 @@ Responsibilities:
 
 ### Other
 - Website link: https://www.fitinnature.me/
-- Comments: ... The commits shown on the About page for each team member are inaccurate right now since some of our team members were committing from different emails/names. We were able to standardize this moving forward so it should track accurately from now on. 
+- Comments: The commits shown on the About page for each team member are inaccurate right now since some of our team members were committing from different emails/names. We were able to standardize this moving forward so it should track accurately from now on. 
 
 
 
