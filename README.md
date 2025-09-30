@@ -24,8 +24,11 @@
 
 
 ### Phase 1: Project Leader
-Name: ...
-Responsibilities: ...
+Name: Noga Rosenberg
+Responsibilities: 
+- Creating and tracking issues
+- Scheduling meetings
+- Creating and sharing documents
 
 
 ### Phase 1: Estimated/Actual Times 
@@ -34,16 +37,16 @@ Responsibilities: ...
     - Actual completion time: ... hours
 - Aarish Rajwani
     - Estimated completion time: 15 hours
-    - Actual completion time: ... hours
+    - Actual completion time: 10 hours
 - Noga Rosenberg
     - Estimated completion time: 17 hours
-    - Actual completion time: ... hours
+    - Actual completion time: 14 hours
 - Asrith Sreeram
     - Estimated completion time: 15 hours
     - Actual completion time: ... hours
 - William R. Wu
     - Estimated completion time: 20 hours
-    - Actual completion time: ... hours
+    - Actual completion time: 15 hours
 - User Stories
     - Estimated completion time: ... hours
     - Actual completion time: ... hours
