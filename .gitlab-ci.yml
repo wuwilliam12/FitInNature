@@ -2,6 +2,7 @@ stages: [build, deploy]
 
 variables:
   AWS_PAGER: ""
+  REACT_APP_API_KEY: $API_KEY
 
 build:
   stage: build

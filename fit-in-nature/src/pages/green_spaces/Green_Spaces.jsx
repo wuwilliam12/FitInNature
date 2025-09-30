@@ -15,7 +15,8 @@ function Green_Spaces() {
       const cacheExpiry = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
 
       // Check cache first
-      const cached = localStorage.getItem(cacheKey);
+      // const cached = localStorage.getItem(cacheKey);
+      const cached = false;
       if (cached) {
         const { data, timestamp } = JSON.parse(cached);
         if (Date.now() - timestamp < cacheExpiry) {
@@ -27,7 +28,7 @@ function Green_Spaces() {
 
       try {
         const response = await fetch(
-          "https://api.geoapify.com/v2/places?categories=leisure.park,national_park,entertainment.activity_park&filter=place:5138805de59b6d58c05978c7c3d9be4e3e40f00101f901a2ba010000000000c0020692030641757374696e&limit=3&apiKey=1417ba5127d94f8698ffbf56d8641305"
+          "https://api.geoapify.com/v2/places?categories=leisure.park,national_park,entertainment.activity_park&filter=place:5138805de59b6d58c05978c7c3d9be4e3e40f00101f901a2ba010000000000c0020692030641757374696e&limit=3&apiKey=${process.env.REACT_APP_API_KEY}"
         );
         const data = await response.json();
 
