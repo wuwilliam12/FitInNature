@@ -24,7 +24,7 @@
 
 
 ### Phase 1: Project Leader
-Name: Noga Rosenberg
+Name: Noga Rosenberg<br>
 Responsibilities: 
 - Creating and tracking issues
 - Scheduling meetings
