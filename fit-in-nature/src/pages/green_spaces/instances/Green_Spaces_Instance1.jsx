@@ -8,7 +8,7 @@ import Media from "../../components/Media";
 function Green_Spaces_Instance1() {
   const location = useLocation();
   const space = location.state?.space;
-
+  /* test */
   return (
     <>
       <Navigation />
