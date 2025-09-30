@@ -16,11 +16,11 @@ function Green_Spaces_Instance2() {
       <div className="container py-5">
         {space ? (
           <>
-            <h1>{space.name}</h1>
-            <p><strong>Address:</strong> {space.address}</p>
-            <p><strong>Operator:</strong> {space.operator}</p>
-            <p><strong>County:</strong> {space.county}</p>
-            <p><strong>Coordinates:</strong> {space.coordinates}</p>
+            <h1>Name: {space.name}</h1>
+            <p>Address: {space.address}</p>
+            <p>Operator: {space.operator}</p>
+            <p>County: {space.county}</p>
+            <p>Coordinates: {space.coordinates}</p>
 
             <p>
               Local Communities/Organizations:{" "}

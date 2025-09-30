@@ -11,7 +11,7 @@ function Events_Instance3() {
       <Navigation />
 
       <div className="container py-5">
-        <h1>Ranger-Led Hike at McKinney Falls</h1>
+        <h1>Name: Ranger-Led Hike at McKinney Falls</h1>
         <p>
           More Info:{" "}
           <Link

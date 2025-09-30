@@ -11,7 +11,7 @@ function Communities_Instance3() {
       <Navigation />
 
       <div className="container py-5">
-        <h1>Friends of McKinney Falls</h1>
+        <h1>Name: Friends of McKinney Falls</h1>
         <p>
           Contact information:{" "}
           <Link

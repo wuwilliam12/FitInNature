@@ -11,7 +11,7 @@ function Events_Instance2() {
       < Navigation/>
 
       <div className="container py-5">
-        <h1>Weekly Drum Circle at Barton Creek</h1>
+        <h1>Name: Weekly Drum Circle at Barton Creek</h1>
         <p>More Info: <Link className="event-link" to="https://www.eventbrite.com/e/weekly-drum-circle-barton-springs-tickets-634425723417?aff=ebdssbdestsearch">https://www.eventbrite.com/e/weekly-drum-circle-barton-springs-tickets-634425723417?aff=ebdssbdestsearch</Link></p>
         <p>Type: Social, Music</p>
         <p>Date: 10/05/2025</p>

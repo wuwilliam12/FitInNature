@@ -11,7 +11,7 @@ function Communities_Instance1() {
       < Navigation/>
 
       <div className="container py-5">
-        <h1>French Legation Friends</h1>
+        <h1>Name: French Legation Friends</h1>
         <p>Contact information: <Link className="community-link" to="https://www.thestoryoftexas.com/visit/french-legation">https://www.thestoryoftexas.com/visit/french-legation</Link></p>
         <p>Type: Historical, Social</p>
         <p>Membership: Open</p>

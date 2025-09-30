@@ -42,7 +42,7 @@ function Events() {
            <div key={index} className="col-md-4 mb-4">
              <div className="card h-100 shadow-sm">
                <div className="card-body">
-                 <h5 className="card-title">{e.name}</h5>
+                 <h5 className="card-title"><strong>Name:</strong> {e.name}</h5>
                  <ul className="list-unstyled">
                    <li><strong>Date:</strong> {e.date}</li>
                    <li><strong>Location:</strong> {e.location}</li>

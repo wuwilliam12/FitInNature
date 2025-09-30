@@ -78,7 +78,7 @@ function Green_Spaces() {
                 <div key={index} className="col-md-4 mb-4">
                   <div className="card h-100 shadow-sm">
                     <div className="card-body">
-                      <h5 className="card-title">{s.name}</h5>
+                      <h5 className="card-title"><strong>Name:</strong> {s.name}</h5>
                       <ul className="list-unstyled">
                         <li><strong>Address:</strong> {s.address}</li>
                         <li><strong>Operator:</strong> {s.operator}</li>

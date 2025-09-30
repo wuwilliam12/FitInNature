@@ -11,7 +11,7 @@ function Communities_Instance2() {
       < Navigation/>
 
       <div className="container py-5">
-        <h1>Drum Community</h1>
+        <h1>Name: Drum Community</h1>
         <p>Contact information: <Link className="community-link" to="https://www.eventbrite.com/o/drum-community-events-austin-tx-41021775333">https://www.eventbrite.com/o/drum-community-events-austin-tx-41021775333</Link></p>
         <p>Type: Social, Music</p>
         <p>Membership: Open</p>
