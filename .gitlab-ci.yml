@@ -7,8 +7,6 @@ variables:
 build:
   stage: build
   image: node:18-alpine
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
     - cd fit-in-nature
     - npm ci
