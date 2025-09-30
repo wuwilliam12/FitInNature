@@ -166,7 +166,7 @@ function About() {
               🌍 Geoapify API – Provides geolocation and green space data
               <br />
               <small className="text-muted">
-                How we scraped: We called the Geoapify REST API by filtering for Austin location
+                How we fetched: We called the Geoapify REST API by filtering for Austin location
                 and for the following categories: leisure.park,national_park,entertainment.activity_park.
                  These results populate our <em>Green Spaces</em> model pages, showing
                 all the local green spaces in Austin.
