@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { fetchMemberStats, getIssues } from "../api/gitlabStats";
+import { fetchMemberStats, getIssuesAuthored, getIssuesClosed,
+  getIssuesAssigned, getIssuesClosedAssigned } from "../api/gitlabStats";
 import TEAM from "../data/teamData";
 
 import Navigation from "./components/Navigation";
@@ -32,7 +33,10 @@ function findContributorForMember(member, contributors) {
 
 function About() {
   const [contributors, setContributors] = useState([]);
-  const [issuesByUser, setIssuesByUser] = useState({});
+  const [issuesAuthoredByUser, setIssuesAuthoredByUser] = useState({});
+  const [issuesClosedByUser, setIssuesClosedByUser] = useState({});
+  const [issuesClosedAssignedByUser, setIssuesClosedAssignedByUser] = useState({});
+  const [issuesAssignedByUser, setIssuesAssignedByUser] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -41,13 +45,37 @@ function About() {
         const contribs = await fetchMemberStats();
         setContributors(contribs || []);
 
-        const results = await Promise.all(
+        const authoredResults = await Promise.all(
           TEAM.map(async (m) => {
-            const issues = await getIssues(m.gitlab.username);
+            const issues = await getIssuesAuthored(m.gitlab.username);
             return [m.gitlab.username, issues];
           })
         );
-        setIssuesByUser(Object.fromEntries(results));
+        setIssuesAuthoredByUser(Object.fromEntries(authoredResults));
+
+        const closedResults = await Promise.all(
+          TEAM.map(async (m) => {
+            const issues = await getIssuesClosed(m.gitlab.username);
+            return [m.gitlab.username, issues];
+          })
+        );
+        setIssuesClosedByUser(Object.fromEntries(closedResults));
+
+        const closedAssignedResults = await Promise.all(
+          TEAM.map(async (m) => {
+            const issues = await getIssuesClosedAssigned(m.gitlab.username);
+            return [m.gitlab.username, issues];
+          })
+        );
+        setIssuesClosedAssignedByUser(Object.fromEntries(closedAssignedResults));
+
+        const assignedResults = await Promise.all(
+          TEAM.map(async (m) => {
+            const issues = await getIssuesAssigned(m.gitlab.username);
+            return [m.gitlab.username, issues];
+          })
+        );
+        setIssuesAssignedByUser(Object.fromEntries(assignedResults));
       } finally {
         setLoading(false);
       }
@@ -69,13 +97,40 @@ function About() {
     [contributors]
   );
 
-  const totalIssues = useMemo(
+  const totalAuthoredIssues = useMemo(
     () =>
-      Object.values(issuesByUser || {}).reduce(
+      Object.values(issuesAuthoredByUser || {}).reduce(
         (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
         0
       ),
-    [issuesByUser]
+    [issuesAuthoredByUser]
+  );
+
+  const totalAssignedIssues = useMemo(
+    () =>
+      Object.values(issuesAssignedByUser || {}).reduce(
+        (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+        0
+      ),
+    [issuesAssignedByUser]
+  );
+
+  const totalClosedAssignedIssues = useMemo(
+    () =>
+      Object.values(issuesClosedAssignedByUser || {}).reduce(
+        (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+        0
+      ),
+    [issuesClosedAssignedByUser]
+  );
+
+  const totalClosedAuthoredIssues = useMemo(
+    () =>
+      Object.values(issuesClosedByUser || {}).reduce(
+        (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+        0
+      ),
+    [issuesClosedByUser]
   );
 
   return (
@@ -236,14 +291,23 @@ function About() {
         >
           <div className="fw-semibold mb-0">Team Contributions</div>
           <div>
-            <span className="badge bg-success me-2">
+            <span className="badge bg-primary text-light me-2">
               Commits: {totalCommits}
             </span>
-            <span className="badge bg-info text-dark me-2">
-              Issues: {totalIssues}
+            <span className="badge bg-primary-subtle text-dark me-4">
+              Unit Tests: {totalUnitTests}
             </span>
-            <span className="badge bg-primary">
-              Unit tests: {totalUnitTests}
+            <span className="badge bg-info text-light me-2">
+              Authored Issues: {totalAuthoredIssues}
+            </span>
+            <span className="badge bg-info-subtle text-dark me-4">
+              Closed Authored Issues: {totalClosedAuthoredIssues}
+            </span>
+            <span className="badge bg-success text-light me-2">
+              Assigned Issues: {totalAssignedIssues}
+            </span>
+            <span className="badge bg-success-subtle text-dark">
+              Closed Assigned Issues: {totalClosedAssignedIssues}
             </span>
           </div>
         </div>
@@ -266,7 +330,8 @@ function About() {
               contributors || []
             );
             const commits = contributor ? Number(contributor.commits) || 0 : 0;
-            const userIssues = issuesByUser[member.gitlab.username] || [];
+            const userIssuesAuthored = issuesAuthoredByUser[member.gitlab.username] || [];
+            const userIssuesClosed = issuesClosedAssignedByUser[member.gitlab.username] || [];
 
             return (
               <div className="col-12 col-md-6 col-lg-4" key={member.name}>
@@ -288,14 +353,20 @@ function About() {
                     <p className="card-text text-muted">{member.bio}</p>
 
                     <div className="d-flex gap-2 mb-3">
-                      <span className="badge bg-success">
+                      <span className="badge bg-primary text-light">
                         Commits: {commits}
                       </span>
-                      <span className="badge bg-info text-dark">
-                        Issues: {userIssues.length}
+                      <span className="badge bg-primary-subtle text-dark">
+                        Unit Tests: {member.unitTests ?? 0}
                       </span>
-                      <span className="badge bg-primary">
-                        Unit tests: {member.unitTests ?? 0}
+                    </div>
+
+                    <div className="d-flex gap-2 mb-3">
+                      <span className="badge bg-info text-light">
+                        Authored Issues: {userIssuesAuthored.length}
+                      </span>
+                      <span className="badge bg-success-subtle text-dark">
+                        Closed Assigned Issues: {userIssuesClosed.length}
                       </span>
                     </div>
 
@@ -308,11 +379,23 @@ function About() {
                       ))}
                     </ul>
 
-                    {userIssues.length > 0 && (
+                    {userIssuesAuthored.length > 0 && (
                       <>
-                        <h6 className="mb-2">Recent Issues</h6>
+                        <h6 className="mb-2">Recently Authored Issues</h6>
                         <ul className="list-unstyled small mb-0">
-                          {userIssues.slice(0, 3).map((iss) => (
+                          {userIssuesAuthored.slice(0, 3).map((iss) => (
+                            <li key={iss.id}>• {iss.title}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    <br />
+
+                    {userIssuesClosed.length > 0 && (
+                      <>
+                        <h6 className="mb-2">Recently Closed Assigned Issues</h6>
+                        <ul className="list-unstyled small mb-0">
+                          {userIssuesClosed.slice(0, 3).map((iss) => (
                             <li key={iss.id}>• {iss.title}</li>
                           ))}
                         </ul>
