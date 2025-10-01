@@ -20,10 +20,6 @@ function Green_Spaces_Instance2() {
         ) : space ? (
           <>
             <h1>Name: {space.name}</h1>
-            <p>Address: {space.address}</p>
-            <p>Operator: {space.operator}</p>
-            <p>County: {space.county}</p>
-            <p>Coordinates: {space.coordinates}</p>
             <p>
               Website:{" "}
               <Link
@@ -33,6 +29,11 @@ function Green_Spaces_Instance2() {
                 https://www.austintexas.gov/department/barton-creek-greenbelt
               </Link>
             </p>
+            <p>Type: Park</p>
+            <p>Address: {space.address}</p>
+            <p>Operator: {space.operator}</p>
+            <p>County: {space.county}</p>
+            <p>Coordinates: {space.coordinates}</p>
 
             <p>
               Local Communities/Organizations:{" "}

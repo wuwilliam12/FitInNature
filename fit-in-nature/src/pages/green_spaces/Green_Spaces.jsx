@@ -36,6 +36,7 @@ function Green_Spaces() {
                         <strong>Name:</strong> {s.name}
                       </h5>
                       <ul className="list-unstyled">
+                        <li><strong>Type:</strong> {s.type}</li>
                         <li><strong>Address:</strong> {s.address}</li>
                         <li><strong>Operator:</strong> {s.operator}</li>
                         <li><strong>County:</strong> {s.county}</li>

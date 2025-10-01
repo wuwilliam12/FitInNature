@@ -44,9 +44,9 @@ function Events() {
                <div className="card-body">
                  <h5 className="card-title"><strong>Name:</strong> {e.name}</h5>
                  <ul className="list-unstyled">
+                   <li><strong>Type:</strong> {e.type}</li>
                    <li><strong>Date:</strong> {e.date}</li>
                    <li><strong>Location:</strong> {e.location}</li>
-                   <li><strong>Type:</strong> {e.type}</li>
                    <li><strong>Cost:</strong> {e.cost}</li>
                  </ul>
                </div>

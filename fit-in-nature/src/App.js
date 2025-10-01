@@ -41,6 +41,7 @@ function App() {
           operator: f.properties.operator || "N/A",
           county: f.properties.county || "N/A",
           coordinates: `${f.properties.lat}, ${f.properties.lon}` || "N/A",
+          type: "Park",
         }));
 
         setSpaces(mapped);
