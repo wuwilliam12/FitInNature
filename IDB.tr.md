@@ -12,17 +12,15 @@ Postman/API Doc Link: [https://www.postman.com/security-architect-16135226/idb1-
 
 The website code is structured using basic React organization and is found in the fit-in-nature folder. The src file contains the JSX and CSS files of the webpages. The website uses the Bootstrap framework for CSS. Webpages are then organized into folders following how they are ordered on the website. Images and resources are stored in the public folder. Other utility/build files, such as the Makefile or gitignore, are found in the parent folder.
 
-​
-
 Our webpages mirror IMDb’s organization, with models and instances. There are three model pages that link directly to instance pages. We also include a splash page and an about page. Shared code is built into components that leverage props to vary content. The navigation bar provides fast access to all webpages.
 
 ### **1.3: Purpose and motivation**
 
 We place a major focus on promoting civic engagement and helping an underserved community.
 
-​
-
 FitInNature helps low-income individuals seeking affordable, healthy ways to reconnect with nature and their communities by identifying nearby green spaces with optimal activities and groups.
+
+## 
 
 ## **Section 2: User Stories**
 
@@ -50,6 +48,8 @@ FitInNature helps low-income individuals seeking affordable, healthy ways to rec
 
 * **Story:** “As a parent on a tight budget, I want to find family-friendly events happening in parks near me. I hope that I can plan fun, healthy outings for my children. I would like a platform that can help me find affordable resources and opportunities that are already available in my community and that are within my budget.”  
 * **Implementation:** Utilized cost attribute (gives a quick summary of expected costs of attending events), and added an embedded map to make it easier to check distance. If they want to check transportation, they can click to enlarge the map and use Google Maps’ services.
+
+## 
 
 ## **Section 3: Models and Instances**
 
@@ -110,6 +110,8 @@ FitInNature helps low-income individuals seeking affordable, healthy ways to rec
 
 **Media:** text, images, and a website link
 
+## 
+
 ## **Section 4: Toolchains and Hosting**
 
 ### **4.1: Toolchain:**
@@ -127,6 +129,8 @@ FitInNature helps low-income individuals seeking affordable, healthy ways to rec
   * **Amazon S3** – Bucket  
   * **CloudFront** – Distribution  
   * **Identity and Access Management (IAM)** – Permissions policies
+
+## 
 
 ## **Section 5: Challenges**
 
