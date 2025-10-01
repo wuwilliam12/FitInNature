@@ -29,6 +29,20 @@ function App() {
 
   useEffect(() => {
     const fetchSpaces = async () => {
+      const cacheKey = 'greenSpacesCache';
+      const cacheExpiry = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+
+      // Check cache first
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const { data, timestamp } = JSON.parse(cached);
+        if (Date.now() - timestamp < cacheExpiry) {
+          setSpaces(data);
+          setLoading(false);
+          return;
+        }
+      }
+
       try {
         const response = await fetch(
           `https://api.geoapify.com/v2/places?categories=leisure.park,national_park,entertainment.activity_park&filter=place:5138805de59b6d58c05978c7c3d9be4e3e40f00101f901a2ba010000000000c0020692030641757374696e&limit=3&apiKey=${process.env.REACT_APP_API_KEY}`
@@ -46,11 +60,17 @@ function App() {
 
         setSpaces(mapped);
         setLoading(false);
+
+        // Cache the result
+        localStorage.setItem(cacheKey, JSON.stringify({ data: mapped, timestamp: Date.now() }));
+
       } catch (error) {
         console.error("Error fetching green spaces:", error);
         setLoading(false);
       }
+      
     };
+    
 
     fetchSpaces();
   }, []);
