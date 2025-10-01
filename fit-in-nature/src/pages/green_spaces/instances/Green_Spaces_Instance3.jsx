@@ -24,6 +24,15 @@ function Green_Spaces_Instance3() {
             <p>Operator: {space.operator}</p>
             <p>County: {space.county}</p>
             <p>Coordinates: {space.coordinates}</p>
+            <p>
+              Website:{" "}
+              <Link
+                className="greenspace-link"
+                to="https://tpwd.texas.gov/state-parks/mckinney-falls"
+              >
+                https://tpwd.texas.gov/state-parks/mckinney-falls
+              </Link>
+            </p>
 
             <p>
               Local Communities/Organizations:{" "}

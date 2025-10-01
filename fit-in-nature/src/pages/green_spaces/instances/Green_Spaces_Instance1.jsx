@@ -24,6 +24,15 @@ function Green_Spaces_Instance1() {
             <p>Operator: {space.operator}</p>
             <p>County: {space.county}</p>
             <p>Coordinates: {space.coordinates}</p>
+            <p>
+              Website:{" "}
+              <Link
+                className="greenspace-link"
+                to="https://thc.texas.gov/historic-sites/french-legation"
+              >
+                https://thc.texas.gov/historic-sites/french-legation
+              </Link>
+            </p>
 
             <p>
               Local Communities/Organizations:{" "}

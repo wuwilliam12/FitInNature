@@ -24,6 +24,15 @@ function Green_Spaces_Instance2() {
             <p>Operator: {space.operator}</p>
             <p>County: {space.county}</p>
             <p>Coordinates: {space.coordinates}</p>
+            <p>
+              Website:{" "}
+              <Link
+                className="greenspace-link"
+                to="https://www.austintexas.gov/department/barton-creek-greenbelt"
+              >
+                https://www.austintexas.gov/department/barton-creek-greenbelt
+              </Link>
+            </p>
 
             <p>
               Local Communities/Organizations:{" "}
