@@ -46,13 +46,11 @@ function Green_Spaces_Instance1() {
 
             <br />
             <Media
-              showImg={{ display: "block" }}
-              showMap={{ display: "block" }}
+              showImg={{ display: 'block' }}
+              showMap={{ display: 'block' }}
               imgSrc="https://thc.texas.gov/sites/default/files/styles/hero_banner/public/2023-12/French%20Legation_08.jpg?h=74243c3f&itok=WDTR-hCh"
-              mapSrc="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3445.953335276125!2d-97.73462212530683!3d30.266910774812352"
+              mapSrc="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3445.953335276125!2d-97.73462212530683!3d30.266910774812352!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMzDCsDE2JzAwLjkiTiA5N8KwNDMnNTUuNCJX!5e0!3m2!1sen!2sus!4v1759181411920!5m2!1sen!2sus"
             />
-            <p>TODO: fill in missing info</p>
-            <p>TODO: include media</p>
           </>
         ) : (
           <p>No data found. Go back to <Link to="/models/green_spaces">Green Spaces</Link>.</p>

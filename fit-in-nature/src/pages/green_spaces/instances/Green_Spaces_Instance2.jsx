@@ -46,13 +46,11 @@ function Green_Spaces_Instance2() {
 
             <br />
             <Media
-              showImg={{ display: "block" }}
-              showMap={{ display: "block" }}
+              showImg={{ display: 'block' }}
+              showMap={{ display: 'block' }}
               imgSrc="https://assets.simpleviewinc.com/simpleview/image/upload/c_limit,q_75,w_1200/v1/crm/austin/Barton-Creek-Green-belt_Austin-Parks-and-Recreation-Department-5--6c2cc4dfa6c4701_6c2cc7c8-c93e-66f1-7dcada42018bbc7c.jpg"
-              mapSrc="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3446.5157207231696!2d-97.79929092530756!3d30.25088377482034"
+              mapSrc="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3446.5157207231696!2d-97.79929092530756!3d30.25088377482034!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMzDCsDE1JzAzLjIiTiA5N8KwNDcnNDguMiJX!5e0!3m2!1sen!2sus!4v1759181711687!5m2!1sen!2sus"
             />
-            <p>TODO: fill in missing info</p>
-            <p>TODO: include media</p>
           </>
         ) : (
           <p>No data found. Go back to <Link to="/models/green_spaces">Green Spaces</Link>.</p>
