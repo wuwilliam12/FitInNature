@@ -48,14 +48,14 @@ Responsibilities:
     - Estimated completion time: 20 hours
     - Actual completion time: 15 hours
 - User Stories
-    - Estimated completion time: ... hours
-    - Actual completion time: ... hours
+    - Estimated completion time: 2 hours
+    - Actual completion time: 4 hours
 
 
 ### Git Info
 - GitLab URL: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05 
-- Git SHA: ...
-- GitLab Pipelines: ...
+- Git SHA: 03b7075340b70fba73d3976419a9915b348f2be5
+- GitLab Pipelines: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05/-/pipelines/2073237854
 
 
 ### Other
