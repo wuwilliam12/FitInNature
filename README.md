@@ -54,14 +54,14 @@ Responsibilities:
 
 ### Git Info
 - GitLab URL: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05 
-- Git SHA: f383be0adb0741da658b5da62d1f6990546e7908
-- GitLab Pipelines: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05/-/pipelines/2075066637 
+- Git SHA: 4174b2df6904c9de131542b7a93a8df05d119166
+- GitLab Pipelines: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05/-/pipelines/2075087270
 
 
 ### Other
 - Website link: https://www.fitinnature.me/
 - Comments: The commits shown on the About page for each team member are inaccurate right now since some of our team members were committing from different emails/names. We were able to standardize this moving forward so it should track accurately from now on. 
-- Postman Documentation: https://www.postman.com/security-architect-16135226/idb1-public-workspace/collection/ectsfiu/idb1-fit-in-nature?action=share&creator=33996537
+- Postman Documentation: https://documenter.getpostman.com/view/33996537/2sB3QFSDDc
 
 
 
