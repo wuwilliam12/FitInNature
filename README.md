@@ -61,6 +61,7 @@ Responsibilities:
 ### Other
 - Website link: https://www.fitinnature.me/
 - Comments: The commits shown on the About page for each team member are inaccurate right now since some of our team members were committing from different emails/names. We were able to standardize this moving forward so it should track accurately from now on. 
+- Postman Documentation: https://www.postman.com/security-architect-16135226/idb1-public-workspace/collection/ectsfiu/idb1-fit-in-nature?action=share&creator=33996537
 
 
 
