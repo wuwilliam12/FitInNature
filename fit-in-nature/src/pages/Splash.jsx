@@ -107,7 +107,7 @@ function Splash() {
                 <div className="card-grad">
                   <img src="/img/row3-1.webp" className="card-img" alt="Your next event"></img>
                 </div>
-                
+
                 <div className="card-img-overlay m-3" style={{color: 'white'}}>
                   <h1>Your next event.</h1>
                   <p className="card-text">Attend Events!</p>
@@ -131,7 +131,7 @@ function Splash() {
         </div>
 
       </div>
-      
+
       < Footer/>
     </>
   );
