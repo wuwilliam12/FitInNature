@@ -19,14 +19,14 @@ function Media({ showMap, mapSrc, showImg, imgSrc }) {
         {/* Map section */}
         <div className="map" style={showMap}>
             <h3 className='text-center'>Location:</h3>
-            <iframe 
-            width="100%" 
-            height="650px" 
-            frameborder="0" 
-            style={{border:"0"}} 
-            src={mapSrc}
-            allowfullscreen
-            title="Embedded Map">
+            <iframe
+              width="100%"
+              height="650px"
+              frameborder="0"
+              style={{border:"0"}}
+              src={mapSrc}
+              allowfullscreen
+              title="Embedded Map">
             </iframe>
 
             <br></br>
