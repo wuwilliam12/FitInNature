@@ -31,6 +31,14 @@ Responsibilities:
 - Creating and sharing documents
 
 
+### Phase 2: Project Leader
+Name: ...<br>
+Responsibilities: 
+- ...
+- ...
+- ...
+
+
 ### Phase 1: Estimated/Actual Times 
 - Meghana Chinta
     - Estimated completion time: 15 hours
@@ -52,6 +60,26 @@ Responsibilities:
     - Actual completion time: 4 hours
 
 
+### Phase 2: Estimated/Actual Times 
+- Meghana Chinta
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+- Aarish Rajwani
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+- Noga Rosenberg
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+- Asrith Sreeram
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+- William R. Wu
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+- User Stories
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+
 ### Git Info
 - GitLab URL: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05 
 - Git SHA: 4174b2df6904c9de131542b7a93a8df05d119166
@@ -60,8 +88,8 @@ Responsibilities:
 
 ### Other
 - Website link: https://www.fitinnature.me/
-- Comments: The commits shown on the About page for each team member are inaccurate right now since some of our team members were committing from different emails/names. We were able to standardize this moving forward so it should track accurately from now on. 
 - Postman Documentation: https://documenter.getpostman.com/view/33996537/2sB3QFSDDc
+- Comments: The commits shown on the About page for each team member are inaccurate right now since some of our team members were committing from different emails/names. We were able to standardize this moving forward so it should track accurately from now on. 
 
 
 
