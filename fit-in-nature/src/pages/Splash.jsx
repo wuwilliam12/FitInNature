@@ -13,25 +13,24 @@ function Splash() {
     <>
       < Navigation/>
 
-      <div class="back">
+      <div className="">
         <div className="container-fluid">
-          <div className="row mt-3 p-5">
+          <div className="row mt-3 g-4 pb-5">
             <div className="col-sm-7">
-              {/* Carousel */}
               <div id="mainCarousel" className="carousel slide" data-bs-ride="carousel">
                 <div className="carousel-inner">
                   <div className="carousel-item active">
                     <div className="carousel-grad">
-                      <img src="/img/slide1.webp" className="carousel-img" alt="First slide"></img>
+                      <img src="/img/slide1.webp" className="carousel-img" alt="First slide" />
                     </div>
                     <div className="carousel-caption d-none d-md-block">
                       <h3>Discover hidden gems!</h3>
-                      <p>Utilize our databse to find the green space for you!</p>
+                      <p>Utilize our database to find the green space for you!</p>
                     </div>
                   </div>
                   <div className="carousel-item">
                     <div className="carousel-grad">
-                      <img src="/img/slide2.webp" className="carousel-img" alt="Second slide"></img>
+                      <img src="/img/slide2.webp" className="carousel-img" alt="Second slide" />
                     </div>
                     <div className="carousel-caption d-none d-md-block">
                       <h3>Reconnect with nature</h3>
@@ -40,7 +39,7 @@ function Splash() {
                   </div>
                   <div className="carousel-item">
                     <div className="carousel-grad">
-                      <img src="/img/slide3.jpg" className="carousel-img" alt="Third slide"></img>
+                      <img src="/img/slide3.jpg" className="carousel-img" alt="Third slide" />
                     </div>
                     <div className="carousel-caption d-none d-md-block">
                       <h3>"Have you seen the trees?"</h3>
@@ -48,6 +47,8 @@ function Splash() {
                     </div>
                   </div>
                 </div>
+
+                {/* Carousel controls */}
                 <button className="carousel-control-prev" type="button" data-bs-target="#mainCarousel" data-bs-slide="prev">
                   <span className="carousel-control-prev-icon" aria-hidden="true"></span>
                   <span className="visually-hidden">Previous</span>
@@ -59,9 +60,9 @@ function Splash() {
               </div>
             </div>
 
-            {/* Introduction */}
-            <div className="col-sm-5 p-2 d-flex align-items-center">
-              <div className="container m-5">
+            {/* Introduction Section */}
+            <div className="col-sm-5 d-flex align-items-center">
+              <div className="container p-4">
                 <h1>Find your place in a greener life.</h1>
                 <p>Discover new opportunities in your community and places closer to nature!</p>
                 <a href="/about" className="btn btn-success about-btn">Find Out More About Us!</a>
@@ -69,6 +70,7 @@ function Splash() {
             </div>
           </div>
 
+          {/* Add random map pins that link to location instances later? */}
           <a className="row" href="/models/green_spaces">
             <div className="col-12 p-0">
               <div className="position-relative">
@@ -85,9 +87,9 @@ function Splash() {
                   style={{
                     backgroundImage: `radial-gradient(
                       circle at center,
-                      rgba(34, 34, 34, 0.8),
-                      rgba(116, 116, 116, 0),
-                      rgba(255, 255, 255, 0.8)
+                      rgba(41, 41, 41, 0.8),
+                      rgba(20, 20, 20, 0),
+                      rgba(0, 0, 0, 0.8)
                     )`,
                   }}
                 ></div>
@@ -100,36 +102,41 @@ function Splash() {
             </div>
           </a>
 
-          {/* Bottom Cards */}
-          <div className="row mt-3 p-5">
-            <div className="col-6 d-flex">
-              <a className="card flex-fill" href="/models/events_programs">
+          {/* Bottom Cards - placeholders until we can add sliding instance stuff */}
+          <div className="row mt-3 g-4 pb-5">
+            {/* Card Events */}
+            <div className="col-12 col-md-6 d-flex">
+              <a
+                href="/models/events_programs"
+                className="card flex-fill text-white position-relative overflow-hidden card-hover"
+              >
                 <div className="card-grad">
-                  <img src="/img/row3-1.webp" className="card-img" alt="Your next event"></img>
+                  <img src="/img/row3-1.webp" alt="Your next event" />
                 </div>
-
-                <div className="card-img-overlay m-3" style={{color: 'white'}}>
-                  <h1>Your next event.</h1>
+                <div className="card-img-overlay d-flex flex-column justify-content-start align-items-start p-4">
+                  <h2 className="card-title">Your next event.</h2>
                   <p className="card-text">Attend Events!</p>
                 </div>
               </a>
             </div>
 
-            <div className="col-6 d-flex">
-              <a className="card flex-fill" href="/models/communities_organizations">
+            {/* Card Community */}
+            <div className="col-12 col-md-6 d-flex">
+              <a
+                href="/models/communities_organizations"
+                className="card flex-fill text-white position-relative overflow-hidden card-hover"
+              >
                 <div className="card-grad">
-                  <img src="/img/row3-2.png" className="card-img" alt="Greener pastures"></img>
+                  <img src="/img/row3-2.png" alt="Greener pastures" />
                 </div>
-
-                <div className="card-img-overlay m-3" style={{color: 'white'}}>
-                  <h1>Find your community.</h1>
-                  <p>Find and join groups near you!</p>
+                <div className="card-img-overlay d-flex flex-column justify-content-start align-items-start p-4">
+                  <h2 className="card-title">Find your community.</h2>
+                  <p className="card-text">Find and join groups near you!</p>
                 </div>
               </a>
             </div>
           </div>
         </div>
-
       </div>
 
       < Footer/>

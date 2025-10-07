@@ -68,9 +68,7 @@ function App() {
         console.error("Error fetching green spaces:", error);
         setLoading(false);
       }
-      
     };
-    
 
     fetchSpaces();
   }, []);
