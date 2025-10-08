@@ -44,10 +44,7 @@ function Green_Spaces() {
                       </ul>
                     </div>
                     <div className="card-footer text-center">
-                      <Link
-                        to={`./instances/Green_Spaces_Instance${index + 1}`}
-                        className="btn btn-primary"
-                      >
+                      <Link to={`/models/green_spaces/instances/${index}`} className="btn btn-primary">
                         View {s.name}
                       </Link>
                     </div>
