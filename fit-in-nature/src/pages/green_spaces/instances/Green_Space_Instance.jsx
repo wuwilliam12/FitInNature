@@ -42,7 +42,7 @@ function Green_Space_Instance() {
       <Navigation />
 
       <div className="container py-5">
-        <h1>{space.name}</h1>
+        <h1><strong>Name:</strong> {space.name}</h1>
         <p><strong>Type:</strong> {space.type}</p>
         <p><strong>Address:</strong> {space.address}</p>
         <p><strong>Operator:</strong> {space.operator}</p>

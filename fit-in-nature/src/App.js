@@ -68,13 +68,7 @@ function App() {
           <Route path="/models/communities_organizations/instances/Communities_Instance3" element={<Communities_Instance3 />} />
 
           <Route path="/models/green_spaces" element={<Green_Spaces />} />
-          {/* <Route path="/models/green_spaces/instances/Green_Spaces_Instance1" element={<Green_Spaces_Instance1 />} />
-          <Route path="/models/green_spaces/instances/Green_Spaces_Instance2" element={<Green_Spaces_Instance2 />} />
-          <Route path="/models/green_spaces/instances/Green_Spaces_Instance3" element={<Green_Spaces_Instance3 />} /> */}
-          <Route
-          path="/models/green_spaces/instances/:instanceId"
-          element={<Green_Space_Instance />}
-        />
+          <Route path="/models/green_spaces/instances/:instanceId" element={<Green_Space_Instance />}/>
 
           <Route path="/models/events_programs" element={<Events />} />
           <Route path="/models/events_programs/instances/Events_Instance1" element={<Events_Instance1 />} />
