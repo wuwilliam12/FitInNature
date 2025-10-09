@@ -1,71 +1,87 @@
-import React, { useState } from "react";
+import React, { useContext, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
+import { EventsContext } from "../../App";
 
 function Events() {
-  const [events] = useState([
-    {
-      name: "Guided Tour of the French Legation",
-      date: "10/12/2025",
-      location: "802 San Marcos St, Austin, TX 78702",
-      type: "Historical, Cultural",
-      cost: "Free",
-    },
-    {
-      name: "Weekly Drum Circle at Barton Creek",
-      date: "10/05/2025",
-      location: "1000 Azie Morton Road Austin, TX 78704",
-      type: "Social, Music",
-      cost: "Free",
-    },
-    {
-      name: "Ranger-Led Hike at McKinney Falls",
-      date: "10/19/2025",
-      location: "5808 McKinney Falls Pkwy, Austin, TX 78744",
-      type: "Social, Health",
-      cost: "$10",
-    },
-  ]);
+  const { events, loading } = useContext(EventsContext);
+  const [sortBy, setSortBy] = useState("date");
 
+  const sorted = useMemo(() => {
+    const toKey = (e) =>
+      sortBy === "name"
+        ? e.name
+        : sortBy === "category"
+        ? e.category
+        : e.date;
+    return [...events].sort((a, b) => (toKey(a) || "").localeCompare(toKey(b) || ""));
+  }, [events, sortBy]);
 
- return (
-   <>
-     < Navigation/>
+  return (
+    <>
+      <Navigation />
+      <div className="container py-5">
+        <h1>Programs / Events</h1>
 
-     <div className="container py-5">
-       <h1>Programs / Events</h1>
-       <p><strong>Total programs/events:</strong> {events.length}</p>
-       <div className="row">
-         {events.map((e, index) => (
-           <div key={index} className="col-md-4 mb-4">
-             <div className="card h-100 shadow-sm">
-               <div className="card-body">
-                 <h5 className="card-title"><strong>Name:</strong> {e.name}</h5>
-                 <ul className="list-unstyled">
-                   <li><strong>Type:</strong> {e.type}</li>
-                   <li><strong>Date:</strong> {e.date}</li>
-                   <li><strong>Location:</strong> {e.location}</li>
-                   <li><strong>Cost:</strong> {e.cost}</li>
-                 </ul>
-               </div>
-               <div className="card-footer text-center">
-                 <Link to={`./instances/Events_Instance${index + 1}`} className="btn btn-primary">
-                   View {e.name}
-                 </Link>
-               </div>
-             </div>
-           </div>
-         ))}
-       </div>
-     </div>
+        {loading ? (
+          <div className="text-center">
+            <div className="spinner-border" role="status">
+              <span className="visually-hidden">Loading...</span>
+            </div>
+            <p>Loading events...</p>
+          </div>
+        ) : (
+          <>
+            <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+              <p className="mb-3 mb-md-0">
+                <strong>Total events:</strong> {sorted.length}
+              </p>
+              <div>
+                <label className="me-2"><strong>Sort by:</strong></label>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="form-select d-inline-block w-auto"
+                >
+                  <option value="date">Date (A–Z)</option>
+                  <option value="name">Name (A–Z)</option>
+                  <option value="category">Category (A–Z)</option>
+                </select>
+              </div>
+            </div>
 
-
-     < Footer/>
-   </>
- );
+            <div className="row">
+              {sorted.map((ev) => (
+                <div key={ev.id} className="col-md-4 mb-4">
+                  <div className="card h-100 shadow-sm">
+                    <div className="card-body">
+                      <h5 className="card-title"><strong>Name:</strong> {ev.name}</h5>
+                      <ul className="list-unstyled">
+                        <li><strong>Category:</strong> {ev.category}</li>
+                        <li><strong>Date:</strong> {ev.date}</li>
+                        <li><strong>Organization/Contact:</strong> {ev.orgOrContact}</li>
+                        <li><strong>Price:</strong> {ev.priceLabel}</li>
+                      </ul>
+                    </div>
+                    <div className="card-footer text-center">
+                      <Link
+                        to={`/models/events_programs/instances/${encodeURIComponent(ev.id)}`}
+                        className="btn btn-primary"
+                      >
+                        View {ev.name}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      <Footer />
+    </>
+  );
 }
-
 
 export default Events;

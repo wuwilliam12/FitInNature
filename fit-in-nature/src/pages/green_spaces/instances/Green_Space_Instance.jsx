@@ -2,22 +2,24 @@ import React, { useContext } from "react";
 import { useParams, Link } from "react-router-dom";
 import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
-import Media from "../../components/Media";
-import { GreenSpacesContext } from "../../../App";
+import { GreenSpacesContext, EventsContext } from "../../../App";
 
 function Green_Space_Instance() {
   const { spaces, loading } = useContext(GreenSpacesContext);
-  const { instanceId } = useParams();
-  const decodedName = decodeURIComponent(instanceId);
-  const space = spaces.find((s) => s.name === decodedName);
+  const { events } = useContext(EventsContext);
+  const { parkName } = useParams();
+  const decodedName = decodeURIComponent(parkName);
+  const space = spaces.find((p) => p.name === decodedName);
+
+  const relatedEvent = events.find(
+    (ev) => ev.relatedPark?.toLowerCase() === decodedName.toLowerCase()
+  );
 
   if (loading) {
     return (
       <>
         <Navigation />
-        <div className="container py-5 text-center">
-          <p>Loading...</p>
-        </div>
+        <div className="container py-5 text-center"><p>Loading...</p></div>
         <Footer />
       </>
     );
@@ -27,11 +29,7 @@ function Green_Space_Instance() {
     return (
       <>
         <Navigation />
-        <div className="container py-5">
-          <p>No data found for this green space. Go back to{" "}
-            <Link to="/models/green_spaces">Green Spaces</Link>.
-          </p>
-        </div>
+        <div className="container py-5"><p>No park found.</p></div>
         <Footer />
       </>
     );
@@ -40,23 +38,37 @@ function Green_Space_Instance() {
   return (
     <>
       <Navigation />
-
       <div className="container py-5">
         <h1><strong>Name:</strong> {space.name}</h1>
-        <p><strong>Type:</strong> {space.type}</p>
-        <p><strong>Address:</strong> {space.address}</p>
-        <p><strong>Operator:</strong> {space.operator}</p>
-        <p><strong>County:</strong> {space.county}</p>
-        <p><strong>Coordinates:</strong> {space.coordinates}</p>
+        <p><strong>Address:</strong> {space.address || "N/A"}</p>
+        <p><strong>Cost:</strong> {space.cost}</p>
+        <p><strong>Hours of Operation:</strong> {space.hours}</p>
+        <p>
+          <strong>Contacts:</strong>{" "}
+          {space.contacts?.phone !== "N/A" ? `Phone: ${space.contacts.phone}` : ""}
+          {space.contacts?.email && space.contacts?.email !== "N/A"
+            ? `${space.contacts?.phone !== "N/A" ? " | " : ""}Email: ${space.contacts.email}`
+            : space.contacts?.phone === "N/A" ? "N/A" : ""}
+        </p>
 
-        <Media
-          showImg={{ display: "block" }}
-          showMap={{ display: "block" }}
-          imgSrc="https://placehold.co/600x400"  // optional placeholder
-          mapSrc={`https://www.google.com/maps?q=${space.coordinates}&output=embed`}
-        />
+        {relatedEvent ? (
+          <p className="mt-4">
+            <strong>Upcoming Event:</strong>{" "}
+            <Link
+              to={`/models/events_programs/instances/${encodeURIComponent(relatedEvent.id)}`}
+              className="btn btn-outline-primary btn-sm ms-2"
+            >
+              {relatedEvent.name}
+            </Link>
+          </p>
+        ) : (
+          <p><strong>No upcoming events listed for this park.</strong></p>
+        )}
+
+        <hr />
+        <h4>Description</h4>
+        <p>{space.description}</p>
       </div>
-
       <Footer />
     </>
   );
