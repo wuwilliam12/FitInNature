@@ -70,12 +70,12 @@ function Green_Spaces() {
                       </ul>
                     </div>
                     <div className="card-footer text-center">
-                      <Link
-                        to={`/models/green_spaces/instances/${index}`}
-                        className="btn btn-primary"
-                      >
-                        View {s.name}
-                      </Link>
+                    <Link
+                      to={`/models/green_spaces/instances/${encodeURIComponent(s.name)}`}
+                      className="btn btn-primary"
+                    >
+                      View {s.name}
+                    </Link>
                     </div>
                   </div>
                 </div>

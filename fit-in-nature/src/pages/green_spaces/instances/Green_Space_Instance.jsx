@@ -7,9 +7,9 @@ import { GreenSpacesContext } from "../../../App";
 
 function Green_Space_Instance() {
   const { spaces, loading } = useContext(GreenSpacesContext);
-  const { instanceId } = useParams(); 
-  const index = parseInt(instanceId, 10);
-  const space = spaces[index];
+  const { instanceId } = useParams();
+  const decodedName = decodeURIComponent(instanceId);
+  const space = spaces.find((s) => s.name === decodedName);
 
   if (loading) {
     return (
