@@ -48,3 +48,18 @@ deploy:
       aws cloudfront create-invalidation
       --distribution-id "$CF_DISTRIBUTION_ID"
       --paths "/*"
+
+deploy_backend:
+  stage: deploy
+  image: alpine:3.20
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
+  script:
+    - ssh $EC2_USER@$EC2_HOST "cd /home/ec2-user/fit-in-nature/backend && git pull origin main && docker-compose down && docker-compose up -d --build"
