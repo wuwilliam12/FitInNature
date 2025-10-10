@@ -54,13 +54,11 @@ deploy_frontend:
 backend_deploy:
   stage: deploy
   image: alpine:3.20
-  # add needs: [build] only if your backend deploy depends on the frontend build finishing
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
     - apk add --no-cache openssh-client
     - mkdir -p ~/.ssh
-    # EC2_SSH_PRIVATE_KEY is a **File** variable → GitLab mounts it and passes a PATH
     - cp "$EC2_SSH_PRIVATE_KEY" ~/.ssh/id_ec2
     - chmod 600 ~/.ssh/id_ec2
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
@@ -70,17 +68,24 @@ backend_deploy:
       set -euo pipefail
       APP_DIR="${REMOTE_APP_DIR:-/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend}"
 
-      echo "[EC2] cd \$APP_DIR"
       cd "$APP_DIR"
 
+      # Ensure docker & curl exist (safe if already installed)
+      if ! command -v docker >/dev/null 2>&1; then
+        sudo apt-get update -y
+        sudo apt-get install -y docker.io
+        sudo systemctl enable --now docker
+      fi
+      command -v curl >/dev/null 2>&1 || (sudo apt-get update -y && sudo apt-get install -y curl)
+
       echo "[EC2] Docker build..."
-      docker build -t backend .
+      sudo docker build -t backend .
 
       echo "[EC2] Replace running container (if any)..."
-      docker rm -f backend || true
+      sudo docker rm -f backend || true
 
       echo "[EC2] Start container (detached, host net, mount code)..."
-      docker run -d \
+      sudo docker run -d \
         --name backend \
         --restart unless-stopped \
         --network=host \
@@ -103,7 +108,7 @@ backend_deploy:
       done
 
       echo "[EC2] docker ps:"
-      docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}"
+      sudo docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}"
 
       echo "[EC2] Smoke tests:"
       curl -sS http://localhost:8080 || true; echo
