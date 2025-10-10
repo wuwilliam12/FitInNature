@@ -33,30 +33,24 @@ class GreenSpace(db.Model, TimestampMixin):
     __tablename__ = "greenspaces"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    # keep what you already show on the frontend:
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
-    type: Mapped[str | None] = mapped_column(String(64), index=True)     # "Park" for now
-    address: Mapped[str | None] = mapped_column(String(255))
+    type: Mapped[str | None] = mapped_column(String(64), index=True)  
+    address: Mapped[str | None] = mapped_column(Text)
     operator: Mapped[str | None] = mapped_column(String(255), index=True)
     county: Mapped[str | None] = mapped_column(String(128), index=True)
 
-    # coordinates as numeric columns so you can filter/sort later
     lat: Mapped[float | None] = mapped_column(Float(asdecimal=False), index=True)
     lon: Mapped[float | None] = mapped_column(Float(asdecimal=False), index=True)
 
-    # helpful extras from Geoapify (optional but recommended)
     city: Mapped[str | None] = mapped_column(String(128), index=True)
     state: Mapped[str | None] = mapped_column(String(64), index=True)
 
-    # for de-dup & idempotent seed runs
-    source: Mapped[str | None] = mapped_column(String(32), index=True)       # "geoapify"
-    external_id: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)  # properties.place_id or osm_id
+    source: Mapped[str | None] = mapped_column(String(32), index=True)      
+    external_id: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)  
 
-    # media you might add later
     image_url: Mapped[str | None] = mapped_column(String(512))
     maps_embed_url: Mapped[str | None] = mapped_column(String(512))
 
-    # Relationships
     communities = db.relationship("Community", secondary=community_green_spaces, back_populates="green_spaces")
     program_events = db.relationship("ProgramEvent", secondary=green_space_program_events, back_populates="green_spaces")
 
@@ -80,9 +74,9 @@ class ProgramEvent(db.Model, TimestampMixin):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     date: Mapped[datetime | None] = mapped_column(DateTime)
-    location: Mapped[str | None] = mapped_column(String(255))
+    location: Mapped[str | None] = mapped_column(Text)
     type: Mapped[str | None] = mapped_column(String(64), index=True)  # e.g., music, sports
-    cost: Mapped[float | None] = mapped_column(Float)
+    cost: Mapped[str | None] = mapped_column(String(255))
 
     # Relationships
     communities = db.relationship("Community", secondary=community_program_events, back_populates="program_events")

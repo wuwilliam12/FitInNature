@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=mysql+pymysql://root:Fitinnature25!@34.135.46.75:3306/fit_in_nature
+    volumes:
+      - .:/app
+    networks:
+      - backend-network
+
+networks:
+  backend-network:
+    driver: bridge
