@@ -57,48 +57,60 @@ backend_deploy:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
-    - apk add --no-cache openssh-client
+    - apk add --no-cache openssh-client curl
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    # Private key provided as BASE64 one-line variable EC2_SSH_PRIVATE_KEY_B64
     - echo "$EC2_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ec2
     - chmod 600 ~/.ssh/id_ec2
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
   script:
     - |
-      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s << 'REMOTE_CMDS'
+      # Run remote commands on EC2
+      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s << "REMOTE_CMDS"
       set -euo pipefail
       APP_DIR="${REMOTE_APP_DIR:-/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend}"
 
       cd "$APP_DIR"
 
+      # Ensure docker is present
       if ! command -v docker >/dev/null 2>&1; then
         sudo apt-get update -y
         sudo apt-get install -y docker.io
         sudo systemctl enable --now docker
       fi
-      command -v curl >/dev/null 2>&1 || (sudo apt-get update -y && sudo apt-get install -y curl)
 
+      echo "[EC2] Docker build..."
       sudo docker build -t backend .
+
+      echo "[EC2] Replace running container (if any)..."
       sudo docker rm -f backend || true
 
+      echo "[EC2] Start container (detached, host net, mount code)..."
+      # DATABASE_URL (or DB_* parts) should be set as GitLab CI/CD variables;
+      # they’ll be expanded here and passed into the container.
       sudo docker run -d \
         --name backend \
         --restart unless-stopped \
         --network=host \
         -v "$APP_DIR":/usr/python \
+        -e PYTHONPATH="/usr/python" \
         -e DATABASE_URL="${DATABASE_URL:-}" \
+        -e DB_USER="${DB_USER:-}" \
+        -e DB_PASS="${DB_PASS:-}" \
+        -e DB_HOST="${DB_HOST:-}" \
+        -e DB_PORT="${DB_PORT:-}" \
+        -e DB_NAME="${DB_NAME:-}" \
         backend \
         /bin/sh -lc '
-          cd /usr/python && \
-          ([ -f requirements.txt ] && pip install -r requirements.txt || true) && \
+          ([ -f /usr/python/requirements.txt ] && pip install -r /usr/python/requirements.txt || true) && \
           pip install gunicorn && \
-          exec gunicorn -w 2 -b 0.0.0.0:8080 "app:create_app()"
+          exec gunicorn --chdir /usr/python -w 2 -b 0.0.0.0:8080 "endpoints:app"
         '
 
+      echo "[EC2] Wait for app on /api/..."
       for i in $(seq 1 30); do
-        if curl -sS -o /dev/null -w "%{http_code}" http://localhost:8080/api/ | grep -qE '^(200|204)$'; then
-          echo "APP UP"
-          break
-        fi
+        code=$(curl -sS -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
+        if [ "$code" = "200" ]; then echo "APP UP"; break; fi
         sleep 1
       done
 
