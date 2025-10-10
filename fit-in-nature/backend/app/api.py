@@ -3,6 +3,19 @@ from .models import GreenSpace, Community, ProgramEvent
 
 api_bp = Blueprint('api', __name__)
 
+@api_bp.route("/debug")
+def api_debug():
+    return "Debug route works!"
+
+@api_bp.route("/test-db")
+def api_test_db():
+    from .models import GreenSpace
+    try:
+        count = GreenSpace.query.count()
+        return f"Database connected! {count} greenspaces found."
+    except Exception as e:
+        return f"Database error: {e}"
+
 @api_bp.route('/', methods=['GET'])
 def home():
     return jsonify({

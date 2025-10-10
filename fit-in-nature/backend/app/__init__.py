@@ -30,21 +30,6 @@ def create_app():
         app.logger.info(f"WhoIs route called with name: {name}")
         return "Hello, " + name + ", that is your name!"
 
-    # Debug routes
-    @app.route("/debug")
-    def debug():
-        return "Debug route works!"
-
-
-    @app.route("/test-db")
-    def test_db():
-        try:
-            from .models import GreenSpace
-            count = GreenSpace.query.count()
-            return f"Database connected! {count} greenspaces found."
-        except Exception as e:
-            return f"Database error: {str(e)}"
-
     with app.app_context():
         app.logger.info("Creating database tables...")
         db.create_all()
