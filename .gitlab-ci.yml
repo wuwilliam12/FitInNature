@@ -4,6 +4,7 @@ variables:
   AWS_PAGER: ""
   REACT_APP_API_KEY: $API_KEY
 
+# ---------- FRONTEND ----------
 build:
   stage: build
   image: node:18-alpine
@@ -11,7 +12,7 @@ build:
     - cd fit-in-nature
     - npm ci
   script:
-    - CI=false npm run build     # <— this is the key change
+    - CI=false npm run build
     - echo "OUT_DIR=build" > ../build.env
   artifacts:
     reports: { dotenv: build.env }
@@ -19,7 +20,7 @@ build:
       - fit-in-nature/build
     expire_in: 1 week
 
-deploy:
+deploy_frontend:
   stage: deploy
   image: alpine:3.20
   needs: [build]
@@ -49,17 +50,62 @@ deploy:
       --distribution-id "$CF_DISTRIBUTION_ID"
       --paths "/*"
 
-deploy_backend:
+# ---------- BACKEND ----------
+backend_deploy:
   stage: deploy
   image: alpine:3.20
+  # add needs: [build] only if your backend deploy depends on the frontend build finishing
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
     - apk add --no-cache openssh-client
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
+    # EC2_SSH_PRIVATE_KEY is a **File** variable → GitLab mounts it and passes a PATH
+    - cp "$EC2_SSH_PRIVATE_KEY" ~/.ssh/id_ec2
+    - chmod 600 ~/.ssh/id_ec2
+    - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
   script:
-    - ssh $EC2_USER@$EC2_HOST "cd /home/ec2-user/fit-in-nature/backend && git pull origin main && docker-compose down && docker-compose up -d --build"
+    - |
+      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s << 'REMOTE_CMDS'
+      set -euo pipefail
+      APP_DIR="${REMOTE_APP_DIR:-/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend}"
+
+      echo "[EC2] cd \$APP_DIR"
+      cd "$APP_DIR"
+
+      echo "[EC2] Docker build..."
+      docker build -t backend .
+
+      echo "[EC2] Replace running container (if any)..."
+      docker rm -f backend || true
+
+      echo "[EC2] Start container (detached, host net, mount code)..."
+      docker run -d \
+        --name backend \
+        --restart unless-stopped \
+        --network=host \
+        -v "$APP_DIR":/usr/python \
+        backend \
+        /bin/sh -lc '
+          cd /usr/python && \
+          ([ -f requirements.txt ] && pip install -r requirements.txt || true) && \
+          pip install gunicorn && \
+          exec gunicorn -w 2 -b 0.0.0.0:8080 "endpoints:flaskApp"
+        '
+
+      echo "[EC2] Wait for app..."
+      for i in $(seq 1 20); do
+        if curl -sSf http://localhost:8080 >/dev/null; then
+          echo "APP UP"
+          break
+        fi
+        sleep 1
+      done
+
+      echo "[EC2] docker ps:"
+      docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+      echo "[EC2] Smoke tests:"
+      curl -sS http://localhost:8080 || true; echo
+      curl -sS http://localhost:8080/debug || true; echo
+      REMOTE_CMDS
