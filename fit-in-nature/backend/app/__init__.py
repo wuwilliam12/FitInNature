@@ -33,12 +33,8 @@ def create_app():
     # Debug routes
     @app.route("/debug")
     def debug():
-        return {
-            "status": "Flask app is running",
-            "database_url": app.config.get('SQLALCHEMY_DATABASE_URI', 'Not set'),
-            "blueprints": list(app.blueprints.keys()),
-            "routes": [str(rule) for rule in app.url_map.iter_rules()]
-        }
+        return "Debug route works!"
+
 
     @app.route("/test-db")
     def test_db():
