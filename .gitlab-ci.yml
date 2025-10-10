@@ -94,15 +94,19 @@ backend_deploy:
           exec gunicorn -w 2 -b 0.0.0.0:8080 "app:create_app()"
         '
 
-      for i in $(seq 1 20); do
-        if curl -sSf http://localhost:8080/api/ >/dev/null; then
+      for i in $(seq 1 30); do
+        if curl -sS -o /dev/null -w "%{http_code}" http://localhost:8080/api/ | grep -qE '^(200|204)$'; then
           echo "APP UP"
           break
         fi
         sleep 1
       done
 
+      echo "[EC2] docker ps:"
       sudo docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+      echo "[EC2] Smoke tests:"
       curl -sS http://localhost:8080/api/ || true; echo
       curl -sS http://localhost:8080/api/debug || true; echo
+      curl -sS http://localhost:8080/api/test-db || true; echo
       REMOTE_CMDS
