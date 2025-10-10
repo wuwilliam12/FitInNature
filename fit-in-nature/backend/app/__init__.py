@@ -13,6 +13,14 @@ def create_app():
     
     app.register_blueprint(api_bp, url_prefix='/api')
     
+    @app.route("/")
+    def home():
+        return "Hello I Am Here!"
+    
+    @app.route("/whois/<name>")
+    def whois(name):
+        return "Hello, " + name + ", that is your name!"
+    
     with app.app_context():
         db.create_all()
     
