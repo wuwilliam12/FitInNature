@@ -51,50 +51,65 @@ deploy_frontend:
       --paths "/*"
 
 # ---------- BACKEND ----------
-deploy_backend:
+backend_deploy:
   stage: deploy
   image: alpine:3.20
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
-    - apk add --no-cache openssh-client curl
+    - apk add --no-cache openssh-client curl rsync   # <-- add rsync
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - echo "$EC2_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ec2
     - chmod 600 ~/.ssh/id_ec2
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
   script:
     - |
-      # ship current backend/ to EC2 first
+      REMOTE_DIR="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
+
+      # 1) push fresh code to the EC2 box
       rsync -az --delete -e "ssh -i ~/.ssh/id_ec2" \
-        fit-in-nature/backend/ "$EC2_HOST:/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend/backend/"
+        fit-in-nature/backend/ "$EC2_HOST:$REMOTE_DIR/backend/"
 
-      # Run remote commands on EC2
-      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<EOF
+      # 2) build & run on EC2
+      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_CMDS'
       set -euo pipefail
-      APP_DIR="\${REMOTE_APP_DIR:-/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend}"
-      cd "\$APP_DIR"
+      APP_DIR="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
+      cd "$APP_DIR"
 
-      # ensure docker ...
       if ! command -v docker >/dev/null 2>&1; then
         sudo apt-get update -y && sudo apt-get install -y docker.io
         sudo systemctl enable --now docker
       fi
 
-      echo "[EC2] Remove old container & image cache..."
+      echo "[EC2] Stop old container (if any)"
       sudo docker rm -f backend || true
-      # optional but useful if you keep seeing stale code:
-      # sudo docker image rm -f backend || true
 
-      echo "[EC2] Build fresh..."
+      echo "[EC2] Build (no cache to avoid stale code)"
       sudo docker build --no-cache -t backend .
 
-      echo "[EC2] Run..."
-      # (your env decode / -e DB_* lines go here as you already have)
-      sudo docker run -d --name backend --restart unless-stopped --network=host \
-        -e DB_USER="\$(printf %s "$DB_USER_B64" | base64 -d)" \
-        -e DB_PASS="\$(printf %s "$DB_PASS_B64" | base64 -d)" \
-        -e DB_HOST="\$(printf %s "$DB_HOST_B64" | base64 -d)" \
-        -e DB_NAME="\$(printf %s "$DB_NAME_B64" | base64 -d)" \
-        -e DB_PORT="\${DB_PORT:-3306}" \
-        backend
-      EOF
+      echo "[EC2] Run"
+      # Use DATABASE_URL if provided; otherwise assemble from pieces
+      RUN_ENV=()
+      if [ -n "${DATABASE_URL:-}" ]; then
+        RUN_ENV+=(-e DATABASE_URL="$DATABASE_URL")
+      else
+        RUN_ENV+=(-e DB_USER="${DB_USER:-root}")
+        RUN_ENV+=(-e DB_PASS="${DB_PASS:-changeme123}")   # set in CI vars
+        RUN_ENV+=(-e DB_HOST="${DB_HOST:-127.0.0.1}")
+        RUN_ENV+=(-e DB_NAME="${DB_NAME:-fit_in_nature}")
+        RUN_ENV+=(-e DB_PORT="${DB_PORT:-3306}")
+      fi
+
+      sudo docker run -d --name backend --restart unless-stopped \
+        --network=host "${RUN_ENV[@]}" backend
+
+      echo "[EC2] Wait for /api"
+      for i in $(seq 1 30); do
+        code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
+        [ "$code" = "200" ] && echo "APP UP" && break
+        sleep 1
+      done
+
+      echo "[EC2] Smoke:"
+      curl -sS http://localhost:8080/api/ || true; echo
+      REMOTE_CMDS
