@@ -85,27 +85,13 @@ backend_deploy:
       echo "[EC2] Replace running container (if any)..."
       sudo docker rm -f backend || true
 
-      echo "[EC2] Start container (detached, host net, mount code)..."
-      # DATABASE_URL (or DB_* parts) should be set as GitLab CI/CD variables;
-      # they’ll be expanded here and passed into the container.
+      echo "[EC2] Start container (detached, host net)..."
       sudo docker run -d \
         --name backend \
         --restart unless-stopped \
         --network=host \
-        -v "$APP_DIR":/usr/python \
-        -e PYTHONPATH="/usr/python" \
-        -e DATABASE_URL="${DATABASE_URL:-}" \
-        -e DB_USER="${DB_USER:-}" \
-        -e DB_PASS="${DB_PASS:-}" \
-        -e DB_HOST="${DB_HOST:-}" \
-        -e DB_PORT="${DB_PORT:-}" \
-        -e DB_NAME="${DB_NAME:-}" \
-        backend \
-        /bin/sh -lc '
-          ([ -f /usr/python/requirements.txt ] && pip install -r /usr/python/requirements.txt || true) && \
-          pip install gunicorn && \
-          exec exec gunicorn --chdir /usr/python -w 2 -b 0.0.0.0:8080 "endpoints:app"
-        '
+        -e DATABASE_URL="$DATABASE_URL" \
+        backend
 
       echo "[EC2] Wait for app on /api/..."
       for i in $(seq 1 30); do
