@@ -29,43 +29,23 @@ def seed_parks():
     db.session.commit()
     print(f"Seeded {len(data['data'])} parks")
 
-
 def seed_events():
-    page = 0
-    per_page = 50
-    total_added = 0
-
-    while True:
-        url = (
-            f"{BASE_URL}events?"
-            f"parkCode=&pageNumber={page}&limit={per_page}&api_key={NPS_API_KEY}"
+    url = f'{BASE_URL}/events?limit=500&api_key={NPS_API_KEY}'
+    response = requests.get(url)
+    data = response.json()
+    
+    for event in data['data']:
+        # Map to ProgramEvent
+        prog_event = ProgramEvent(
+            name=event.get('title', 'Unknown'),
+            date=event.get('datestart'), 
+            location=event.get('location', 'Unknown'),
+            type=event.get('types', [''])[0] if event.get('types') else 'Event',
+            cost=event.get('feeinfo', 'Free') 
         )
-        r = requests.get(url, timeout=30)
-        r.raise_for_status()
-        payload = r.json()
-
-        items = payload.get("data", [])
-        if not items:
-            break
-
-        for ev in items:
-            ev_types = ev.get("types") or []
-            prog_event = ProgramEvent(
-                name=ev.get("title") or "Unknown",
-                date=ev.get("datestart"),
-                location=ev.get("location") or "Unknown",
-                type=(ev_types[0] if ev_types else "Event"),
-                cost=ev.get("feeinfo") or "Free",
-            )
-            db.session.add(prog_event)
-
-        db.session.commit()
-        total_added += len(items)
-        page += 1
-
-    print(f"Seeded {total_added} events")
-
-
+        db.session.add(prog_event)
+    db.session.commit()
+    print(f"Seeded {len(data['data'])} events")
 
 def seed_visitor_centers():
     url = f'{BASE_URL}/visitorcenters?limit=500&api_key={NPS_API_KEY}'
