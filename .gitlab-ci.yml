@@ -59,20 +59,18 @@ backend_deploy:
   before_script:
     - apk add --no-cache openssh-client curl
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    # Private key provided as BASE64 one-line variable EC2_SSH_PRIVATE_KEY_B64
     - echo "$EC2_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ec2
     - chmod 600 ~/.ssh/id_ec2
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
   script:
     - |
-      # Run remote commands on EC2
-      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s << "REMOTE_CMDS"
+      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<EOF
       set -euo pipefail
-      APP_DIR="${REMOTE_APP_DIR:-/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend}"
 
-      cd "$APP_DIR"
+      APP_DIR="\${REMOTE_APP_DIR:-/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend}"
+      cd "\$APP_DIR"
 
-      # Ensure docker is present
+      # Ensure docker exists
       if ! command -v docker >/dev/null 2>&1; then
         sudo apt-get update -y
         sudo apt-get install -y docker.io
@@ -85,42 +83,37 @@ backend_deploy:
       echo "[EC2] Replace running container (if any)..."
       sudo docker rm -f backend || true
 
-      echo "[EC2] Start container (detached, host net)..."
+      # Decode masked variables from CI
+      DB_USER=\$(printf %s "$DB_USER_B64" | base64 -d)
+      DB_PASS=\$(printf %s "$DB_PASS_B64" | base64 -d)
+      DB_HOST=\$(printf %s "$DB_HOST_B64" | base64 -d)
+      DB_NAME=\$(printf %s "$DB_NAME_B64" | base64 -d)
+      DB_PORT="\${DB_PORT:-3306}"
+
+      echo "[EC2] Start container..."
       sudo docker run -d \
         --name backend \
         --restart unless-stopped \
         --network=host \
-        -e DATABASE_URL="$DATABASE_URL" \
+        -e DB_USER="\$DB_USER" \
+        -e DB_PASS="\$DB_PASS" \
+        -e DB_HOST="\$DB_HOST" \
+        -e DB_NAME="\$DB_NAME" \
+        -e DB_PORT="\$DB_PORT" \
         backend
 
-      echo "[EC2] Wait for app on /api/..."
-      for i in $(seq 1 30); do
-        code=$(curl -sS -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
-        if [ "$code" = "200" ]; then echo "APP UP"; break; fi
+      echo "[EC2] Wait for app..."
+      for i in \$(seq 1 40); do
+        code=\$(curl -sS -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
+        [ "\$code" = "200" ] && echo "APP UP" && break
         sleep 1
       done
 
       echo "[EC2] docker ps:"
       sudo docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}"
-      sudo docker exec backend /bin/sh -lc '
-      python - << "PY"
-      from app import create_app
-      a = create_app()
-      print("ROUTES:")
-      for r in sorted(a.url_map.iter_rules(), key=lambda x: x.rule):
-          print(" ", r.rule, "->", r.endpoints)
-      PY
-      '
-      # readiness loop
-      for i in $(seq 1 30); do
-        code=$(curl -sS -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
-        [ "$code" = "200" ] && echo "APP UP" && break
-        sleep 1
-      done
 
-      # smoke
-      curl -sS http://localhost:8080/ | head
+      echo "[EC2] Smoke tests:"
       curl -sS http://localhost:8080/api/ || true; echo
       curl -sS http://localhost:8080/api/debug || true; echo
       curl -sS http://localhost:8080/api/test-db || true; echo
-      REMOTE_CMDS
+      EOF
