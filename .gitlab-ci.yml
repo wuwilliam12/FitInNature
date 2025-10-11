@@ -104,7 +104,7 @@ backend_deploy:
         /bin/sh -lc '
           ([ -f /usr/python/requirements.txt ] && pip install -r /usr/python/requirements.txt || true) && \
           pip install gunicorn && \
-          exec gunicorn --chdir /usr/python -w 2 -b 0.0.0.0:8080 "endpoints:app"
+          exec exec gunicorn --chdir /usr/python -w 2 -b 0.0.0.0:8080 "endpoints:app"
         '
 
       echo "[EC2] Wait for app on /api/..."
@@ -116,8 +116,24 @@ backend_deploy:
 
       echo "[EC2] docker ps:"
       sudo docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}"
+      sudo docker exec backend /bin/sh -lc '
+      python - << "PY"
+      from app import create_app
+      a = create_app()
+      print("ROUTES:")
+      for r in sorted(a.url_map.iter_rules(), key=lambda x: x.rule):
+          print(" ", r.rule, "->", r.endpoints)
+      PY
+      '
+      # readiness loop
+      for i in $(seq 1 30); do
+        code=$(curl -sS -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
+        [ "$code" = "200" ] && echo "APP UP" && break
+        sleep 1
+      done
 
-      echo "[EC2] Smoke tests:"
+      # smoke
+      curl -sS http://localhost:8080/ | head
       curl -sS http://localhost:8080/api/ || true; echo
       curl -sS http://localhost:8080/api/debug || true; echo
       curl -sS http://localhost:8080/api/test-db || true; echo
