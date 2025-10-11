@@ -64,56 +64,37 @@ deploy_backend:
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
   script:
     - |
+      # ship current backend/ to EC2 first
+      rsync -az --delete -e "ssh -i ~/.ssh/id_ec2" \
+        fit-in-nature/backend/ "$EC2_HOST:/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend/backend/"
+
+      # Run remote commands on EC2
       ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<EOF
       set -euo pipefail
-
       APP_DIR="\${REMOTE_APP_DIR:-/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend}"
       cd "\$APP_DIR"
 
-      # Ensure docker exists
+      # ensure docker ...
       if ! command -v docker >/dev/null 2>&1; then
-        sudo apt-get update -y
-        sudo apt-get install -y docker.io
+        sudo apt-get update -y && sudo apt-get install -y docker.io
         sudo systemctl enable --now docker
       fi
 
-      echo "[EC2] Docker build..."
-      sudo docker build -t backend .
-
-      echo "[EC2] Replace running container (if any)..."
+      echo "[EC2] Remove old container & image cache..."
       sudo docker rm -f backend || true
+      # optional but useful if you keep seeing stale code:
+      # sudo docker image rm -f backend || true
 
-      # Decode masked variables from CI
-      DB_USER=\$(printf %s "$DB_USER_B64" | base64 -d)
-      DB_PASS=\$(printf %s "$DB_PASS_B64" | base64 -d)
-      DB_HOST=\$(printf %s "$DB_HOST_B64" | base64 -d)
-      DB_NAME=\$(printf %s "$DB_NAME_B64" | base64 -d)
-      DB_PORT="\${DB_PORT:-3306}"
+      echo "[EC2] Build fresh..."
+      sudo docker build --no-cache -t backend .
 
-      echo "[EC2] Start container..."
-      sudo docker run -d \
-        --name backend \
-        --restart unless-stopped \
-        --network=host \
-        -e DB_USER="\$DB_USER" \
-        -e DB_PASS="\$DB_PASS" \
-        -e DB_HOST="\$DB_HOST" \
-        -e DB_NAME="\$DB_NAME" \
-        -e DB_PORT="\$DB_PORT" \
+      echo "[EC2] Run..."
+      # (your env decode / -e DB_* lines go here as you already have)
+      sudo docker run -d --name backend --restart unless-stopped --network=host \
+        -e DB_USER="\$(printf %s "$DB_USER_B64" | base64 -d)" \
+        -e DB_PASS="\$(printf %s "$DB_PASS_B64" | base64 -d)" \
+        -e DB_HOST="\$(printf %s "$DB_HOST_B64" | base64 -d)" \
+        -e DB_NAME="\$(printf %s "$DB_NAME_B64" | base64 -d)" \
+        -e DB_PORT="\${DB_PORT:-3306}" \
         backend
-
-      echo "[EC2] Wait for app..."
-      for i in \$(seq 1 40); do
-        code=\$(curl -sS -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
-        [ "\$code" = "200" ] && echo "APP UP" && break
-        sleep 1
-      done
-
-      echo "[EC2] docker ps:"
-      sudo docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}"
-
-      echo "[EC2] Smoke tests:"
-      curl -sS http://localhost:8080/api/ || true; echo
-      curl -sS http://localhost:8080/api/debug || true; echo
-      curl -sS http://localhost:8080/api/test-db || true; echo
       EOF
