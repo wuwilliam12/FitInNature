@@ -20,19 +20,6 @@ def home():
 def api_root():
     return jsonify(status="ok", service="backend"), 200
 
-@api_bp.route("/debug", methods=["GET"])
-def api_debug():
-    return "Debug route works!", 200
-
-@api_bp.route("/test-db", methods=["GET"])
-def api_test_db():
-    from .models import GreenSpace
-    try:
-        cnt = GreenSpace.query.count()
-        return f"Database connected! {cnt} greenspaces found.", 200
-    except Exception as e:
-        return f"Database error: {e}", 500
-    
 @api_bp.route('/greenspaces', methods=['GET'])
 def get_greenspaces():
     greenspaces = GreenSpace.query.all()
