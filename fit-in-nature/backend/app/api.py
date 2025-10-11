@@ -1,5 +1,8 @@
-from flask import Blueprint, jsonify
+from math import ceil
+from flask import Blueprint, jsonify, request
 from .models import GreenSpace, Community, ProgramEvent
+from sqlalchemy import select
+from app.models import db, ProgramEvent
 
 api_bp = Blueprint('api', __name__)
 
@@ -62,17 +65,36 @@ def get_communities():
 
 @api_bp.route('/events', methods=['GET'])
 def get_events():
-    events = ProgramEvent.query.all()
-    result = []
-    for event in events:
-        result.append({
-            'id': event.id,
-            'name': event.name,
-            'date': event.date.isoformat() if event.date else None,
-            'location': event.location,
-            'type': event.type,
-            'cost': event.cost,
-            'created_at': event.created_at.isoformat() if event.created_at else None,
-            'updated_at': event.updated_at.isoformat() if event.updated_at else None
-        })
-    return jsonify(result)
+    try:
+        page = int(request.args.get("page", 1))
+        per_page = min(max(int(request.args.get("per_page", 50)), 1), 100)  # 1..100
+    except ValueError:
+        return jsonify({"error": "Invalid page/per_page"}), 400
+
+    q = ProgramEvent.query.order_by(ProgramEvent.id)
+    total = db.session.query(db.func.count(ProgramEvent.id)).scalar()
+    items = (
+        q.offset((page - 1) * per_page)
+         .limit(per_page)
+         .all()
+    )
+
+    def to_dict(e):
+        return {
+            "id": e.id,
+            "name": e.name,
+            "date": e.date.isoformat() if e.date else None,
+            "location": e.location,
+            "type": e.type,
+            "cost": e.cost,
+            "created_at": e.created_at.isoformat() if e.created_at else None,
+            "updated_at": e.updated_at.isoformat() if e.updated_at else None,
+        }
+
+    return jsonify({
+        "page": page,
+        "per_page": per_page,
+        "total": total,
+        "total_pages": ceil(total / per_page) if per_page else 0,
+        "items": [to_dict(e) for e in items],
+    })

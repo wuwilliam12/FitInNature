@@ -25,11 +25,6 @@ def create_app():
         app.logger.info("Home route called")
         return "Hello I Am Here!"
 
-    @app.route("/whois/<name>")
-    def whois(name):
-        app.logger.info(f"WhoIs route called with name: {name}")
-        return "Hello, " + name + ", that is your name!"
-
     with app.app_context():
         app.logger.info("Creating database tables...")
         db.create_all()
