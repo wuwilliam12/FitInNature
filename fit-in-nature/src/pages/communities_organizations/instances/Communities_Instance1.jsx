@@ -11,35 +11,27 @@ function Communities_Instance1() {
       <Navigation />
 
       <div className="container py-5">
-        <h1>Name: French Legation Friends</h1>
+        <h1>Yellowstone Visitor Center</h1>
+        <p><strong>State:</strong> WY</p>
+        <p><strong>Location:</strong> Yellowstone National Park</p>
+        <p><strong>Hours:</strong> 9 AM - 5 PM</p>
+        <p><strong>Amenities:</strong> Information, Maps, Exhibits</p>
         <p>
-          Contact information:{" "}
-          <Link
-            className="community-link"
-            to="https://www.thestoryoftexas.com/visit/french-legation"
-          >
-            https://www.thestoryoftexas.com/visit/french-legation
-          </Link>
-        </p>
-        <p>Type: Historical, Social</p>
-        <p>Membership: Open</p>
-        <p>Upcoming Involvement: Yes</p>
-        <p>
-          Upcoming Events/Programs:{" "}
+          <strong>Related Activities:</strong>{" "}
           <Link 
             className="instance-link" 
-            to="../models/events_programs/instances/Events_Instance1"
+            to="../../events_programs/instances/Events_Instance1"
           >
-            Guided Tour of the French Legation
+            Wildlife Viewing Tour
           </Link>
         </p>
         <p>
-          Hosting Spaces:{" "}
+          <strong>Nearby Green Spaces:</strong>{" "}
           <Link 
             className="instance-link" 
-            to="../models/green_spaces/instances/Green_Spaces_Instance1"
+            to="../../green_spaces/instances/Green_Space_Instance"
           >
-            French Legation State Historic Site
+            Yellowstone National Park
           </Link>
         </p>
         <br />
@@ -47,7 +39,7 @@ function Communities_Instance1() {
         <Media
           showImg={{ display: 'block' }}
           showMap={{ display: 'none' }}
-          imgSrc="https://www.thcfriends.org/wp-content/uploads/2023/10/San-Felipe-Ground-Breaking-0623-e1731970181947.jpg"
+          imgSrc="https://www.nps.gov/common/uploads/structured_data/3C7B45AE-1DD8-B71B-0B7EE131C7DFC2F5.jpg"
           mapSrc=""
         />
       </div>

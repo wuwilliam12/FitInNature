@@ -11,35 +11,27 @@ function Communities_Instance2() {
       <Navigation />
 
       <div className="container py-5">
-        <h1>Name: Drum Community</h1>
+        <h1>Grand Canyon Visitor Center</h1>
+        <p><strong>State:</strong> AZ</p>
+        <p><strong>Location:</strong> Grand Canyon National Park</p>
+        <p><strong>Hours:</strong> 8 AM - 6 PM</p>
+        <p><strong>Amenities:</strong> Information, Maps, Gift Shop</p>
         <p>
-          Contact information:{" "}
-          <Link
-            className="community-link"
-            to="https://www.eventbrite.com/o/drum-community-events-austin-tx-41021775333"
-          >
-            https://www.eventbrite.com/o/drum-community-events-austin-tx-41021775333
-          </Link>
-        </p>
-        <p>Type: Social, Music</p>
-        <p>Membership: Open</p>
-        <p>Upcoming Involvement: Yes</p>
-        <p>
-          Upcoming Events/Programs:{" "}
+          <strong>Related Activities:</strong>{" "}
           <Link 
             className="instance-link" 
-            to="../models/events_programs/instances/Events_Instance2"
+            to="../../events_programs/instances/Events_Instance2"
           >
-            Weekly Drum Circle at Barton Creek
+            Rim-to-Rim Hiking Tour
           </Link>
         </p>
         <p>
-          Hosting Spaces:{" "}
+          <strong>Nearby Green Spaces:</strong>{" "}
           <Link
             className="instance-link"
-            to="../models/green_spaces/instances/Green_Spaces_Instance2"
+            to="../../green_spaces/instances/Green_Space_Instance"
           >
-            Barton Creek Greenbelt
+            Grand Canyon National Park
           </Link>
         </p>
         <br />
@@ -47,7 +39,7 @@ function Communities_Instance2() {
         <Media
           showImg={{ display: 'block' }}
           showMap={{ display: 'none' }}
-          imgSrc="https://img.evbuc.com/https%3A%2F%2Fcdn.evbuc.com%2Fimages%2F512339149%2F390395706531%2F1%2Foriginal.20220319-202549?w=940&auto=format%2Ccompress&q=75&sharp=10&rect=0%2C245%2C980%2C490&s=eaa4109ffbc6eb8de0eae06ac983ff29"
+          imgSrc="https://www.nps.gov/grca/planyourvisit/images/GCVC-building_1.jpg"
           mapSrc=""
         />
       </div>

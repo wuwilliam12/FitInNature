@@ -11,42 +11,34 @@ function Communities_Instance3() {
       <Navigation />
 
       <div className="container py-5">
-        <h1>Name: Friends of McKinney Falls</h1>
+        <h1>Yosemite Valley Visitor Center</h1>
+        <p><strong>State:</strong> CA</p>
+        <p><strong>Location:</strong> Yosemite National Park</p>
+        <p><strong>Hours:</strong> 9 AM - 5 PM</p>
+        <p><strong>Amenities:</strong> Information, Maps, Exhibits, Cafe</p>
         <p>
-          Contact information:{" "}
-          <Link
-            className="community-link"
-            to="https://tpwd.texas.gov/state-parks/mckinney-falls"
-          >
-            https://tpwd.texas.gov/state-parks/mckinney-falls
-          </Link>
-        </p>
-        <p>Type: Social, Health</p>
-        <p>Membership: Open</p>
-        <p>Upcoming Involvement: Yes</p>
-        <p>
-          Upcoming Events/Programs:{" "}
+          <strong>Related Activities:</strong>{" "}
           <Link
             className="instance-link"
-            to="../models/events_programs/instances/Events_Instance3"
+            to="../../events_programs/instances/Events_Instance3"
           >
-            Ranger-Led Hike at McKinney Falls
+            Valley Floor Walking Tour
           </Link>
         </p>
         <p>
-          Hosting Spaces:{" "}
+          <strong>Nearby Green Spaces:</strong>{" "}
           <Link
             className="instance-link"
-            to="../models/green_spaces/instances/Green_Spaces_Instance3"
+            to="../../green_spaces/instances/Green_Space_Instance"
           >
-            McKinney Falls State Park
+            Yosemite National Park
           </Link>
         </p>
         <br />
         <Media
           showImg={{ display: 'block' }}
           showMap={{ display: 'none' }}
-          imgSrc="https://www.mckinneyfalls.org/uploads/1/2/5/4/125481372/73275418-527883411337104-7565851244300861440-o.jpg"
+          imgSrc="https://www.nps.gov/yose/planyourvisit/images/Yosemite-Valley-Visitor-Center.jpg"
           mapSrc=""
         />
       </div>

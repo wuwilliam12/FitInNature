@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify
-from .models import GreenSpace, Community, ProgramEvent
+from .models import GreenSpace, VisitorCenter, ActivityEvent
 
 api_bp = Blueprint('api', __name__)
 
@@ -9,9 +9,9 @@ def home():
         'message': 'FitInNature Backend API',
         'version': '1.0.0',
         'endpoints': {
-            'greenspaces': '/api/greenspaces - Get all parks and visitor centers',
-            'events': '/api/events - Get all program events',
-            'communities': '/api/communities - Get all community organizations'
+            'visitor-centers': '/api/visitor-centers - Get all visitor centers',
+            'green-spaces': '/api/green-spaces - Get all green spaces (parks, trails, etc.)',
+            'activities-events': '/api/activities-events - Get all activities and events'
         },
         'status': 'running'
     })
@@ -20,59 +20,57 @@ def home():
 def api_root():
     return jsonify(status="ok", service="backend"), 200
 
-@api_bp.route('/greenspaces', methods=['GET'])
-def get_greenspaces():
-    greenspaces = GreenSpace.query.all()
+@api_bp.route('/green-spaces', methods=['GET'])
+def get_green_spaces():
+    green_spaces = GreenSpace.query.all()
     result = []
-    for gs in greenspaces:
+    for gs in green_spaces:
         result.append({
             'id': gs.id,
             'name': gs.name,
             'type': gs.type,
             'address': gs.address,
-            'operator': gs.operator,
-            'county': gs.county,
-            'lat': gs.lat,
-            'lon': gs.lon,
-            'city': gs.city,
             'state': gs.state,
-            'image_url': gs.image_url,
-            'maps_embed_url': gs.maps_embed_url,
+            'location': gs.location,
+            'activities': gs.activities,
+            'topics': gs.topics,
+            'entrance_fees': gs.entrance_fees,
             'created_at': gs.created_at.isoformat() if gs.created_at else None,
             'updated_at': gs.updated_at.isoformat() if gs.updated_at else None
         })
     return jsonify(result)
 
-@api_bp.route('/communities', methods=['GET'])
-def get_communities():
-    communities = Community.query.all()
+@api_bp.route('/visitor-centers', methods=['GET'])
+def get_visitor_centers():
+    visitor_centers = VisitorCenter.query.all()
     result = []
-    for comm in communities:
+    for vc in visitor_centers:
         result.append({
-            'id': comm.id,
-            'name': comm.name,
-            'type': comm.type,
-            'membership': comm.membership,
-            'upcoming_involvements': comm.upcoming_involvements,
-            'contact_info': comm.contact_info,
-            'created_at': comm.created_at.isoformat() if comm.created_at else None,
-            'updated_at': comm.updated_at.isoformat() if comm.updated_at else None
+            'id': vc.id,
+            'name': vc.name,
+            'state': vc.state,
+            'location': vc.location,
+            'hours': vc.hours,
+            'amenities': vc.amenities,
+            'created_at': vc.created_at.isoformat() if vc.created_at else None,
+            'updated_at': vc.updated_at.isoformat() if vc.updated_at else None
         })
     return jsonify(result)
 
-@api_bp.route('/events', methods=['GET'])
-def get_events():
-    events = ProgramEvent.query.all()
+@api_bp.route('/activities-events', methods=['GET'])
+def get_activities_events():
+    activities_events = ActivityEvent.query.all()
     result = []
-    for event in events:
+    for ae in activities_events:
         result.append({
-            'id': event.id,
-            'name': event.name,
-            'date': event.date.isoformat() if event.date else None,
-            'location': event.location,
-            'type': event.type,
-            'cost': event.cost,
-            'created_at': event.created_at.isoformat() if event.created_at else None,
-            'updated_at': event.updated_at.isoformat() if event.updated_at else None
+            'id': ae.id,
+            'name': ae.name,
+            'location': ae.location,
+            'time': ae.time,
+            'date': ae.date.isoformat() if ae.date else None,
+            'type': ae.type,
+            'cost': ae.cost,
+            'created_at': ae.created_at.isoformat() if ae.created_at else None,
+            'updated_at': ae.updated_at.isoformat() if ae.updated_at else None
         })
     return jsonify(result)
