@@ -33,7 +33,7 @@ function App() {
   useEffect(() => {
     const fetchGreenSpaces = async () => {
       try {
-        const url = `http://cs373-backend.fitinnature.me:8080/api/green-spaces`;
+        const url = `http://cs373-backend.fitinnature.me/api/green-spaces`;
         const res = await fetch(url);
         const json = await res.json();
 
@@ -61,7 +61,7 @@ function App() {
   useEffect(() => {
     const fetchActivitiesEvents = async () => {
       try {
-        const url = `http://cs373-backend.fitinnature.me:8080/api/activities-events`;
+        const url = `http://cs373-backend.fitinnature.me/api/activities-events`;
         const res = await fetch(url);
         const json = await res.json();
 
@@ -88,7 +88,7 @@ function App() {
   useEffect(() => {
     const fetchVisitorCenters = async () => {
       try {
-        const url = `http://cs373-backend.fitinnature.me:8080/api/visitor-centers`;
+        const url = `http://cs373-backend.fitinnature.me/api/visitor-centers`;
         const res = await fetch(url);
         const json = await res.json();
 
