@@ -101,7 +101,9 @@ backend_deploy:
       fi
 
       sudo docker run -d --name backend --restart unless-stopped \
-        --network=host "${RUN_ENV[@]}" backend
+        --network=host \
+        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
+        backend
 
       echo "[EC2] Wait for /api"
       for i in $(seq 1 30); do
