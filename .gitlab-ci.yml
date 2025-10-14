@@ -105,6 +105,12 @@ backend_deploy:
         -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
         backend
 
+      echo "[EC2] Container status:"
+      sudo docker ps -a | grep backend || true
+
+      echo "[EC2] Container logs:"
+      sudo docker logs backend || true
+
       echo "[EC2] Wait for /api"
       for i in $(seq 1 30); do
         code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
