@@ -33,7 +33,10 @@ function App() {
   useEffect(() => {
     const fetchGreenSpaces = async () => {
       try {
-                const url = `/api/green-spaces`;
+        const baseUrl = process.env.NODE_ENV === 'production' 
+          ? 'https://cs373-backend.fitinnature.me' 
+          : '';
+        const url = `${baseUrl}/api/green-spaces`;
         const res = await fetch(url);
         const json = await res.json();
 
@@ -61,7 +64,10 @@ function App() {
   useEffect(() => {
     const fetchActivitiesEvents = async () => {
       try {
-        const url = `/api/activities-events`;
+        const baseUrl = process.env.NODE_ENV === 'production' 
+          ? 'https://cs373-backend.fitinnature.me' 
+          : '';
+        const url = `${baseUrl}/api/activities-events`;
         const res = await fetch(url);
         const json = await res.json();
 
@@ -88,7 +94,10 @@ function App() {
   useEffect(() => {
     const fetchVisitorCenters = async () => {
       try {
-                const url = `/api/visitor-centers`;
+        const baseUrl = process.env.NODE_ENV === 'production' 
+          ? 'https://cs373-backend.fitinnature.me' 
+          : '';
+        const url = `${baseUrl}/api/visitor-centers`;
         const res = await fetch(url);
         const json = await res.json();
 
