@@ -118,6 +118,9 @@ backend_deploy:
         sleep 1
       done
 
+      echo "[EC2] Test root route:"
+      curl -sS http://localhost:8080/ || true; echo
+
       echo "[EC2] Smoke:"
       curl -sS http://localhost:8080/api/ || true; echo
       REMOTE_CMDS

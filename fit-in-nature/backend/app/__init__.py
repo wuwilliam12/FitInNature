@@ -9,31 +9,32 @@ import logging
 logging.basicConfig(level=logging.DEBUG)
 
 def create_app():
+    print("Creating Flask app...")
     app = Flask(__name__)
     app.config.from_object(Config)
 
-    app.logger.info("Initializing database...")
+    print("Initializing database...")
     db.init_app(app)
     CORS(app)
 
-    app.logger.info("Registering API blueprint...")
+    print("Registering API blueprint...")
     app.register_blueprint(api_bp, url_prefix='/api')
-    app.logger.info("API blueprint registered successfully")
+    print("API blueprint registered successfully")
 
     @app.route("/")
     def home():
-        app.logger.info("Home route called")
+        print("Home route called")
         return "Hello I Am Here!"
 
     @app.route("/whois/<name>")
     def whois(name):
-        app.logger.info(f"WhoIs route called with name: {name}")
+        print(f"WhoIs route called with name: {name}")
         return "Hello, " + name + ", that is your name!"
 
     with app.app_context():
-        app.logger.info("Creating database tables...")
-        db.create_all()
-        app.logger.info("Database tables created")
+        print("Database initialized (tables should already exist)")
+        # db.create_all()  # Commented out - tables should already exist in production
+        print("Database initialization complete")
 
-    app.logger.info("Flask app created successfully!")
+    print("Flask app created successfully!")
     return app
