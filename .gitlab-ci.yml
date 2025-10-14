@@ -87,6 +87,16 @@ backend_deploy:
       echo "[EC2] Build (no cache to avoid stale code)"
       sudo docker build --no-cache -t backend .
 
+      echo "[EC2] Run database migrations"
+      sudo docker run --rm --network=host \
+        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
+        backend python3 recreate.py
+
+      echo "[EC2] Seed database with NPS data"
+      sudo docker run --rm --network=host \
+        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
+        backend python3 -m app.seed
+
       echo "[EC2] Run"
       # Use DATABASE_URL if provided; otherwise assemble from pieces
       RUN_ENV=()
