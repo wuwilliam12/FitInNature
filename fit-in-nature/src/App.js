@@ -45,6 +45,7 @@ function App() {
           address: p.address || "Address not available",
           cost: p.entrance_fees || "Free",
           hours: "See park website for details",
+          location: p.location || "Unavailable",
           contacts: { phone: "N/A", email: "N/A" },
           description: `A ${p.type} with activities: ${p.activities || 'Various'}. Topics: ${p.topics || 'Various'}.`,
           parkCode: p.id.toString(),
