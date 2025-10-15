@@ -12,7 +12,7 @@ function Navigation() {
             <img src="/logo.png" width="40" height="40" alt="" class="d-inline-block align-top p-1"></img>
             <img src="/FitInNature.png" width="150" height="40" alt="" class="d-inline-block align-top p-1"></img>
           </Link>
-          
+
           <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span className="navbar-toggler-icon"></span>
           </button>
@@ -20,9 +20,9 @@ function Navigation() {
           <div className="collapse navbar-collapse" id="navbarNav">
             <ul className="navbar-nav ms-auto mx-*">
               <li className="nav-item"><Link className="nav-link" to="/about">About</Link></li>
-              <li className="nav-item"><Link className="nav-link" to="/models/communities_organizations">Communities/Organizations</Link></li>
+              <li className="nav-item"><Link className="nav-link" to="/models/visitor_centers">Visitor Centers</Link></li>
               <li className="nav-item"><Link className="nav-link" to="/models/green_spaces">Green Spaces</Link></li>
-              <li className="nav-item"><Link className="nav-link" to="/models/events_programs">Programs/Events</Link></li>
+              <li className="nav-item"><Link className="nav-link" to="/models/activities_events">Activities/Events</Link></li>
             </ul>
           </div>
         </div>

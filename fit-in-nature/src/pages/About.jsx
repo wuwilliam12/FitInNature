@@ -137,15 +137,16 @@ function About() {
     <>
       <Navigation />
 
-      <div className="container py-5">
+      <div className="container my-5">
         {/* Project Overview */}
-        <h1 className="mb-4">Project Overview</h1>
+        <h1 className="mb-4 text-center">Project Overview</h1>
         <p>
-          <strong>FitInNature</strong> helps low-income individuals reconnect
-          with nature by finding affordable green spaces, events, and community
-          programs near them. The site pulls in real-world data on parks,
-          trails, and events, making it easy to discover nearby opportunities
-          for outdoor activity and community engagement.
+          <strong>FitInNature</strong> is a website created to spread awareness and promote 
+          accessibility between all that National Parks have to offer to resource-limited 
+          individuals, ranging from low-income to historically marginalized to nature-restricted. 
+          FitInNature makes finding a variety of green spaces, environmental preserves, and 
+          historical monuments all across the US, along with the visitor resources and 
+          events/activities each has to offer.
         </p>
 
         {/* Data Sources */}
@@ -153,81 +154,49 @@ function About() {
           <h2>Data Sources</h2>
           <p>
             We collect and integrate data from several public APIs and event
-            platforms. Currently, only <strong>Geoapify</strong> is fully
-            implemented.
+            platforms.
           </p>
           <div className="list-group">
             <a
-              href="https://www.geoapify.com/"
+              href="https://www.nps.gov/subjects/developer/api-documentation.htm"
               target="_blank"
               rel="noreferrer"
               className="list-group-item list-group-item-action"
             >
-              🌍 Geoapify API – Provides geolocation and green space data
+              National Parks Service API – Provides information about green spaces, events, and 
+              visitor centers managed by the National Parks service
               <br />
               <small className="text-muted">
-                How we fetched: We called the Geoapify REST API by filtering for Austin location
-                and for the following categories: leisure.park,national_park,entertainment.activity_park.
-                 These results populate our <em>Green Spaces</em> model pages, showing
-                all the local green spaces in Austin.
+                How we fetched: ... <em>Green Spaces</em> ...
               </small>
             </a>
 
             <a
-              href="https://www.alltrails.com/"
+              href="https://api.weather.gov/"
               target="_blank"
               rel="noreferrer"
               className="list-group-item list-group-item-action"
             >
-              🥾 AllTrails – Hiking trail and park information
+              weather.gov API – Provides information about the weather in certain locations
               <br />
               <small className="text-muted">
-                Planned integration: would scrape trail and park listings for
-                broader coverage.
+                How we fetched: ...
               </small>
             </a>
 
             <a
-              href="https://www.eventbrite.com/"
+              href="https://www.transit.land/documentation/rest-api"
               target="_blank"
               rel="noreferrer"
               className="list-group-item list-group-item-action"
             >
-              🎟️ Eventbrite – Local events and activities
+              Transitland v2 REST API – Provides information on nearest transit stops
               <br />
               <small className="text-muted">
-                Planned integration: would scrape local outdoor and community
-                event data.
+                How we fetched: ...
               </small>
             </a>
-
-            <a
-              href="https://ridb.recreation.gov/docs#/"
-              target="_blank"
-              rel="noreferrer"
-              className="list-group-item list-group-item-action"
-            >
-              🏞️ RIDB – Recreation.gov public lands and facilities database
-              <br />
-              <small className="text-muted">
-                Planned integration: would provide official park and facility
-                info.
-              </small>
-            </a>
-
-            <a
-              href="https://serpapi.com/google-events-api"
-              target="_blank"
-              rel="noreferrer"
-              className="list-group-item list-group-item-action"
-            >
-              🔍 SerpAPI – Google Events API for live event listings
-              <br />
-              <small className="text-muted">
-                Planned integration: would return live event data from Google
-                search.
-              </small>
-            </a>
+            
           </div>
         </div>
 
@@ -254,6 +223,10 @@ function About() {
             <li>
               <strong>Bootstrap</strong> – Styling and responsive layout for
               clean design
+            </li>
+
+            <li>
+              <strong>...</strong> – ...
             </li>
           </ul>
         </div>
@@ -282,33 +255,57 @@ function About() {
         </div>
 
         {/* Team */}
-        <h2 className="mt-5 mb-4">Meet the Team</h2>
+        <h2 className="mt-5 mb-4 text-center">Meet the Team</h2>
 
-        {/* Project stats summary */}
-        <div
-          className="alert alert-secondary d-flex justify-content-between align-items-center"
-          role="alert"
-        >
-          <div className="fw-semibold mb-0">Team Contributions</div>
-          <div>
-            <span className="badge bg-primary text-light me-2">
-              Commits: {totalCommits}
-            </span>
-            <span className="badge bg-warning text-dark me-4">
-              Unit Tests: {totalUnitTests}
-            </span>
-            <span className="badge bg-info text-light me-2">
-              Authored Issues: {totalAuthoredIssues}
-            </span>
-            <span className="badge bg-info-subtle text-dark me-4">
-              Closed Authored Issues: {totalClosedAuthoredIssues}
-            </span>
-            <span className="badge bg-success text-light me-2">
-              Assigned Issues: {totalAssignedIssues}
-            </span>
-            <span className="badge bg-success-subtle text-dark">
-              Closed Assigned Issues: {totalClosedAssignedIssues}
-            </span>
+        {/* Project Stats Summary */}
+        <div className="alert alert-secondary" role="alert">
+          <div className="row align-items-center gy-2">
+            {/* Title */}
+            <div className="col-12 col-md-auto fw-semibold text-center text-md-start mb-2 mb-md-0">
+              Team Contributions
+            </div>
+
+            {/* Stats */}
+            <div className="col text-center text-md-end">
+              {[
+                {
+                  title: "Code",
+                  badges: [
+                    { label: "Commits", value: totalCommits, color: "primary", text: "light" },
+                    { label: "Unit Tests", value: totalUnitTests, color: "warning", text: "dark" },
+                  ],
+                },
+                {
+                  title: "Authored Issues",
+                  badges: [
+                    { label: "Total", value: totalAuthoredIssues, color: "info", text: "light" },
+                    { label: "Closed", value: totalClosedAuthoredIssues, color: "info-subtle", text: "dark" },
+                  ],
+                },
+                {
+                  title: "Assigned Issues",
+                  badges: [
+                    { label: "Total", value: totalAssignedIssues, color: "success", text: "light" },
+                    { label: "Closed", value: totalClosedAssignedIssues, color: "success-subtle", text: "dark" },
+                  ],
+                },
+              ].map((group, gi) => (
+                <div
+                  key={gi}
+                  className="d-inline-flex flex-wrap align-items-center gap-2 mb-2 me-md-4"
+                >
+                  <span className="fw-semibold text-muted me-1">{group.title}:</span>
+                  {group.badges.map((badge, bi) => (
+                    <span
+                      key={bi}
+                      className={`badge bg-${badge.color} text-${badge.text}`}
+                    >
+                      {badge.label}: {badge.value}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -325,17 +322,18 @@ function About() {
         {/* Team grid */}
         <div className="row g-4">
           {TEAM.map((member) => {
-            const contributor = findContributorForMember(
-              member,
-              contributors || []
-            );
+            // Contributor data
+            const contributor = findContributorForMember(member, contributors || []);
             const commits = contributor ? Number(contributor.commits) || 0 : 0;
+
+            // Issues data
             const userIssuesAuthored = issuesAuthoredByUser[member.gitlab.username] || [];
             const userIssuesClosed = issuesClosedAssignedByUser[member.gitlab.username] || [];
 
             return (
               <div className="col-12 col-md-6 col-lg-4" key={member.name}>
                 <div className="card shadow-sm h-100">
+                  {/* Profile Photo */}
                   <img
                     src={member.photo}
                     alt={`${member.name} headshot`}
@@ -348,11 +346,15 @@ function About() {
                       backgroundColor: "#f8f9fa",
                     }}
                   />
+
+                  {/* Card Body */}
                   <div className="card-body d-flex flex-column">
+                    {/* Header */}
                     <h5 className="card-title mb-1">{member.name}</h5>
                     <p className="card-text text-muted">{member.bio}</p>
 
-                    <div className="d-flex gap-2 mb-3">
+                    {/* Code Stats */}
+                    <div className="d-flex flex-wrap gap-2 mb-3">
                       <span className="badge bg-primary text-light">
                         Commits: {commits}
                       </span>
@@ -361,7 +363,8 @@ function About() {
                       </span>
                     </div>
 
-                    <div className="d-flex gap-2 mb-3">
+                    {/* Issue Stats */}
+                    <div className="d-flex flex-wrap gap-2 mb-3">
                       <span className="badge bg-info text-light">
                         Authored Issues: {userIssuesAuthored.length}
                       </span>
@@ -370,6 +373,7 @@ function About() {
                       </span>
                     </div>
 
+                    {/* Responsibilities */}
                     <h6 className="mb-2">Responsibilities</h6>
                     <ul className="list-group list-group-flush mb-3">
                       {member.responsibilities.map((r) => (
@@ -379,18 +383,19 @@ function About() {
                       ))}
                     </ul>
 
+                    {/* Recently Authored Issues */}
                     {userIssuesAuthored.length > 0 && (
                       <>
                         <h6 className="mb-2">Recently Authored Issues</h6>
-                        <ul className="list-unstyled small mb-0">
+                        <ul className="list-unstyled small mb-3">
                           {userIssuesAuthored.slice(0, 3).map((iss) => (
                             <li key={iss.id}>• {iss.title}</li>
                           ))}
                         </ul>
                       </>
                     )}
-                    <br />
 
+                    {/* Recently Closed Issues */}
                     {userIssuesClosed.length > 0 && (
                       <>
                         <h6 className="mb-2">Recently Closed Assigned Issues</h6>

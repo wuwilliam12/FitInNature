@@ -1,103 +1,152 @@
-import './App.css';
+import "./App.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { useEffect, useState, createContext } from "react";
 
 import Splash from "./pages/Splash";
 import About from "./pages/About";
 
-import Communities from "./pages/communities_organizations/Communities";
-import Communities_Instance1 from "./pages/communities_organizations/instances/Communities_Instance1";
-import Communities_Instance2 from "./pages/communities_organizations/instances/Communities_Instance2";
-import Communities_Instance3 from "./pages/communities_organizations/instances/Communities_Instance3";
-
+import Centers from "./pages/visitor_centers/Centers";
+import Centers_Instance1 from "./pages/visitor_centers/instances/Centers_Instance1";
+import Centers_Instance2 from "./pages/visitor_centers/instances/Centers_Instance2";
+import Centers_Instance3 from "./pages/visitor_centers/instances/Centers_Instance3";
 import Green_Spaces from "./pages/green_spaces/Green_Spaces";
-import Green_Spaces_Instance1 from "./pages/green_spaces/instances/Green_Spaces_Instance1";
-import Green_Spaces_Instance2 from "./pages/green_spaces/instances/Green_Spaces_Instance2";
-import Green_Spaces_Instance3 from "./pages/green_spaces/instances/Green_Spaces_Instance3";
+import Green_Space_Instance from "./pages/green_spaces/instances/Green_Space_Instance";
+import Events from "./pages/activities_events/Events";
+import Event_Instance from "./pages/activities_events/instances/Event_Instance";
 
-import Events from "./pages/events_programs/Events";
-import Events_Instance1 from "./pages/events_programs/instances/Events_Instance1";
-import Events_Instance2 from "./pages/events_programs/instances/Events_Instance2";
-import Events_Instance3 from "./pages/events_programs/instances/Events_Instance3";
-
-// Create context for green spaces
 export const GreenSpacesContext = createContext();
+export const EventsContext = createContext();
+export const VisitorCentersContext = createContext();
+
 
 function App() {
   const [spaces, setSpaces] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [spacesLoading, setSpacesLoading] = useState(true);
 
+  const [events, setEvents] = useState([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
+
+  const [visitorCenters, setVisitorCenters] = useState([]);
+  const [visitorCentersLoading, setVisitorCentersLoading] = useState(true);
+
+  // ---------- Fetch green spaces ----------
   useEffect(() => {
-    const fetchSpaces = async () => {
-      const cacheKey = 'greenSpacesCache';
-      const cacheExpiry = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
-
-      // Check cache first
-      const cached = localStorage.getItem(cacheKey);
-      if (cached) {
-        const { data, timestamp } = JSON.parse(cached);
-        if (Date.now() - timestamp < cacheExpiry) {
-          setSpaces(data);
-          setLoading(false);
-          return;
-        }
-      }
-
+    const fetchGreenSpaces = async () => {
       try {
-        const response = await fetch(
-          `https://api.geoapify.com/v2/places?categories=leisure.park,national_park,entertainment.activity_park&filter=place:5138805de59b6d58c05978c7c3d9be4e3e40f00101f901a2ba010000000000c0020692030641757374696e&limit=3&apiKey=${process.env.REACT_APP_API_KEY}`
-        );
-        const data = await response.json();
+        const baseUrl = process.env.NODE_ENV === 'production' 
+          ? 'https://cs373-backend.fitinnature.me' 
+          : 'http://localhost:3000';
+        const url = `${baseUrl}/api/green-spaces`;
+        const res = await fetch(url);
+        const json = await res.json();
 
-        const mapped = data.features.map((f) => ({
-          name: f.properties.name || "N/A",
-          address: f.properties.formatted || "N/A",
-          operator: f.properties.operator || "N/A",
-          county: f.properties.county || "N/A",
-          coordinates: `${f.properties.lat}, ${f.properties.lon}` || "N/A",
-          type: "Park",
+        const mapped = json.map((p) => ({
+          name: p.name || "Untitled Park",
+          address: p.address || "Address not available",
+          cost: p.entrance_fees || "Free",
+          hours: "See park website for details",
+          location: p.location || "Unavailable",
+          contacts: { phone: "N/A", email: "N/A" },
+          description: `A ${p.type} with activities: ${p.activities || 'Various'}. Topics: ${p.topics || 'Various'}.`,
+          parkCode: p.id.toString(),
+          url: "#",
         }));
 
         setSpaces(mapped);
-        setLoading(false);
-
-        // Cache the result
-        localStorage.setItem(cacheKey, JSON.stringify({ data: mapped, timestamp: Date.now() }));
-
-      } catch (error) {
-        console.error("Error fetching green spaces:", error);
-        setLoading(false);
+      } catch (e) {
+        console.error("Error fetching green spaces:", e);
+      } finally {
+        setSpacesLoading(false);
       }
-      
     };
-    
+    fetchGreenSpaces();
+  }, []);
 
-    fetchSpaces();
+  useEffect(() => {
+    const fetchActivitiesEvents = async () => {
+      try {
+        const baseUrl = process.env.NODE_ENV === 'production' 
+          ? 'https://cs373-backend.fitinnature.me' 
+          : 'http://localhost:3000';
+        const url = `${baseUrl}/api/activities-events`;
+        const res = await fetch(url);
+        const json = await res.json();
+
+        const mapped = json.map((ae) => ({
+          id: ae.id.toString(),
+          name: ae.name || "Untitled Activity/Event",
+          category: ae.type || "Uncategorized",
+          date: ae.date || "TBD",
+          orgOrContact: "N/A",
+          priceLabel: ae.cost === "Free" || ae.cost === 0 ? "Free" : "Paid",
+          description: `Activity/Event at ${ae.location || "TBD"}.`,
+        }));
+
+        setEvents(mapped);
+      } catch (e) {
+        console.error("Error fetching activities/events:", e);
+      } finally {
+        setEventsLoading(false);
+      }
+    };
+    fetchActivitiesEvents();
+  }, []);
+
+  useEffect(() => {
+    const fetchVisitorCenters = async () => {
+      try {
+        const baseUrl = process.env.NODE_ENV === 'production' 
+          ? 'https://cs373-backend.fitinnature.me' 
+          : 'http://localhost:3000';
+        const url = `${baseUrl}/api/visitor-centers`;
+        const res = await fetch(url);
+        const json = await res.json();
+
+        const mapped = json.map((vc) => ({
+          id: vc.id.toString(),
+          name: vc.name || "Untitled Visitor Center",
+          state: vc.state || "N/A",
+          location: vc.location || "Location not available",
+          hours: vc.hours || "See website for details",
+          amenities: vc.amenities || "Various amenities available",
+          image_url: vc.image_url || null,
+        }));
+
+
+
+        setVisitorCenters(mapped);
+      } catch (e) {
+        console.error("Error fetching visitor centers:", e);
+      } finally {
+        setVisitorCentersLoading(false);
+      }
+    };
+    fetchVisitorCenters();
   }, []);
 
   return (
-    <GreenSpacesContext.Provider value={{ spaces, loading }}>
-      <Router>
-        <Routes>
-          <Route path="/" element={<Splash />} />
-          <Route path="/about" element={<About />} />
+    <GreenSpacesContext.Provider value={{ spaces, loading: spacesLoading }}>
+      <EventsContext.Provider value={{ events, loading: eventsLoading }}>
+        <VisitorCentersContext.Provider value={{ visitorCenters, loading: visitorCentersLoading }}>
+          <Router>
+            <Routes>
+              <Route path="/" element={<Splash />} />
+              <Route path="/about" element={<About />} />
 
-          <Route path="/models/communities_organizations" element={<Communities />} />
-          <Route path="/models/communities_organizations/instances/Communities_Instance1" element={<Communities_Instance1 />} />
-          <Route path="/models/communities_organizations/instances/Communities_Instance2" element={<Communities_Instance2 />} />
-          <Route path="/models/communities_organizations/instances/Communities_Instance3" element={<Communities_Instance3 />} />
+              <Route path="/models/visitor_centers" element={<Centers />} />
+              <Route path="/models/visitor_centers/instances/Centers_Instance1" element={<Centers_Instance1 />} />
+              <Route path="/models/visitor_centers/instances/Centers_Instance2" element={<Centers_Instance2 />} />
+              <Route path="/models/visitor_centers/instances/Centers_Instance3" element={<Centers_Instance3 />} />
 
-          <Route path="/models/green_spaces" element={<Green_Spaces />} />
-          <Route path="/models/green_spaces/instances/Green_Spaces_Instance1" element={<Green_Spaces_Instance1 />} />
-          <Route path="/models/green_spaces/instances/Green_Spaces_Instance2" element={<Green_Spaces_Instance2 />} />
-          <Route path="/models/green_spaces/instances/Green_Spaces_Instance3" element={<Green_Spaces_Instance3 />} />
+              <Route path="/models/green_spaces" element={<Green_Spaces />} />
+              <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />
 
-          <Route path="/models/events_programs" element={<Events />} />
-          <Route path="/models/events_programs/instances/Events_Instance1" element={<Events_Instance1 />} />
-          <Route path="/models/events_programs/instances/Events_Instance2" element={<Events_Instance2 />} />
-          <Route path="/models/events_programs/instances/Events_Instance3" element={<Events_Instance3 />} />
-        </Routes>
-      </Router>
+              <Route path="/models/activities_events" element={<Events />} />
+              <Route path="/models/activities_events/instances/:eventId" element={<Event_Instance />} />
+            </Routes>
+          </Router>
+        </VisitorCentersContext.Provider>
+      </EventsContext.Provider>
     </GreenSpacesContext.Provider>
   );
 }

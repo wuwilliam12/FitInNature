@@ -1,0 +1,29 @@
+services:
+  backend:
+    build: ./backend
+    container_name: fitin_backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: mysql+pymysql://idb:idbpass@db:3306/idb
+      CORS_ORIGINS: http://localhost:3000
+      GEOAPIFY_API_KEY: your_geoapify_key_here
+    depends_on: [db]
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    platform: linux/arm64/v8     # <-- fixes platform warning on Apple Silicon
+    container_name: fitin_db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: idb
+      MYSQL_USER: idb
+      MYSQL_PASSWORD: idbpass
+    command: ["--character-set-server=utf8mb4","--collation-server=utf8mb4_0900_ai_ci"]
+    volumes:
+      - db_data:/var/lib/mysql
+    restart: unless-stopped
+
+volumes:
+  db_data:

@@ -39,3 +39,6 @@ Thumbs.db
 *.tmp
 *.swp
 *.swo
+
+# Backend
+fit-in-nature/backend/backend-venv
