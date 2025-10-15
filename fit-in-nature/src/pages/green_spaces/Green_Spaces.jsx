@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
 import { GreenSpacesContext } from "../../App";
+import WeatherBadge from "../components/weatherBits";
 
 function Green_Spaces() {
   const { spaces, loading } = useContext(GreenSpacesContext);
@@ -33,7 +34,9 @@ function Green_Spaces() {
               </p>
 
               <div>
-                <label className="me-2"><strong>Sort by:</strong></label>
+                <label className="me-2">
+                  <strong>Sort by:</strong>
+                </label>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
@@ -54,22 +57,38 @@ function Green_Spaces() {
                         <h5 className="card-title">
                           <strong>Name:</strong> {p.name}
                         </h5>
+                        {p.location && (
+                          <div className="mb-2">
+                            <WeatherBadge location={p.location} />
+                          </div>
+                        )}
                         <ul className="list-unstyled">
-                          <li><strong>Address:</strong> {p.address || "N/A"}</li>
-                          <li><strong>Cost:</strong> {p.cost}</li>
-                          <li><strong>Website:</strong>{" "}
+                          <li>
+                            <strong>Address:</strong> {p.address || "N/A"}
+                          </li>
+                          <li>
+                            <strong>Cost:</strong> {p.cost}
+                          </li>
+                          <li>
+                            <strong>Website:</strong>{" "}
                             {p.url ? (
                               <a href={p.url} target="_blank" rel="noreferrer">
                                 {p.url}
                               </a>
-                            ) : "N/A"}
+                            ) : (
+                              "N/A"
+                            )}
                           </li>
                           <li>
                             <strong>Contacts:</strong>{" "}
-                            {p.contacts?.phone !== "N/A" ? `Phone: ${p.contacts.phone}` : ""}
+                            {p.contacts?.phone !== "N/A"
+                              ? `Phone: ${p.contacts.phone}`
+                              : ""}
                             {p.contacts?.email && p.contacts?.email !== "N/A"
                               ? `${p.contacts?.phone !== "N/A" ? " | " : ""}Email: ${p.contacts.email}`
-                              : p.contacts?.phone === "N/A" ? "N/A" : ""}
+                              : p.contacts?.phone === "N/A"
+                                ? "N/A"
+                                : ""}
                           </li>
                         </ul>
                       </div>

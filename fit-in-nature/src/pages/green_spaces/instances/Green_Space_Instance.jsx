@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
 import { GreenSpacesContext, EventsContext } from "../../../App";
+import TonightForecastCard from "../../components/tonightForecastCard";
 
 function Green_Space_Instance() {
   const { spaces, loading } = useContext(GreenSpacesContext);
@@ -19,7 +20,9 @@ function Green_Space_Instance() {
     return (
       <>
         <Navigation />
-        <div className="container py-5 text-center"><p>Loading...</p></div>
+        <div className="container py-5 text-center">
+          <p>Loading...</p>
+        </div>
         <Footer />
       </>
     );
@@ -29,7 +32,9 @@ function Green_Space_Instance() {
     return (
       <>
         <Navigation />
-        <div className="container py-5"><p>No park found.</p></div>
+        <div className="container py-5">
+          <p>No park found.</p>
+        </div>
         <Footer />
       </>
     );
@@ -39,16 +44,28 @@ function Green_Space_Instance() {
     <>
       <Navigation />
       <div className="container py-5">
-        <h1><strong>Name:</strong> {space.name}</h1>
-        <p><strong>Address:</strong> {space.address || "N/A"}</p>
-        <p><strong>Cost:</strong> {space.cost}</p>
-        <p><strong>Hours of Operation:</strong> {space.hours}</p>
+        <h1>
+          <strong>Name:</strong> {space.name}
+        </h1>
+        <p>
+          <strong>Address:</strong> {space.address || "N/A"}
+        </p>
+        <p>
+          <strong>Cost:</strong> {space.cost}
+        </p>
+        <p>
+          <strong>Hours of Operation:</strong> {space.hours}
+        </p>
         <p>
           <strong>Contacts:</strong>{" "}
-          {space.contacts?.phone !== "N/A" ? `Phone: ${space.contacts.phone}` : ""}
+          {space.contacts?.phone !== "N/A"
+            ? `Phone: ${space.contacts.phone}`
+            : ""}
           {space.contacts?.email && space.contacts?.email !== "N/A"
             ? `${space.contacts?.phone !== "N/A" ? " | " : ""}Email: ${space.contacts.email}`
-            : space.contacts?.phone === "N/A" ? "N/A" : ""}
+            : space.contacts?.phone === "N/A"
+              ? "N/A"
+              : ""}
         </p>
 
         {relatedEvent ? (
@@ -62,12 +79,15 @@ function Green_Space_Instance() {
             </Link>
           </p>
         ) : (
-          <p><strong>No upcoming events listed for this park.</strong></p>
+          <p>
+            <strong>No upcoming events listed for this park.</strong>
+          </p>
         )}
 
         <hr />
         <h4>Description</h4>
         <p>{space.description}</p>
+        {space.location && <TonightForecastCard location={space.location} />}
       </div>
       <Footer />
     </>

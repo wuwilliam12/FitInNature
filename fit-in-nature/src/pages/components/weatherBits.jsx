@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { parseLatLon } from "../utils/coords";
-import { getTonightForecastByLatLon } from "../api/getForecast";
+import { getTonightForecastByLatLon } from "../../api/getForecast";
 
 export default function WeatherBadge({ location }) {
   const [{ data, status }, setState] = useState({ data: null, status: "idle" });
