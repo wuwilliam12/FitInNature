@@ -2,6 +2,7 @@ import React, { useContext, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
+import EventForm from "../components/EventForm";
 import { EventsContext } from "../../App";
 
 function Events() {
@@ -22,7 +23,13 @@ function Events() {
     <>
       <Navigation />
       <div className="container py-5">
-        <h1>Activites / Events</h1>
+        <div className="row">
+          <div className="col-6">
+            <h1>Activites / Events</h1>
+          </div>
+
+          <EventForm />
+        </div>
 
         {loading ? (
           <div className="text-center">

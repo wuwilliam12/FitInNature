@@ -2,6 +2,7 @@ import React, { useContext } from "react";
 import { useParams, Link } from "react-router-dom";
 import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
+import Reviews from "../../components/Reviews";
 import { GreenSpacesContext, EventsContext } from "../../../App";
 import TonightForecastCard from "../../components/tonightForecastCard";
 
@@ -89,6 +90,9 @@ function Green_Space_Instance() {
         <p>{space.description}</p>
         {space.location && <TonightForecastCard location={space.location} />}
       </div>
+
+      <Reviews />
+
       <Footer />
     </>
   );
