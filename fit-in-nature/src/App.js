@@ -44,7 +44,7 @@ function App() {
           name: p.name || "Untitled Park",
           address: p.address || "Address not available",
           cost: p.entrance_fees || "Free",
-          hours: "See park website for details",
+          hours: p.hours || "See park website for details",
           location: p.location || "Unavailable",
           phone: p.phone || "N/A",
           email: p.email || "N/A",

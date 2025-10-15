@@ -42,6 +42,7 @@ class GreenSpace(db.Model, TimestampMixin):
     activities: Mapped[str | None] = mapped_column(Text)  # available activities
     topics: Mapped[str | None] = mapped_column(Text)  # topics/themes
     entrance_fees: Mapped[str | None] = mapped_column(String(255))
+    hours: Mapped[str | None] = mapped_column(Text)
 
     phone: Mapped[str | None] = mapped_column(String(64))
     email: Mapped[str | None] = mapped_column(String(255))

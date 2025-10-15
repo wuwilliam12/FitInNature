@@ -32,6 +32,37 @@ def extract_contacts(contacts):
 
     return phone or "N/A", email or "N/A"
 
+def format_hours(operating_hours=None):
+    """
+    Convert NPS API operatingHours data into a readable string.
+    Example output: "Mon: 9:00 AM - 5:00 PM | Tue: 9:00 AM - 5:00 PM"
+    """
+    if not operating_hours:
+        return "See park website for details."
+    
+    oh = operating_hours[0] if operating_hours else {}
+    if "description" in oh and oh["description"]:
+        return oh["description"]
+    
+    std = oh.get("standardHours", {})
+    days = [
+        ("sunday", "Sun"),
+        ("monday", "Mon"),
+        ("tuesday", "Tue"),
+        ("wednesday", "Wed"),
+        ("thursday", "Thu"),
+        ("friday", "Fri"),
+        ("saturday", "Sat"),
+    ]
+
+    formatted_days = [
+        f"{label}: {std.get(day)}"
+        for day, label in days
+        if std.get(day)
+    ]
+
+    return " | ".join(formatted_days) if formatted_days else "See park website for details."
+
 def seed_green_spaces():
     url = f'{BASE_URL}/parks?limit=500&fields=addresses,entranceFees,operatingHours,contacts,description,activities,topics,latLong&api_key={NPS_API_KEY}'
     response = requests.get(url)
@@ -39,7 +70,7 @@ def seed_green_spaces():
 
     for park in data['data']:
         phone, email = extract_contacts(park.get('contacts', {}))
-
+        hours = format_hours(park.get('operatingHours', []))
         space = GreenSpace(
             name=park.get('fullName', 'Unknown'),
             type='Park',
@@ -54,7 +85,8 @@ def seed_green_spaces():
             topics=', '.join([t.get('name', '') for t in park.get('topics', [])]),
             entrance_fees=park.get('entranceFees', [{}])[0].get('cost', 'Free') if park.get('entranceFees') else 'Free',
             phone=phone,
-            email=email
+            email=email,
+            hours=hours
         )
         db.session.add(space)
     
