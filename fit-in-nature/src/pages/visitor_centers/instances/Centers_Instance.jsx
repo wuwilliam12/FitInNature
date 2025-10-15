@@ -6,7 +6,7 @@ import Footer from "../../components/Footer";
 import Media from "../../components/Media";
 import { VisitorCentersContext } from "../../../App";
 
-function Communities_Instance() {
+function Centers_Instance() {
   const { visitorCenterId } = useParams();
   const { visitorCenters, loading } = useContext(VisitorCentersContext);
 
@@ -94,4 +94,4 @@ function Communities_Instance() {
   );
 }
 
-export default Communities_Instance;
+export default Centers_Instance;

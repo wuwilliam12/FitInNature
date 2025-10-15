@@ -5,12 +5,14 @@ import { useEffect, useState, createContext } from "react";
 import Splash from "./pages/Splash";
 import About from "./pages/About";
 
-import Communities from "./pages/communities_organizations/Communities";
-import Communities_Instance from "./pages/communities_organizations/instances/Communities_Instance";
+import Centers from "./pages/visitor_centers/Centers";
+import Centers_Instance1 from "./pages/visitor_centers/instances/Centers_Instance1";
+import Centers_Instance2 from "./pages/visitor_centers/instances/Centers_Instance2";
+import Centers_Instance3 from "./pages/visitor_centers/instances/Centers_Instance3";
 import Green_Spaces from "./pages/green_spaces/Green_Spaces";
 import Green_Space_Instance from "./pages/green_spaces/instances/Green_Space_Instance";
-import Events from "./pages/events_programs/Events";
-import Event_Instance from "./pages/events_programs/instances/Event_Instance";
+import Events from "./pages/activities_events/Events";
+import Event_Instance from "./pages/activities_events/instances/Event_Instance";
 
 export const GreenSpacesContext = createContext();
 export const EventsContext = createContext();
@@ -130,8 +132,10 @@ function App() {
               <Route path="/" element={<Splash />} />
               <Route path="/about" element={<About />} />
 
-              <Route path="/models/visitor_centers" element={<Communities />} />
-              <Route path="/models/visitor_centers/instances/:visitorCenterId" element={<Communities_Instance />} />
+              <Route path="/models/visitor_centers" element={<Centers />} />
+              <Route path="/models/visitor_centers/instances/Centers_Instance1" element={<Centers_Instance1 />} />
+              <Route path="/models/visitor_centers/instances/Centers_Instance2" element={<Centers_Instance2 />} />
+              <Route path="/models/visitor_centers/instances/Centers_Instance3" element={<Centers_Instance3 />} />
 
               <Route path="/models/green_spaces" element={<Green_Spaces />} />
               <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />

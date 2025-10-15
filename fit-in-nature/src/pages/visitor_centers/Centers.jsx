@@ -5,7 +5,7 @@ import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
 import { VisitorCentersContext } from "../../App";
 
-function Communities() {
+function Centers() {
   const { visitorCenters, loading } = useContext(VisitorCentersContext);
 
   if (loading) {
@@ -47,7 +47,7 @@ function Communities() {
                  </ul>
                </div>
                <div className="card-footer text-center">
-                 <Link to={`./instances/${vc.id}`} className="btn btn-primary">
+                 <Link to={`./instances/Centers_Instance${index + 1}`} className="btn btn-primary">
                    View {vc.name}
                  </Link>
                </div>
@@ -63,4 +63,4 @@ function Communities() {
 }
 
 
-export default Communities;
+export default Centers;

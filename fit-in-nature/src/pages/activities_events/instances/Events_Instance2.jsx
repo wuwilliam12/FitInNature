@@ -26,10 +26,10 @@ function Events_Instance2() {
         <p>Address: 1000 Azie Morton Road Austin, TX 78704</p>
         <p>Cost: Free</p>
         <p>
-          Events/Programs Host:{" "}
+          Events Host:{" "}
           <Link 
             className="instance-link" 
-            to="../models/communities_organizations/instances/Communities_Instance2"
+            to="../models/visitor_centers/instances/Centers_Instance2"
           >
             Drum Community
           </Link>
