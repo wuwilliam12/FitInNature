@@ -8,11 +8,24 @@ import WeatherBadge from "../components/weatherBits";
 function Green_Spaces() {
   const { spaces, loading } = useContext(GreenSpacesContext);
   const [sortBy, setSortBy] = useState("name");
+  const [costFilter, setCostFilter] = useState("all");
+
 
   const sortedSpaces = useMemo(() => {
-    return [...spaces].sort((a, b) => a.name.localeCompare(b.name));
-  }, [spaces, sortBy]);
+    const list = [...spaces].sort((a, b) => a.name.localeCompare(b.name));
 
+    if (costFilter === "all") return list;
+
+    return list.filter((p) => {
+      const cost = (p.cost || "").toLowerCase().trim();
+
+      if (costFilter === "free") return cost === "free";
+      if (costFilter === "paid") return cost !== "free" && /\d/.test(cost);
+
+      return true;
+    });
+  }, [spaces, sortBy, costFilter]);
+  
   return (
     <>
       <Navigation />
@@ -43,6 +56,16 @@ function Green_Spaces() {
                   className="form-select d-inline-block w-auto"
                 >
                   <option value="name">Name (A–Z)</option>
+                </select>
+                <label className="ms-3 me-2"><strong>Cost:</strong></label>
+                <select
+                  value={costFilter}
+                  onChange={(e) => setCostFilter(e.target.value)}
+                  className="form-select d-inline-block w-auto"
+                >
+                  <option value="all">All</option>
+                  <option value="free">Free</option>
+                  <option value="paid">Paid</option>
                 </select>
               </div>
             </div>

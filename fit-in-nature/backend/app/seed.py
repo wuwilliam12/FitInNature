@@ -34,7 +34,7 @@ def seed_activities_events():
     total_seeded = 0
     
     # 1. Get events from /events endpoint
-    events_url = f'{BASE_URL}/events?limit=200&api_key={NPS_API_KEY}'
+    events_url = f'{BASE_URL}/events?limit=500&api_key={NPS_API_KEY}'
     events_response = requests.get(events_url)
     events_data = events_response.json()
     
@@ -58,7 +58,7 @@ def seed_activities_events():
         total_seeded += 1
     
     # 2. Get activities from /activities endpoint
-    activities_url = f'{BASE_URL}/activities?limit=200&api_key={NPS_API_KEY}'
+    activities_url = f'{BASE_URL}/activities?limit=500&api_key={NPS_API_KEY}'
     activities_response = requests.get(activities_url)
     activities_data = activities_response.json()
     
@@ -76,7 +76,7 @@ def seed_activities_events():
         total_seeded += 1
     
     # 3. Get things to do from /thingstodo endpoint
-    things_url = f'{BASE_URL}/thingstodo?limit=200&api_key={NPS_API_KEY}'
+    things_url = f'{BASE_URL}/thingstodo?limit=500&api_key={NPS_API_KEY}'
     things_response = requests.get(things_url)
     things_data = things_response.json()
     
