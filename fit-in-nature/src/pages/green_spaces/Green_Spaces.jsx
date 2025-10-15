@@ -16,7 +16,7 @@ function Green_Spaces() {
     <>
       <Navigation />
       <div className="container py-5">
-        <h1>National Parks</h1>
+        <h1>Green Spaces</h1>
 
         {loading ? (
           <div className="text-center">

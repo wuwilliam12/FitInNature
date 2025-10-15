@@ -55,7 +55,7 @@ function Green_Space_Instance() {
           <p className="mt-4">
             <strong>Upcoming Event:</strong>{" "}
             <Link
-              to={`/models/events_programs/instances/${encodeURIComponent(relatedEvent.id)}`}
+              to={`/models/activities_events/instances/${encodeURIComponent(relatedEvent.id)}`}
               className="btn btn-outline-primary btn-sm ms-2"
             >
               {relatedEvent.name}

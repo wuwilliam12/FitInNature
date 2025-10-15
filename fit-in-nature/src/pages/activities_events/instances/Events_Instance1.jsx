@@ -26,10 +26,10 @@ function Events_Instance1() {
         <p>Address: 802 San Marcos St, Austin, TX 78702</p>
         <p>Cost: Free</p>
         <p>
-          Events/Programs Host:{" "}
+          Events Host:{" "}
           <Link
             className="instance-link"
-            to="../models/communities_organizations/instances/Communities_Instance1"
+            to="../models/visitor_centers/instances/Centers_Instance1"
           >
             French Legation Friends
           </Link>

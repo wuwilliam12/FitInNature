@@ -22,7 +22,7 @@ function Events() {
     <>
       <Navigation />
       <div className="container py-5">
-        <h1>Programs / Events</h1>
+        <h1>Activites / Events</h1>
 
         {loading ? (
           <div className="text-center">
@@ -66,7 +66,7 @@ function Events() {
                     </div>
                     <div className="card-footer text-center">
                       <Link
-                        to={`/models/events_programs/instances/${encodeURIComponent(ev.id)}`}
+                        to={`/models/activities_events/instances/${encodeURIComponent(ev.id)}`}
                         className="btn btn-primary"
                       >
                         View {ev.name}

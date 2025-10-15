@@ -62,22 +62,22 @@ Responsibilities:
 
 ### Phase 2: Estimated/Actual Times 
 - Meghana Chinta
-    - Estimated completion time: ... hours
+    - Estimated completion time: 25 hours
     - Actual completion time: ... hours
 - Aarish Rajwani
-    - Estimated completion time: ... hours
+    - Estimated completion time: 30 hours
     - Actual completion time: ... hours
 - Noga Rosenberg
-    - Estimated completion time: ... hours
+    - Estimated completion time: 30 hours
     - Actual completion time: ... hours
 - Asrith Sreeram
-    - Estimated completion time: ... hours
+    - Estimated completion time: 20 hours
     - Actual completion time: ... hours
 - William R. Wu
-    - Estimated completion time: ... hours
+    - Estimated completion time: 25 hours
     - Actual completion time: ... hours
 - User Stories
-    - Estimated completion time: ... hours
+    - Estimated completion time: 15 hours
     - Actual completion time: ... hours
 
 ### Git Info
@@ -98,73 +98,97 @@ Responsibilities:
 # Project Proposal
 
 
-### Name of the project (alphanumeric, no spaces, max 32 chars; this will also be your URL)
+
+### Name of the project
+
 - FitInNature
 
 
 ### The proposed project
-- FitInNature is a website created to help low-income individuals looking for cost-effective, healthy means of reconnecting with nature and their local communities by finding the nearest green spaces to them with the best activities and groups to take part in. 
+
+- FitInNature is a website created to spread awareness and promote accessibility between all that National Parks have to offer to resource-limited individuals, ranging from low-income to historically marginalized to nature-restricted. FitInNature makes finding a variety of green spaces, environmental preserves, and historical monuments all across the US, along with the visitor resources and events/activities each has to offer.
 
 
-### URLs of at least three data sources that you will programmatically scrape
-- https://www.eventbrite.com/
-- https://www.alltrails.com/
-- https://ridb.recreation.gov/docs#/
-- https://serpapi.com/google-events-api
+### URLs of data sources that we programmatically scrape
+
+- Models: [https://www.nps.gov/subjects/developer/api-documentation.htm\#/](https://www.nps.gov/subjects/developer/api-documentation.htm#/)   
+- Weather: [https://api.weather.gov/](https://api.weather.gov/)  
+- Nearest transit options (stops, etc): [https://www.transit.land/documentation/rest-api](https://www.transit.land/documentation/rest-api)
 
 
-### At least three models
-1. Communities/Organizations
-2. Green Spaces (parks, trails)
-3. Programs/Events 
+### Three models
+
+1. Visitor Centers  
+2. Green Spaces (parks, trails, …)  
+3. Activities/Events
 
 
-### An estimate of the number of instances of each model
-1. About 50 instances
-2. About 250 instances
-3. About 400 instances
+### Estimate of the number of instances of each model
+
+1. About 200 instances  
+2. About 400 instances  
+3. About 1000 instances
 
 
-### Describe five of those attributes for each model that will be on the cards and that you can filter or sort by
-#### Communities/Organizations
-- Name
-- Type (nonprofit, social, etc)
-- Membership (open/closed)
-- Upcoming involvements (are there? yes/no)
-- Contact information (is there? yes/no)
+
+### Attributes for each model that are on the cards and can filter or sort by
+
+#### Vister Centers
+
+- Name  
+- State  
+- Location  
+- Hours  
+- Amenities
+
 #### Green Spaces
-- Name
-- City/Address
-- Operator
-- County
-- Coordinates
-#### Programs/Events
-- Name
-- Date
-- Location/Address
-- Type (music, sports, etc.)
+
+- Name  
+- State  
+- Location  
+- Activites  
+- Topics  
+- Entrance fees
+
+#### Activities/Events
+
+- Name  
+- Location  
+- Time  
+- Date  
+- Type  
 - Cost
 
 
-### Describe how instances of each model connect to instances of at least two other models
-#### Communities/Organizations
-- Green Spaces: Communities/Organizations that frequent specific Green Spaces
-- Programs/Events: Communities/Organizations that are holding those specific Programs/Events
+
+### How instances of each model connect to instances of at least two other models
+
+#### Visitor Centers
+
+- Green Spaces: Visitor Centers associated with those specific Green Spaces  
+- Activities/Events: Visitor Centers associated with the Green Spaces where those specific Activities/Events are being held
+
 #### Green Spaces
-- Communities/Organizations: Green Spaces that are frequented by specific Communities/Organizations
-- Programs/Events: Green Spaces where specific Programs/Events take place.
-#### Programs/Events
-- Communities/Organizations: Programs/Events held by specific Communities/Organizations
-- Green Spaces: Programs/Events that take place in specific Green Spaces
+
+- Visitor Centers: Green Spaces that are associated with those specific Visitor Centers  
+- Activities/Events: Green Spaces where specific Activities/Events take place.
+
+#### Activities/Events
+
+- Visitor Centers: Activities/Events held  in specific Green Spaces that are associated with those specific Visitor Centers  
+- Green Spaces: Activities/Events that take place in specific Green Spaces
 
 
-### Describe at least two types of media for each model
-- Model 1: text, videos, and website link
-- Model 2: text, images, and maps
+
+### Types of media for each model
+
+- Model 1: text, map, and website link  
+- Model 2: text, images, and maps  
 - Model 3: text, images, and website link
 
 
-### Describe three questions that your site will answer
-- What green spaces are in your area?
-- What events/programs do your local green spaces provide?
-- What communities/organizations provide events/programs for your local green spaces?
+### Questions that your site will answer
+
+- What green spaces run by the National Parks Service are in your area?  
+- What activities/events do green spaces under the National Parks Service provide?  
+- What visitor centers can be accessed to gain more information on activities/events in certain green spaces?
