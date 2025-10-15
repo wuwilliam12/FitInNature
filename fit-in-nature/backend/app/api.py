@@ -35,6 +35,8 @@ def get_green_spaces():
             'activities': gs.activities,
             'topics': gs.topics,
             'entrance_fees': gs.entrance_fees,
+            'phone': gs.phone,
+            'email': gs.email,
             'created_at': gs.created_at.isoformat() if gs.created_at else None,
             'updated_at': gs.updated_at.isoformat() if gs.updated_at else None
         })

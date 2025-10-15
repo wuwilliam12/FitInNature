@@ -2,6 +2,7 @@ import React, { useContext, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
+import EventForm from "../components/EventForm";
 import { EventsContext } from "../../App";
 
 function Events() {
