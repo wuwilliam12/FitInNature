@@ -5,7 +5,7 @@ from datetime import datetime
 
 app = create_app()
 
-NPS_API_KEY = 'J6wJAjKJBXacLpp4IBySSXPzyrgndIHdqRWw1ye8'
+NPS_API_KEY = 'J6wJAjKJBXacLpp4IBySSXPzyrgndIHdqRWw1ye8' 
 BASE_URL = 'https://developer.nps.gov/api/v1'
 
 def seed_green_spaces():
