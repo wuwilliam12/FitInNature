@@ -36,11 +36,11 @@ function App() {
         const baseUrl = process.env.NODE_ENV === 'production' 
           ? 'https://cs373-backend.fitinnature.me' 
           : 'http://localhost:8080';
-        const url = `${baseUrl}/api/green-spaces`;
+        const url = `${baseUrl}/api/green-spaces?page=1&per_page=500`;
         const res = await fetch(url);
         const json = await res.json();
 
-        const mapped = json.map((p) => ({
+        const mapped = (json.items || []).map((p) => ({
           name: p.name || "Untitled Park",
           address: p.address || "Address not available",
           cost: p.entrance_fees || "Free",
@@ -69,11 +69,11 @@ function App() {
         const baseUrl = process.env.NODE_ENV === 'production' 
           ? 'https://cs373-backend.fitinnature.me' 
           : 'http://localhost:8080';
-        const url = `${baseUrl}/api/activities-events`;
+        const url = `${baseUrl}/api/activities-events?page=1&per_page=500`;
         const res = await fetch(url);
         const json = await res.json();
 
-        const mapped = json.map((ae) => ({
+        const mapped = (json.items || []).map((ae) => ({
           id: ae.id.toString(),
           name: ae.name || "Untitled Activity/Event",
           category: ae.type || "Uncategorized",
@@ -99,11 +99,11 @@ function App() {
         const baseUrl = process.env.NODE_ENV === 'production' 
           ? 'https://cs373-backend.fitinnature.me' 
           : 'http://localhost:8080';
-        const url = `${baseUrl}/api/visitor-centers`;
+        const url = `${baseUrl}/api/visitor-centers?page=1&per_page=500`;
         const res = await fetch(url);
         const json = await res.json();
 
-        const mapped = json.map((vc) => ({
+        const mapped = (json.items || []).map((vc) => ({
           id: vc.id.toString(),
           name: vc.name || "Untitled Visitor Center",
           state: vc.state || "N/A",
