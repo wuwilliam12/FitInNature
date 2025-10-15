@@ -43,6 +43,9 @@ class GreenSpace(db.Model, TimestampMixin):
     topics: Mapped[str | None] = mapped_column(Text)  # topics/themes
     entrance_fees: Mapped[str | None] = mapped_column(String(255))
 
+    phone: Mapped[str | None] = mapped_column(String(64))
+    email: Mapped[str | None] = mapped_column(String(255))
+
     # Relationships
     visitor_centers = db.relationship("VisitorCenter", secondary=visitor_center_green_spaces, back_populates="green_spaces")
     activities_events = db.relationship("ActivityEvent", secondary=green_space_activities_events, back_populates="green_spaces")
