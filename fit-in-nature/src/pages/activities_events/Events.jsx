@@ -20,7 +20,7 @@ function Events() {
         const baseUrl =
           process.env.NODE_ENV === "production"
             ? "https://cs373-backend.fitinnature.me"
-            : "http://localhost:8000";
+            : "http://localhost:8080";
 
         const res = await fetch(
           `${baseUrl}/api/activities-events?page=${page}&per_page=${perPage}`

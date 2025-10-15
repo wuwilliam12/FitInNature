@@ -20,7 +20,7 @@ function Centers() {
         const baseUrl =
           process.env.NODE_ENV === "production"
             ? "https://cs373-backend.fitinnature.me"
-            : "http://localhost:8000";
+            : "http://localhost:8080";
         const url = `${baseUrl}/api/visitor-centers?page=${page}&per_page=${perPage}`;
         const res = await fetch(url);
         const json = await res.json();
