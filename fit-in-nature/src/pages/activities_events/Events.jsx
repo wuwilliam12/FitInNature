@@ -22,7 +22,7 @@ function Events() {
     <>
       <Navigation />
       <div className="container py-5">
-        <h1>Activites / Events</h1>
+        <h1>Activities / Events</h1>
 
         {loading ? (
           <div className="text-center">

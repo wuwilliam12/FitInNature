@@ -146,7 +146,7 @@ Responsibilities:
 - Name  
 - State  
 - Location  
-- Activites  
+- Activities  
 - Topics  
 - Entrance fees
 

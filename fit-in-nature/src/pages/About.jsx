@@ -214,7 +214,7 @@ function About() {
             </li>
             <li>
               <strong>REST APIs</strong> – Data integration from external
-              sources (Geoapify, Eventbrite, etc.)
+              sources (...)
             </li>
             <li>
               <strong>AWS</strong> – Hosting, deployment, and cloud
