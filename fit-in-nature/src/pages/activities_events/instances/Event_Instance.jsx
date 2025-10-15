@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
 import { EventsContext, GreenSpacesContext } from "../../../App";
+import Reviews from "../../components/Reviews";
 
 function Event_Instance() {
   const { events, loading } = useContext(EventsContext);
@@ -73,6 +74,8 @@ function Event_Instance() {
         <h4>Description</h4>
         <p>{event.description}</p>
       </div>
+      < Reviews />
+
       <Footer />
     </>
   );
