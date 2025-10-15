@@ -64,7 +64,7 @@ function Splash() {
             <div className="col-sm-5 d-flex align-items-center">
               <div className="container p-4">
                 <h1>Find your place in a greener life.</h1>
-                <p>Discover new opportunities in your community and places closer to nature!</p>
+                <p>Discover new opportunities and visitor centers in your places closer to nature!</p>
                 <a href="/about" className="btn btn-success about-btn">Find Out More About Us!</a>
               </div>
             </div>
@@ -107,7 +107,7 @@ function Splash() {
             {/* Card Events */}
             <div className="col-12 col-md-6 d-flex">
               <a
-                href="/models/events_programs"
+                href="/models/activities_events"
                 className="card flex-fill text-white position-relative overflow-hidden card-hover"
               >
                 <div className="card-grad">
@@ -120,17 +120,17 @@ function Splash() {
               </a>
             </div>
 
-            {/* Card Community */}
+            {/* Card Visitor Centers */}
             <div className="col-12 col-md-6 d-flex">
               <a
-                href="/models/communities_organizations"
+                href="/models/visitor_centers"
                 className="card flex-fill text-white position-relative overflow-hidden card-hover"
               >
                 <div className="card-grad">
                   <img src="/img/row3-2.png" alt="Greener pastures" />
                 </div>
                 <div className="card-img-overlay d-flex flex-column justify-content-start align-items-start p-4">
-                  <h2 className="card-title">Find your community.</h2>
+                  <h2 className="card-title">Find your visitor center.</h2>
                   <p className="card-text">Find and join groups near you!</p>
                 </div>
               </a>

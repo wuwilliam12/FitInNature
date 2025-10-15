@@ -5,7 +5,7 @@ import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
 import Media from "../../components/Media";
 
-function Communities_Instance2() {
+function Centers_Instance2() {
   return (
     <>
       <Navigation />
@@ -20,7 +20,7 @@ function Communities_Instance2() {
           <strong>Related Activities:</strong>{" "}
           <Link 
             className="instance-link" 
-            to="../../events_programs/instances/Events_Instance2"
+            to="../../activities_events/instances/Events_Instance2"
           >
             Rim-to-Rim Hiking Tour
           </Link>
@@ -49,4 +49,4 @@ function Communities_Instance2() {
   );
 }
 
-export default Communities_Instance2;
+export default Centers_Instance2;

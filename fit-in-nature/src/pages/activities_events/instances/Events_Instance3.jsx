@@ -28,10 +28,10 @@ function Events_Instance3() {
         <p>Address: 5808 McKinney Falls Pkwy, Austin, TX 78744</p>
         <p>Cost: $10</p>
         <p>
-          Events/Programs Host:{" "}
+          Events Host:{" "}
           <Link
             className="instance-link"
-            to="../models/communities_organizations/instances/Communities_Instance3"
+            to="../models/visitor_centers/instances/Centers_Instance3"
           >
             Friends of McKinney Falls
           </Link>

@@ -141,11 +141,12 @@ function About() {
         {/* Project Overview */}
         <h1 className="mb-4 text-center">Project Overview</h1>
         <p>
-          <strong>FitInNature</strong> helps low-income individuals reconnect
-          with nature by finding affordable green spaces, events, and community
-          programs near them. The site pulls in real-world data on parks,
-          trails, and events, making it easy to discover nearby opportunities
-          for outdoor activity and community engagement.
+          <strong>FitInNature</strong> is a website created to spread awareness and promote 
+          accessibility between all that National Parks have to offer to resource-limited 
+          individuals, ranging from low-income to historically marginalized to nature-restricted. 
+          FitInNature makes finding a variety of green spaces, environmental preserves, and 
+          historical monuments all across the US, along with the visitor resources and 
+          events/activities each has to offer.
         </p>
 
         {/* Data Sources */}
@@ -153,81 +154,49 @@ function About() {
           <h2>Data Sources</h2>
           <p>
             We collect and integrate data from several public APIs and event
-            platforms. Currently, only <strong>Geoapify</strong> is fully
-            implemented.
+            platforms.
           </p>
           <div className="list-group">
             <a
-              href="https://www.geoapify.com/"
+              href="https://www.nps.gov/subjects/developer/api-documentation.htm"
               target="_blank"
               rel="noreferrer"
               className="list-group-item list-group-item-action"
             >
-              🌍 Geoapify API – Provides geolocation and green space data
+              National Parks Service API – Provides information about green spaces, events, and 
+              visitor centers managed by the National Parks service
               <br />
               <small className="text-muted">
-                How we fetched: We called the Geoapify REST API by filtering for Austin location
-                and for the following categories: leisure.park, national_park, entertainment.activity_park.
-                 These results populate our <em>Green Spaces</em> model pages, showing
-                all the local green spaces in Austin.
+                How we fetched: ... <em>Green Spaces</em> ...
               </small>
             </a>
 
             <a
-              href="https://www.alltrails.com/"
+              href="https://api.weather.gov/"
               target="_blank"
               rel="noreferrer"
               className="list-group-item list-group-item-action"
             >
-              🥾 AllTrails – Hiking trail and park information
+              weather.gov API – Provides information about the weather in certain locations
               <br />
               <small className="text-muted">
-                Planned integration: would scrape trail and park listings for
-                broader coverage.
+                How we fetched: ...
               </small>
             </a>
 
             <a
-              href="https://www.eventbrite.com/"
+              href="https://www.transit.land/documentation/rest-api"
               target="_blank"
               rel="noreferrer"
               className="list-group-item list-group-item-action"
             >
-              🎟️ Eventbrite – Local events and activities
+              Transitland v2 REST API – Provides information on nearest transit stops
               <br />
               <small className="text-muted">
-                Planned integration: would scrape local outdoor and community
-                event data.
+                How we fetched: ...
               </small>
             </a>
-
-            <a
-              href="https://ridb.recreation.gov/docs#/"
-              target="_blank"
-              rel="noreferrer"
-              className="list-group-item list-group-item-action"
-            >
-              🏞️ RIDB – Recreation.gov public lands and facilities database
-              <br />
-              <small className="text-muted">
-                Planned integration: would provide official park and facility
-                info.
-              </small>
-            </a>
-
-            <a
-              href="https://serpapi.com/google-events-api"
-              target="_blank"
-              rel="noreferrer"
-              className="list-group-item list-group-item-action"
-            >
-              🔍 SerpAPI – Google Events API for live event listings
-              <br />
-              <small className="text-muted">
-                Planned integration: would return live event data from Google
-                search.
-              </small>
-            </a>
+            
           </div>
         </div>
 
@@ -254,6 +223,10 @@ function About() {
             <li>
               <strong>Bootstrap</strong> – Styling and responsive layout for
               clean design
+            </li>
+
+            <li>
+              <strong>...</strong> – ...
             </li>
           </ul>
         </div>
