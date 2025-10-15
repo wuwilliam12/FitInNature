@@ -8,25 +8,56 @@ app = create_app()
 NPS_API_KEY = 'J6wJAjKJBXacLpp4IBySSXPzyrgndIHdqRWw1ye8' 
 BASE_URL = 'https://developer.nps.gov/api/v1'
 
+def extract_contacts(contacts):
+    """Return (phone, email) tuple from NPS contacts dict."""
+    if not contacts:
+        return "N/A", "N/A"
+    phone = (
+        next(
+            (
+                p.get("phoneNumber")
+                for p in contacts.get("phoneNumbers", [])
+                if p.get("type", "").lower() == "voice"
+            ),
+            None,
+        )
+        or (contacts.get("phoneNumbers", [{}])[0].get("phoneNumber") if contacts.get("phoneNumbers") else "N/A")
+    )
+
+    email = (
+        contacts.get("emailAddresses", [{}])[0].get("emailAddress")
+        if contacts.get("emailAddresses")
+        else "N/A"
+    )
+
+    return phone or "N/A", email or "N/A"
+
 def seed_green_spaces():
-    # Use the parks endpoint for green spaces
-    url = f'{BASE_URL}/parks?limit=500&api_key={NPS_API_KEY}'
+    url = f'{BASE_URL}/parks?limit=500&fields=addresses,entranceFees,operatingHours,contacts,description,activities,topics,latLong&api_key={NPS_API_KEY}'
     response = requests.get(url)
     data = response.json()
-    
+
     for park in data['data']:
-        # Map to GreenSpace (parks, trails, etc.)
+        phone, email = extract_contacts(park.get('contacts', {}))
+
         space = GreenSpace(
             name=park.get('fullName', 'Unknown'),
-            type='Park',  # Could be expanded to include trails, preserves, etc.
-            address=', '.join([park.get('addresses', [{}])[0].get('line1', ''), park.get('addresses', [{}])[0].get('city', ''), park.get('addresses', [{}])[0].get('stateCode', '')]),
+            type='Park',
+            address=', '.join([
+                park.get('addresses', [{}])[0].get('line1', ''),
+                park.get('addresses', [{}])[0].get('city', ''),
+                park.get('addresses', [{}])[0].get('stateCode', '')
+            ]),
             state=park.get('addresses', [{}])[0].get('stateCode'),
             location=f"{park.get('latitude', '')}, {park.get('longitude', '')}",
-            activities=', '.join([activity.get('name', '') for activity in park.get('activities', [])]),
-            topics=', '.join([topic.get('name', '') for topic in park.get('topics', [])]),
-            entrance_fees=park.get('entranceFees', [{}])[0].get('cost', 'Free') if park.get('entranceFees') else 'Free'
+            activities=', '.join([a.get('name', '') for a in park.get('activities', [])]),
+            topics=', '.join([t.get('name', '') for t in park.get('topics', [])]),
+            entrance_fees=park.get('entranceFees', [{}])[0].get('cost', 'Free') if park.get('entranceFees') else 'Free',
+            phone=phone,
+            email=email
         )
         db.session.add(space)
+    
     db.session.commit()
     print(f"Seeded {len(data['data'])} green spaces from /parks")
 

@@ -58,14 +58,13 @@ function Green_Space_Instance() {
         </p>
         <p>
           <strong>Contacts:</strong>{" "}
-          {space.contacts?.phone !== "N/A"
-            ? `Phone: ${space.contacts.phone}`
-            : ""}
-          {space.contacts?.email && space.contacts?.email !== "N/A"
-            ? `${space.contacts?.phone !== "N/A" ? " | " : ""}Email: ${space.contacts.email}`
-            : space.contacts?.phone === "N/A"
-              ? "N/A"
-              : ""}
+          {space.phone && space.phone !== "N/A" ? space.phone : ""}
+          {space.phone && space.email && space.email !== "N/A" ? " | " : ""}
+          {space.email && space.email !== "N/A" ? (
+            <a href={`mailto:${space.email}`}>{space.email}</a>
+          ) : (
+            !space.phone && "N/A"
+          )}
         </p>
 
         {relatedEvent ? (
