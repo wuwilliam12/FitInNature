@@ -6,9 +6,7 @@ import Splash from "./pages/Splash";
 import About from "./pages/About";
 
 import Communities from "./pages/communities_organizations/Communities";
-import Communities_Instance1 from "./pages/communities_organizations/instances/Communities_Instance1";
-import Communities_Instance2 from "./pages/communities_organizations/instances/Communities_Instance2";
-import Communities_Instance3 from "./pages/communities_organizations/instances/Communities_Instance3";
+import Communities_Instance from "./pages/communities_organizations/instances/Communities_Instance";
 import Green_Spaces from "./pages/green_spaces/Green_Spaces";
 import Green_Space_Instance from "./pages/green_spaces/instances/Green_Space_Instance";
 import Events from "./pages/events_programs/Events";
@@ -35,7 +33,7 @@ function App() {
       try {
         const baseUrl = process.env.NODE_ENV === 'production' 
           ? 'https://cs373-backend.fitinnature.me' 
-          : '';
+          : 'http://localhost:8000';
         const url = `${baseUrl}/api/green-spaces`;
         const res = await fetch(url);
         const json = await res.json();
@@ -66,7 +64,7 @@ function App() {
       try {
         const baseUrl = process.env.NODE_ENV === 'production' 
           ? 'https://cs373-backend.fitinnature.me' 
-          : '';
+          : 'http://localhost:8000';
         const url = `${baseUrl}/api/activities-events`;
         const res = await fetch(url);
         const json = await res.json();
@@ -96,7 +94,7 @@ function App() {
       try {
         const baseUrl = process.env.NODE_ENV === 'production' 
           ? 'https://cs373-backend.fitinnature.me' 
-          : '';
+          : 'http://localhost:8000';
         const url = `${baseUrl}/api/visitor-centers`;
         const res = await fetch(url);
         const json = await res.json();
@@ -108,7 +106,10 @@ function App() {
           location: vc.location || "Location not available",
           hours: vc.hours || "See website for details",
           amenities: vc.amenities || "Various amenities available",
+          image_url: vc.image_url || null,
         }));
+
+
 
         setVisitorCenters(mapped);
       } catch (e) {
@@ -130,9 +131,7 @@ function App() {
               <Route path="/about" element={<About />} />
 
               <Route path="/models/visitor_centers" element={<Communities />} />
-              <Route path="/models/visitor_centers/instances/Communities_Instance1" element={<Communities_Instance1 />} />
-              <Route path="/models/visitor_centers/instances/Communities_Instance2" element={<Communities_Instance2 />} />
-              <Route path="/models/visitor_centers/instances/Communities_Instance3" element={<Communities_Instance3 />} />
+              <Route path="/models/visitor_centers/instances/:visitorCenterId" element={<Communities_Instance />} />
 
               <Route path="/models/green_spaces" element={<Green_Spaces />} />
               <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />

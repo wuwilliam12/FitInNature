@@ -56,7 +56,8 @@ class VisitorCenter(db.Model, TimestampMixin):
     location: Mapped[str | None] = mapped_column(Text)
     hours: Mapped[str | None] = mapped_column(Text)
     amenities: Mapped[str | None] = mapped_column(Text)
-
+    image_url: Mapped[str | None] = mapped_column(Text)
+    
     # Relationships
     green_spaces = db.relationship("GreenSpace", secondary=visitor_center_green_spaces, back_populates="visitor_centers")
     activities_events = db.relationship("ActivityEvent", secondary=visitor_center_activities_events, back_populates="visitor_centers")

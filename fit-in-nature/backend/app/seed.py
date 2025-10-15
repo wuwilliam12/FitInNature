@@ -103,12 +103,18 @@ def seed_visitor_centers():
     
     for vc in data['data']:
         # Map to VisitorCenter
+        # Get the first image URL if available
+        image_url = None
+        if vc.get('images') and len(vc['images']) > 0:
+            image_url = vc['images'][0].get('url')
+        
         center = VisitorCenter(
             name=vc.get('name', 'Unknown'),
             state=vc.get('addresses', [{}])[0].get('stateCode') if vc.get('addresses') else None,
             location=vc.get('directionsInfo', 'Unknown'),
             hours='See website for details',  # NPS API doesn't provide structured hours
-            amenities='Information, maps, exhibits'  # Default amenities
+            amenities='Information, maps, exhibits',  # Default amenities
+            image_url=image_url
         )
         db.session.add(center)
     db.session.commit()

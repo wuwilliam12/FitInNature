@@ -52,6 +52,7 @@ def get_visitor_centers():
             'location': vc.location,
             'hours': vc.hours,
             'amenities': vc.amenities,
+            'image_url': vc.image_url,
             'created_at': vc.created_at.isoformat() if vc.created_at else None,
             'updated_at': vc.updated_at.isoformat() if vc.updated_at else None
         })
