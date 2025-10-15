@@ -35,7 +35,7 @@ function App() {
       try {
         const baseUrl = process.env.NODE_ENV === 'production' 
           ? 'https://cs373-backend.fitinnature.me' 
-          : '';
+          : 'http://localhost:8000';
         const url = `${baseUrl}/api/green-spaces`;
         const res = await fetch(url);
         const json = await res.json();
@@ -66,7 +66,7 @@ function App() {
       try {
         const baseUrl = process.env.NODE_ENV === 'production' 
           ? 'https://cs373-backend.fitinnature.me' 
-          : '';
+          : 'http://localhost:8000';
         const url = `${baseUrl}/api/activities-events`;
         const res = await fetch(url);
         const json = await res.json();
@@ -96,7 +96,7 @@ function App() {
       try {
         const baseUrl = process.env.NODE_ENV === 'production' 
           ? 'https://cs373-backend.fitinnature.me' 
-          : '';
+          : 'http://localhost:8000';
         const url = `${baseUrl}/api/visitor-centers`;
         const res = await fetch(url);
         const json = await res.json();
@@ -108,7 +108,10 @@ function App() {
           location: vc.location || "Location not available",
           hours: vc.hours || "See website for details",
           amenities: vc.amenities || "Various amenities available",
+          image_url: vc.image_url || null,
         }));
+
+
 
         setVisitorCenters(mapped);
       } catch (e) {
