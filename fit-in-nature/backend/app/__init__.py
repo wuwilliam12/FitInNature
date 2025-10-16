@@ -1,8 +1,7 @@
 from flask import Flask
 from flask_cors import CORS
 from .config import Config
-from .db import db
-
+from .models import db
 from .api import api_bp
 import logging
 
