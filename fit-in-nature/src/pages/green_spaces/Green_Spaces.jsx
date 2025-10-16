@@ -88,22 +88,24 @@ function Green_Spaces() {
                 <label htmlFor="costFilter" className="ms-3 me-2">
                   <strong>Cost:</strong>
                 </label>
-                <select
-                  id="costFilter"
-                  value={costFilter}
-                  onChange={(e) => setCostFilter(e.target.value)}
-                  className="form-select d-inline-block w-auto"
-                >
-                  ...
-                </select>
+                  <select
+                    id="costFilter"
+                    value={costFilter}
+                    onChange={(e) => setCostFilter(e.target.value)}
+                    className="form-select d-inline-block w-auto"
+                  >
+                    <option value="all">All</option>
+                    <option value="free">Free</option>
+                    <option value="paid">Paid</option>
+                  </select>
               </div>
             </div>
 
             <div className="row">
               {sortedSpaces.map((p, idx) => {
                 const parkSlug = encodeURIComponent(p.name);
-                const phone = p.phone && p.phone !== "N/A" ? p.phone : null;
-                const email = p.email && p.email !== "N/A" ? p.email : null;
+                const phone = p.contactphone && p.contactphone !== "N/A" ? p.contactphone : null;
+                const email = p.contactemail && p.contactemail !== "N/A" ? p.contactemail : null;
 
                 return (
                   <div key={idx} className="col-md-4 mb-4">

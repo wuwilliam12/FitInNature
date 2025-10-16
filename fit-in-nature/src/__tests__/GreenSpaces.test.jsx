@@ -6,7 +6,12 @@ import Green_Spaces from '../pages/green_spaces/Green_Spaces';
 global.fetch = jest.fn(() =>
   Promise.resolve({
     ok: true,
-    json: () => Promise.resolve({ items: [], total_pages: 1, total_items: 0 }),
+    json: () =>
+      Promise.resolve({
+        items: [],
+        total_pages: 1,
+        total_items: 0,
+      }),
   })
 );
 
@@ -26,13 +31,23 @@ describe('Green_Spaces Component', () => {
 
   it('renders green spaces data after loading', async () => {
     const mockData = {
-      items: [{ name: 'Test Park', entrance_fees: 'Free' }],
+      items: [
+        {
+          name: 'Test Park',
+          address: 'Test Address',
+          entrance_fees: 'Free',
+          location: 'Test Location',
+        },
+      ],
       total_pages: 1,
       total_items: 1,
     };
 
     fetch.mockImplementationOnce(() =>
-      Promise.resolve({ ok: true, json: () => Promise.resolve(mockData) })
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(mockData),
+      })
     );
 
     render(
@@ -55,7 +70,10 @@ describe('Green_Spaces Component', () => {
     };
 
     fetch.mockImplementationOnce(() =>
-      Promise.resolve({ ok: true, json: () => Promise.resolve(mockData) })
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(mockData),
+      })
     );
 
     render(
@@ -68,5 +86,6 @@ describe('Green_Spaces Component', () => {
     fireEvent.change(costFilter, { target: { value: 'free' } });
 
     expect(await screen.findByText('Free Park')).toBeInTheDocument();
+    expect(screen.queryByText('Paid Park')).not.toBeInTheDocument();
   });
 });
