@@ -1,9 +1,23 @@
+import { useState } from "react";
+
 function EventForm() {
+  // State for form inputs
+  const [eventName, setEventName] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [eventOrg, setEventOrg] = useState("");
+  const [eventPrice, setEventPrice] = useState("");
+  const [eventText, setEventText] = useState("");
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    // SUBMIT EVENT - CALL BACKEND HERE:
+    console.log("Event submitted:", { eventName, eventDate, eventOrg, eventPrice, eventText });
+  };
 
 	return (
 		<>
 			<div className="col-6 d-flex justify-content-end">
-				{/* Own review button */}
+				{/* Submit event button */}
             <div>
               <button
                 type="button"
@@ -38,7 +52,7 @@ function EventForm() {
                   <div className="card shadow border-0 rounded-2">
                     <div className="card-body p-4">
                       <h2 className="text-center p-2">Enter In Event Details</h2>
-                      <form>
+                      <form onSubmit={handleSubmit}>
 												{/* Event name input */}
                         <div className="mb-3">
                           <label htmlFor="eventName" className="form-label">
@@ -48,6 +62,8 @@ function EventForm() {
                             type="text"
                             className="form-control"
                             id="eventName"
+                            value={eventName}
+                            onChange={(e) => setEventName(e.target.value)}
                             placeholder="Enter event name"
                           />
                         </div>
@@ -61,6 +77,8 @@ function EventForm() {
                             type="date"
                             className="form-control"
                             id="eventDate"
+                            value={eventDate}
+                            onChange={(e) => setEventDate(e.target.value)}
                           />
                         </div>
 
@@ -73,6 +91,8 @@ function EventForm() {
                             type="text"
                             className="form-control"
                             id="eventOrg"
+                            value={eventOrg}
+                            onChange={(e) => setEventOrg(e.target.value)}
                             placeholder="Enter organization/contact"
                           />
                         </div>
@@ -86,6 +106,8 @@ function EventForm() {
                             type="text"
                             className="form-control"
                             id="eventPrice"
+                            value={eventPrice}
+                            onChange={(e) => setEventPrice(e.target.value)}
                             placeholder="Enter price"
                           />
                         </div>
@@ -98,6 +120,8 @@ function EventForm() {
                           <textarea
                             className="form-control"
                             id="eventText"
+                            value={eventText}
+                            onChange={(e) => setEventText(e.target.value)}
                             placeholder="Describe the event..."
                             rows="4"
                           ></textarea>
@@ -106,7 +130,7 @@ function EventForm() {
                         {/* Submit button */}
                         <div className="d-grid">
                           <button type="submit" className="btn btn-primary btn-lg rounded-pill">
-                            Submit Review
+                            Submit Event
                           </button>
                         </div>
                       </form>
