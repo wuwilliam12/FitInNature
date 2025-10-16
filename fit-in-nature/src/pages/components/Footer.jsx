@@ -6,9 +6,9 @@ function Footer() {
     <>
         {/* Footer */}
         <footer className="text-center py-3 mt-2">
-          <div class="d-flex align-items-center mx-4">
-            <p class="p-2 mb-0">FitInNature</p>
-            <p class="p-2 ms-auto mb-0">&copy; Copyright 2025</p>
+          <div className="d-flex align-items-center mx-4">
+            <p className="p-2 mb-0">FitInNature</p>
+            <p className="p-2 ms-auto mb-0">&copy; Copyright 2025</p>
           </div>
         </footer>
     </>

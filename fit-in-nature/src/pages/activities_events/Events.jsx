@@ -80,10 +80,9 @@ function Events() {
                 <strong>Total activities/events: </strong> {totalItems}
               </p>
               <div>
-                <label className="me-2">
-                  <strong>Sort by:</strong>
-                </label>
+                <label htmlFor="sortSelect" className="me-2"><strong>Sort by:</strong></label>
                 <select
+                  id="sortSelect"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   className="form-select d-inline-block w-auto"

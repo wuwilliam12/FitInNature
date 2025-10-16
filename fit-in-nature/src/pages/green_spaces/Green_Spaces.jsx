@@ -85,17 +85,16 @@ function Green_Spaces() {
                   <option value="name">Name (A–Z)</option>
                 </select>
 
-                <label className="ms-3 me-2">
+                <label htmlFor="costFilter" className="ms-3 me-2">
                   <strong>Cost:</strong>
                 </label>
                 <select
+                  id="costFilter"
                   value={costFilter}
                   onChange={(e) => setCostFilter(e.target.value)}
                   className="form-select d-inline-block w-auto"
                 >
-                  <option value="all">All</option>
-                  <option value="free">Free</option>
-                  <option value="paid">Paid</option>
+                  ...
                 </select>
               </div>
             </div>

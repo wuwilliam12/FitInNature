@@ -9,8 +9,8 @@ function Navigation({ user }) {
       <nav className="navbar navbar-expand-lg">
         <div className="container">
           <Link className="navbar-brand" to="/">
-            <img src="/logo.png" width="40" height="40" alt="" class="d-inline-block align-top p-1"></img>
-            <img src="/FitInNature.png" width="150" height="40" alt="" class="d-inline-block align-top p-1"></img>
+            <img src="/logo.png" width="40" height="40" alt="" className="d-inline-block align-top p-1"></img>
+            <img src="/FitInNature.png" width="150" height="40" alt="" className="d-inline-block align-top p-1"></img>
           </Link>
 
           <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
