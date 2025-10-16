@@ -122,7 +122,7 @@ def seed_activities_events():
         events_response = requests.get(events_url)
         events_data = events_response.json()
 
-        if (not events_data.get("data", [])) or page > 3:
+        if (not events_data.get("data", [])):
             break
         
         for event in events_data['data']:
