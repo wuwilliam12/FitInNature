@@ -2,7 +2,7 @@ import './Navigation.css';
 
 import { Link } from "react-router-dom";
 
-function Navigation() {
+function Navigation({ user }) {
   return (
     <>
       {/* Navbar */}
@@ -19,10 +19,24 @@ function Navigation() {
 
           <div className="collapse navbar-collapse" id="navbarNav">
             <ul className="navbar-nav ms-auto mx-*">
+              {/* Links to pages */}
               <li className="nav-item"><Link className="nav-link" to="/about">About</Link></li>
               <li className="nav-item"><Link className="nav-link" to="/models/visitor_centers">Visitor Centers</Link></li>
               <li className="nav-item"><Link className="nav-link" to="/models/green_spaces">Green Spaces</Link></li>
               <li className="nav-item"><Link className="nav-link" to="/models/activities_events">Activities/Events</Link></li>
+
+              {/* Profile */}
+              <li className="nav-item">
+                {user ? (
+                  <button className="btn btn-primary btn-sm rounded-pill">
+                    <Link className="nav-link" to="/profile">Profile</Link>
+                  </button>
+                ) : (
+                  <button className="btn btn-primary btn-sm rounded-pill">
+                    <Link className="nav-link" to="/login">Login</Link>
+                  </button>
+                )}
+              </li>
             </ul>
           </div>
         </div>

@@ -59,7 +59,11 @@ function Green_Space_Instance() {
         </p>
         <p>
           <strong>Contacts:</strong>{" "}
-          {space.phone && space.phone !== "N/A" ? space.phone : ""}
+          {space.phone && space.phone !== "N/A" ? (
+            <a href={`tel:${space.phone}`}>{space.phone}</a>
+          ) : (
+            ""
+          )}
           {space.phone && space.email && space.email !== "N/A" ? " | " : ""}
           {space.email && space.email !== "N/A" ? (
             <a href={`mailto:${space.email}`}>{space.email}</a>

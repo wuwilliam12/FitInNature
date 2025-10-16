@@ -13,6 +13,7 @@ import Green_Spaces from "./pages/green_spaces/Green_Spaces";
 import Green_Space_Instance from "./pages/green_spaces/instances/Green_Space_Instance";
 import Events from "./pages/activities_events/Events";
 import Event_Instance from "./pages/activities_events/instances/Event_Instance";
+import ProfilePage, {LoginPage, SignUpPage} from "./pages/ProfilePage";
 
 export const GreenSpacesContext = createContext();
 export const EventsContext = createContext();
@@ -144,6 +145,11 @@ function App() {
 
               <Route path="/models/activities_events" element={<Events />} />
               <Route path="/models/activities_events/instances/:eventId" element={<Event_Instance />} />
+
+              {/* New Routes for Profile and Login */}
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignUpPage />} />
             </Routes>
           </Router>
         </VisitorCentersContext.Provider>
