@@ -70,10 +70,12 @@ class ActivityEvent(db.Model, TimestampMixin):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
+    eventid: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     location: Mapped[str | None] = mapped_column(Text)
     time: Mapped[str | None] = mapped_column(String(64))
     date: Mapped[Optional[datetime.date]] = mapped_column(Date)
     type: Mapped[str | None] = mapped_column(String(64), index=True)
+    category: Mapped[str | None] = mapped_column(String(64), index=True)
     cost: Mapped[str | None] = mapped_column(String(255))
 
     # Relationships

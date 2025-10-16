@@ -97,17 +97,20 @@ def get_activities_events():
 
     items = []
     for ae in activities_events:
-        items.append({
-            "id": ae.id,
-            "name": ae.name,
-            "location": ae.location,
-            "time": ae.time,
-            "date": ae.date.isoformat() if ae.date else None,
-            "type": ae.type,
-            "cost": ae.cost,
-            "created_at": ae.created_at.isoformat() if ae.created_at else None,
-            "updated_at": ae.updated_at.isoformat() if ae.updated_at else None
-        })
+        if (ae.name != "Closed") and (ae.type != "Other"):
+            items.append({
+                "id": ae.id,
+                "eventid": ae.eventid,
+                "name": ae.name,
+                "location": ae.location,
+                "time": ae.time,
+                "date": ae.date.isoformat() if ae.date else None,
+                "type": ae.type,
+                "category": ae.category,
+                "cost": ae.cost,
+                "created_at": ae.created_at.isoformat() if ae.created_at else None,
+                "updated_at": ae.updated_at.isoformat() if ae.updated_at else None
+            })
 
     return jsonify({
         "items": items,
