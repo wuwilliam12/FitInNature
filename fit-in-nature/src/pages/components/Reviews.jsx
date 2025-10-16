@@ -1,104 +1,72 @@
 import { useState } from "react";
 
-// Placeholder reviews
-const testreviews = [
+// placeholder reviews for now
+const reviews = [
   {
     id: 1,
-    name: "Alex Johnson",
+    name: "Someone Lastname1",
     rating: 5,
-    text: "Fantastic experience! Everything was organized and smooth. Would definitely come again.",
+    text: "Great experience!",
   },
   {
     id: 2,
-    name: "Taylor Nguyen",
+    name: "Someone Lastname2",
     rating: 4,
-    text: "Really fun overall. Could use a few more activities, but the staff were super friendly.",
+    text: "Fun stuff how about adding more stuff like a playground aksjklajsklajlsjalksjkla.",
   },
   {
     id: 3,
-    name: "Jordan Lee",
-    rating: 3,
-    text: "It was okay — not bad, but not amazing either. Some areas could use a bit more attention to detail.",
+    name: "Someone Lastname2",
+    rating: 4,
+    text: "Fun stuff.",
   },
   {
     id: 4,
-    name: "Samantha Patel",
-    rating: 5,
-    text: "Loved it! Great environment and well maintained. Highly recommend to anyone looking for a relaxing time.",
-  },
-  {
-    id: 5,
-    name: "Chris Miller",
-    rating: 2,
-    text: "A bit disappointing. Long wait times and the staff seemed overwhelmed. Hopefully it improves.",
-  },
-  {
-    id: 6,
-    name: "Maria Lopez",
+    name: "Someone Lastname2",
     rating: 4,
-    text: "Nice experience! The setup was clean and well-organized. I'd come back again.",
+    text: "Fun stuff.",
   },
   {
-    id: 7,
-    name: "Ethan Brown",
-    rating: 5,
-    text: "Perfect! My family and I had an amazing time. Totally worth it.",
-  },
-  {
-    id: 8,
-    name: "Lily Chen",
+    id: 4,
+    name: "Someone Lastname2",
     rating: 4,
-    text: "Good vibes, friendly people, and lots to do. The food could be better though.",
+    text: "Fun stuff.",
   },
   {
-    id: 9,
-    name: "Michael Smith",
-    rating: 3,
-    text: "Average experience. It wasn't bad, but I expected a bit more based on the reviews.",
-  },
-  {
-    id: 10,
-    name: "Olivia Davis",
-    rating: 5,
-    text: "Absolutely loved it! Everything was spotless and the team went above and beyond.",
+    id: 4,
+    name: "Someone Lastname2",
+    rating: 4,
+    text: "Fun stuff.",
   },
 ];
 
-// Use review prop - HOOK UP BACKEND CALL ON INSTANCE PAGES
-function Reviews({ reviews }) {
-  // use test reviews if none provided
-  reviews = reviews || testreviews;
-
-  // calculate average rating
+//NONE OF THIS IS CONNECTED TO FOR SUMBISSION ONLY THE FRONEDN COMPONENTS
+//change props to "review" later
+function Reviews(props) {
+  //likely change this to reflect database return (not returning all ratings for this instance I think)
   const total = reviews.reduce((sum, review) => sum + review.rating, 0);
-  const averageRating = reviews.length ? total / reviews.length : 0;
+  const averageRating = reviews.length
+                        ? (total / reviews.length).toFixed(1)
+                        : 0;
 
-  // handle review form inputs
-  const [reviewer, setReviewer] = useState("");
+  // track rating from the form
   const [rating, setRating] = useState(0);
-  const [reviewText, setReviewText] = useState("");
 
   // sets rating for stars
   const handleClick = (index) => {
     setRating(index);
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    // SUBMIT REVIEW - CALL BACKEND HERE:
-    console.log("Review submitted:", { reviewer, rating, reviewText });
-  }
-
   return (
     <>
       <div className="container py-5">
+        {/* Reviews in cards */}
         <div className="row">
           <h2 className="pb-2 ps-4">Reviews</h2>
           {/* Average rating info */}
           <div className="d-flex justify-content-between align-items-center mb-2 px-4 flex-wrap">
             {/* Average rating */}
             <div className="d-flex align-items-center mb-2 mb-md-0">
-              <span className="fs-4 fw-semibold text-dark me-2">{averageRating.toFixed(1)}</span>
               {Array.from({ length: 5 }, (_, i) => (
                 <span
                   key={i}
@@ -182,18 +150,16 @@ function Reviews({ reviews }) {
                   <div className="card shadow border-0 rounded-2">
                     <div className="card-body p-4">
                       <h2 className="text-center p-2">Tell us about your experience!</h2>
-                      <form onSubmit={handleSubmit}>
+                      <form>
                         {/* Name input */}
                         <div className="mb-3">
                           <label htmlFor="reviewer" className="form-label">
                             Your Name:
                           </label>
                           <input
-                            className="form-control"
                             type="text"
+                            className="form-control"
                             id="reviewer"
-                            value={reviewer}
-                            onChange={(e) => setReviewer(e.target.value)}
                             placeholder="Enter your name"
                           />
                         </div>
@@ -227,8 +193,6 @@ function Reviews({ reviews }) {
                           <textarea
                             className="form-control"
                             id="reviewText"
-                            value={reviewText}
-                            onChange={(e) => setReviewText(e.target.value)}
                             placeholder="Share your experience..."
                             rows="3"
                           ></textarea>
