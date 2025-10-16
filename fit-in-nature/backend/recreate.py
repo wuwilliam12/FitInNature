@@ -1,9 +1,14 @@
 from app import create_app
-from app.models import db
+from app.db import db
+from app import models as _models
 
-app = create_app()
+def main():
+    app = create_app()
 
-with app.app_context():
-    db.drop_all()
-    db.create_all()
-    print("Tables recreated")
+    with app.app_context():
+        db.drop_all()
+        db.create_all()
+        print("Tables recreated")
+
+if __name__ == "__main__":
+    main()
