@@ -1,7 +1,7 @@
 from . import create_app, db
 from .models import GreenSpace, VisitorCenter, ActivityEvent
 import requests
-from datetime import datetime
+from datetime import datetime, date
 
 app = create_app()
 
@@ -94,6 +94,9 @@ def seed_green_spaces():
     print(f"Seeded {len(data['data'])} green spaces from /parks")
 
 def seed_activities_events():
+    ActivityEvent.query.delete()
+    db.session.commit()
+
     total_seeded = 0
     page = 1
     
@@ -105,30 +108,34 @@ def seed_activities_events():
 
         if (not events_data.get("data", [])):
             break
-
+        
         for event in events_data['data']:
+            event_type = event.get('types', ['Event'])[0] if event.get('types') else 'Event'
+
+            today = datetime.strptime(date.today().strftime('%Y-%m-%d'), '%Y-%m-%d').date()
             date_obj = None
             if event.get('datestart'):
                 try:
-                    if (event.get('isrecurring')):
-                        date_obj = datetime.strptime(event.get('date')[0], '%Y-%m-%d').date()
+                    if (event.get('isrecurring')) and (len(event.get('dates')) > 0):
+                        date_obj = datetime.strptime(event.get('dates')[0], '%Y-%m-%d').date()
                     else:
                         date_obj = datetime.strptime(event.get('datestart'), '%Y-%m-%d').date()
                 except ValueError:
                     date_obj = None
             
-            activity_event = ActivityEvent(
-                name=event.get('title', 'Unknown'),
-                eventid=event.get('id', 'Unknown'),
-                location=event.get('location', 'Unknown'),
-                time=event.get('times', [{}])[0].get('timeStart') if event.get('times') else None,
-                date=date_obj,
-                type=event.get('types', ['Event'])[0] if event.get('types') else 'Event',
-                category=event.get('category', 'Unknown'),
-                cost=event.get('feeinfo', 'Free')
-            )
-            db.session.add(activity_event)
-            total_seeded += 1
+            if (event.get('title', 'Unknown') != "Closed") and (event.get('title', 'Unknown') != "Closed ") and (event_type != "Other") and (date_obj == None or date_obj >= today):
+                activity_event = ActivityEvent(
+                    name=event.get('title', 'Unknown'),
+                    eventid=event.get('id', 'Unknown'),
+                    location=event.get('location', 'Unknown'),
+                    time=event.get('times', [{}])[0].get('timeStart') if event.get('times') else None,
+                    date=date_obj,
+                    type=event.get('types', ['Event'])[0] if event.get('types') else 'Event',
+                    category=event.get('category', 'Unknown'),
+                    cost=event.get('feeinfo', 'Free')
+                )
+                db.session.add(activity_event)
+                total_seeded += 1
 
         page += 1
     
