@@ -4,8 +4,7 @@ from sqlalchemy import Integer, String, Text, Float, DateTime, Date, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 from typing import Optional
-
-db = SQLAlchemy()
+from app.db import db
 
 class TimestampMixin:
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
