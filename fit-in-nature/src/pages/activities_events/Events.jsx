@@ -11,7 +11,7 @@ function Events() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  const perPage = 50;
+  const perPage = 20;
 
   useEffect(() => {
     const fetchEvents = async () => {

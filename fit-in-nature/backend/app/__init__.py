@@ -11,6 +11,7 @@ logging.basicConfig(level=logging.DEBUG)
 def create_app():
     print("Creating Flask app...")
     app = Flask(__name__)
+    app.config["JSON_SORT_KEYS"] = False 
     app.config.from_object(Config)
 
     print("Initializing database...")

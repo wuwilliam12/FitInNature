@@ -64,29 +64,45 @@ def format_hours(operating_hours=None):
     return " | ".join(formatted_days) if formatted_days else "See park website for details."
 
 def seed_green_spaces():
-    url = f'{BASE_URL}/parks?limit=500&fields=addresses,entranceFees,operatingHours,contacts,description,activities,topics,latLong&api_key={NPS_API_KEY}'
+    url = f'{BASE_URL}/parks?limit=500&api_key={NPS_API_KEY}'
     response = requests.get(url)
     data = response.json()
 
     for park in data['data']:
         phone, email = extract_contacts(park.get('contacts', {}))
-        hours = format_hours(park.get('operatingHours', []))
+        # hours = format_hours(park.get('operatingHours', []))
+        hours = []
+        if park.get('operatingHours') and len(park.get('operatingHours')) > 0 and park.get('operatingHours')[0].get('standardHours'):
+            hours = park.get('operatingHours')[0].get('standardHours', 'Unknown')
+
+        images = []
+        if park.get('images'):
+            for i in park.get('images'):
+                if i.get('url'):
+                    images += [i.get('url')]
+
         space = GreenSpace(
             name=park.get('fullName', 'Unknown'),
             type='Park',
+            parkcode=park.get('parkCode', 'Unknown'),
+            coordinates=park.get('latLong', 'Unknown'),
             address=', '.join([
                 park.get('addresses', [{}])[0].get('line1', ''),
                 park.get('addresses', [{}])[0].get('city', ''),
                 park.get('addresses', [{}])[0].get('stateCode', '')
             ]),
-            state=park.get('addresses', [{}])[0].get('stateCode'),
-            location=f"{park.get('latitude', '')}, {park.get('longitude', '')}",
+            state=park.get('states', []),
+            directions=park.get('directionsInfo', 'Unknown'),
+            directionsurl=park.get('directionsUrl', 'Unknown'),
             activities=', '.join([a.get('name', '') for a in park.get('activities', [])]),
             topics=', '.join([t.get('name', '') for t in park.get('topics', [])]),
             entrance_fees=park.get('entranceFees', [{}])[0].get('cost', 'Free') if park.get('entranceFees') else 'Free',
-            phone=phone,
-            email=email,
-            hours=hours
+            url=park.get('url', 'Unknown'),
+            contactphone=phone,
+            contactemail=email,
+            hours=str(hours),
+            description=park.get('description', 'Unknown'),
+            images_urls=', '.join(images)
         )
         db.session.add(space)
     
@@ -102,11 +118,11 @@ def seed_activities_events():
     
     # 1. Get events from /events endpoint
     while True:
-        events_url = f'{BASE_URL}/events?pageNumber={page}&fields=title,id,location,times,types,catergory,feeinfo&api_key={NPS_API_KEY}'
+        events_url = f'{BASE_URL}/events?pageNumber={page}&api_key={NPS_API_KEY}'
         events_response = requests.get(events_url)
         events_data = events_response.json()
 
-        if (not events_data.get("data", [])):
+        if (not events_data.get("data", [])) or page > 3:
             break
         
         for event in events_data['data']:
@@ -123,16 +139,33 @@ def seed_activities_events():
                 except ValueError:
                     date_obj = None
             
+            times = []
+            if event.get('times'):
+                for t in event.get('times'):
+                    if t.get('timestart') and t.get('timeend'):
+                        times += [f"{t.get('timestart')} - {t.get('timeend')}"]
+
+            images = []
+            if event.get('images'):
+                for i in event.get('images'):
+                    if i.get('url'):
+                        images += [i.get('url')]
+
             if (event.get('title', 'Unknown') != "Closed") and (event.get('title', 'Unknown') != "Closed ") and (event_type != "Other") and (date_obj == None or date_obj >= today):
                 activity_event = ActivityEvent(
                     name=event.get('title', 'Unknown'),
                     eventid=event.get('id', 'Unknown'),
+                    parkcode=event.get('sitecode', 'Unknown'),
                     location=event.get('location', 'Unknown'),
-                    time=event.get('times', [{}])[0].get('timeStart') if event.get('times') else None,
+                    time=', '.join(times),
                     date=date_obj,
+                    contactphone=event.get('contacttelephonenumber', 'Unknown'),
+                    contactemail=event.get('contactemailaddress', 'Unknown'), 
                     type=event.get('types', ['Event'])[0] if event.get('types') else 'Event',
                     category=event.get('category', 'Unknown'),
-                    cost=event.get('feeinfo', 'Free')
+                    cost='Free' if event.get('isfree') else 'Paid',
+                    description=event.get('description', 'Unknown'),
+                    images_urls=', '.join(images),
                 )
                 db.session.add(activity_event)
                 total_seeded += 1
@@ -189,18 +222,45 @@ def seed_visitor_centers():
     
     for vc in data['data']:
         # Map to VisitorCenter
-        # Get the first image URL if available
-        image_url = None
-        if vc.get('images') and len(vc['images']) > 0:
-            image_url = vc['images'][0].get('url')
-        
+        hours = []
+        if vc.get('operatingHours') and len(vc.get('operatingHours')) > 0 and vc.get('operatingHours')[0].get('standardHours'):
+            hours = vc.get('operatingHours')[0].get('standardHours', 'Unknown')
+
+        # Get the image URLs if available
+        images = []
+        if vc.get('images'):
+            for i in vc.get('images'):
+                if i.get('url'):
+                    images += [i.get('url')]
+
+        phone = ""
+        email = ""
+        if vc.get('contacts'):
+            if vc.get('contacts').get('phoneNumbers'):
+                phone = vc.get('contacts').get('phoneNumbers')[0].get("phoneNumber", 'Unknown')
+            if vc.get('contacts').get('emailAddresses'):
+                email = vc.get('contacts').get('emailAddresses')[0].get("emailAddress", 'Unknown')
+
         center = VisitorCenter(
             name=vc.get('name', 'Unknown'),
             state=vc.get('addresses', [{}])[0].get('stateCode') if vc.get('addresses') else None,
-            location=vc.get('directionsInfo', 'Unknown'),
-            hours='See website for details',  # NPS API doesn't provide structured hours
-            amenities='Information, maps, exhibits',  # Default amenities
-            image_url=image_url
+            parkcode=vc.get('parkCode', 'Unknown'), 
+            directions=vc.get('directionsInfo', 'Unknown'),
+            directionsurl=vc.get('directionsUrl', 'Unknown'), #ADD
+            coordinates=vc.get('latLong', 'Unknown'),
+            address=', '.join([
+                vc.get('addresses', [{}])[0].get('line1', ''),
+                vc.get('addresses', [{}])[0].get('city', ''),
+                vc.get('addresses', [{}])[0].get('stateCode', '')
+            ]) if vc.get('addresses') else None,
+            hours=str(hours),
+            url=vc.get('url', 'Unknown'), 
+            contactphone=phone,
+            contactemail=email, 
+            amenities=', '.join(vc.get('amenities', [])),
+            description=vc.get('description', 'Unknown'),
+            images_urls=', '.join(images)
+            
         )
         db.session.add(center)
     db.session.commit()
