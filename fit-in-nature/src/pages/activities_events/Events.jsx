@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
+import EventForm from "../components/EventForm";
 
 function Events() {
   const [events, setEvents] = useState([]);
@@ -56,7 +57,14 @@ function Events() {
     <>
       <Navigation />
       <div className="container py-5">
-        <h1>Activities / Events</h1>
+        <div className="row">
+          <div className="col-6">
+            <h1>Activities / Events</h1>
+          </div>
+          <div className="col-6 d-flex justify-content-end">
+            <EventForm />
+          </div>
+        </div>
 
         {loading ? (
           <div className="text-center">

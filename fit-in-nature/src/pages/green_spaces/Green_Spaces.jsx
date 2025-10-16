@@ -131,7 +131,9 @@ function Green_Spaces() {
                             <strong>Contacts:</strong>{" "}
                             {phone || email ? (
                               <>
-                                {phone || "N/A"}
+                                {phone ? (
+                                  <a href={`tel:${phone}`}>{phone}</a>
+                                ) : "N/A"}
                                 {phone && email && " | "}
                                 {email ? (
                                   <a href={`mailto:${email}`}>{email}</a>

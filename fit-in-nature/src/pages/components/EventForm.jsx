@@ -7,16 +7,17 @@ function EventForm() {
   const [eventOrg, setEventOrg] = useState("");
   const [eventPrice, setEventPrice] = useState("");
   const [eventText, setEventText] = useState("");
+  const [eventMedia, setEventMedia] = useState(null);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     // SUBMIT EVENT - CALL BACKEND HERE:
-    console.log("Event submitted:", { eventName, eventDate, eventOrg, eventPrice, eventText });
+    console.log("Event submitted:", { eventName, eventDate, eventOrg, eventPrice, eventText, eventMedia });
   };
 
 	return (
 		<>
-			<div className="col-6 d-flex justify-content-end">
+			<div>
 				{/* Submit event button */}
             <div>
               <button
@@ -125,6 +126,19 @@ function EventForm() {
                             placeholder="Describe the event..."
                             rows="4"
                           ></textarea>
+                        </div>
+
+                        {/* Media upload (optional) */}
+                        <div className="mb-4">
+                          <label htmlFor="eventMedia" className="form-label">
+                            Upload Media:
+                          </label>
+                          <input
+                            type="file"
+                            className="form-control"
+                            id="eventMedia"
+                            onChange={(e) => setEventMedia(e.target.files[0])}
+                          />
                         </div>
 
                         {/* Submit button */}
