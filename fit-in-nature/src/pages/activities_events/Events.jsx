@@ -36,7 +36,7 @@ function Events() {
           <>
             <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
               <p className="mb-3 mb-md-0">
-                <strong>Total events:</strong> {sorted.length}
+                <strong>Total activities/events:</strong> {sorted.length}
               </p>
               <div>
                 <label className="me-2"><strong>Sort by:</strong></label>

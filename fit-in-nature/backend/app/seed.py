@@ -1,7 +1,7 @@
 from . import create_app, db
 from .models import GreenSpace, VisitorCenter, ActivityEvent
 import requests
-from datetime import datetime
+from datetime import datetime, date
 
 app = create_app()
 
@@ -95,72 +95,88 @@ def seed_green_spaces():
 
 def seed_activities_events():
     total_seeded = 0
+    page = 1
     
     # 1. Get events from /events endpoint
-    events_url = f'{BASE_URL}/events?limit=500&api_key={NPS_API_KEY}'
-    events_response = requests.get(events_url)
-    events_data = events_response.json()
+    while True:
+        events_url = f'{BASE_URL}/events?pageNumber={page}&fields=title,id,location,times,types,catergory,feeinfo&api_key={NPS_API_KEY}'
+        events_response = requests.get(events_url)
+        events_data = events_response.json()
+
+        if (not events_data.get("data", [])):
+            break
+
+        for event in events_data['data']:
+            date_obj = None
+            if event.get('datestart'):
+                try:
+                    if (event.get('isrecurring')):
+                        date_obj = datetime.strptime(event.get('date')[0], '%Y-%m-%d').date()
+                    else:
+                        date_obj = datetime.strptime(event.get('datestart'), '%Y-%m-%d').date()
+                except ValueError:
+                    date_obj = None
+            
+            activity_event = ActivityEvent(
+                name=event.get('title', 'Unknown'),
+                eventid=event.get('id', 'Unknown'),
+                location=event.get('location', 'Unknown'),
+                time=event.get('times', [{}])[0].get('timeStart') if event.get('times') else None,
+                date=date_obj,
+                type=event.get('types', ['Event'])[0] if event.get('types') else 'Event',
+                category=event.get('category', 'Unknown'),
+                cost=event.get('feeinfo', 'Free')
+            )
+            db.session.add(activity_event)
+            total_seeded += 1
+
+        page += 1
     
-    for event in events_data['data']:
-        date_obj = None
-        if event.get('datestart'):
-            try:
-                date_obj = datetime.strptime(event.get('datestart'), '%Y-%m-%d').date()
-            except ValueError:
-                date_obj = None
-        
-        activity_event = ActivityEvent(
-            name=event.get('title', 'Unknown'),
-            location=event.get('location', 'Unknown'),
-            time=event.get('times', [{}])[0].get('timeStart') if event.get('times') else None,
-            date=date_obj,
-            type=event.get('types', ['Event'])[0] if event.get('types') else 'Event',
-            cost=event.get('feeinfo', 'Free')
-        )
-        db.session.add(activity_event)
-        total_seeded += 1
+    # # 2. Get activities from /activities endpoint
+    # activities_url = f'{BASE_URL}/activities?limit=500&api_key={NPS_API_KEY}'
+    # activities_response = requests.get(activities_url)
+    # activities_data = activities_response.json()
     
-    # 2. Get activities from /activities endpoint
-    activities_url = f'{BASE_URL}/activities?limit=500&api_key={NPS_API_KEY}'
-    activities_response = requests.get(activities_url)
-    activities_data = activities_response.json()
+    # for activity in activities_data['data']:
+    #     # Create activity entries from the activities endpoint
+    #     activity_event = ActivityEvent(
+    #         name=activity.get('name', 'Unknown Activity'),
+    #         eventid=None,
+    #         location='Various locations',
+    #         time=None,
+    #         date=None,
+    #         type='Activity',
+    #         category=None,
+    #         cost='Varies'
+    #     )
+    #     db.session.add(activity_event)
+    #     total_seeded += 1
     
-    for activity in activities_data['data']:
-        # Create activity entries from the activities endpoint
-        activity_event = ActivityEvent(
-            name=activity.get('name', 'Unknown Activity'),
-            location='Various locations',
-            time=None,
-            date=None,
-            type='Activity',
-            cost='Varies'
-        )
-        db.session.add(activity_event)
-        total_seeded += 1
+    # # 3. Get things to do from /thingstodo endpoint
+    # things_url = f'{BASE_URL}/thingstodo?limit=500&api_key={NPS_API_KEY}'
+    # things_response = requests.get(things_url)
+    # things_data = things_response.json()
     
-    # 3. Get things to do from /thingstodo endpoint
-    things_url = f'{BASE_URL}/thingstodo?limit=500&api_key={NPS_API_KEY}'
-    things_response = requests.get(things_url)
-    things_data = things_response.json()
-    
-    for thing in things_data['data']:
-        activity_event = ActivityEvent(
-            name=thing.get('title', 'Unknown'),
-            location=thing.get('location', 'Unknown'),
-            time=None,
-            date=None,
-            type='Things To Do',
-            cost='Varies'
-        )
-        db.session.add(activity_event)
-        total_seeded += 1
+    # for thing in things_data['data']:
+    #     activity_event = ActivityEvent(
+    #         name=thing.get('title', 'Unknown'),
+    #         eventid=None,
+    #         location=None,
+    #         time=None,
+    #         date=None,
+    #         type='Things To Do',
+    #         category=None,
+    #         cost='Varies'
+    #     )
+    #     db.session.add(activity_event)
+    #     total_seeded += 1
     
     db.session.commit()
     print(f"Seeded {total_seeded} activities/events from /events, /activities, and /thingstodo")
 
 def seed_visitor_centers():
     # Use the dedicated visitorcenters endpoint
-    url = f'{BASE_URL}/visitorcenters?limit=500&api_key={NPS_API_KEY}'
+    url = f'{BASE_URL}/visitorcenters?limit=800&api_key={NPS_API_KEY}'
     response = requests.get(url)
     data = response.json()
     

@@ -41,7 +41,7 @@ def get_green_spaces():
             'created_at': gs.created_at.isoformat() if gs.created_at else None,
             'updated_at': gs.updated_at.isoformat() if gs.updated_at else None
         })
-    return jsonify(result)
+    return jsonify(f"total: {len(result)}", result)
 
 @api_bp.route('/visitor-centers', methods=['GET'])
 def get_visitor_centers():
@@ -59,22 +59,25 @@ def get_visitor_centers():
             'created_at': vc.created_at.isoformat() if vc.created_at else None,
             'updated_at': vc.updated_at.isoformat() if vc.updated_at else None
         })
-    return jsonify(result)
+    return jsonify(f"total: {len(result)}", result)
 
 @api_bp.route('/activities-events', methods=['GET'])
 def get_activities_events():
     activities_events = ActivityEvent.query.all()
     result = []
     for ae in activities_events:
-        result.append({
-            'id': ae.id,
-            'name': ae.name,
-            'location': ae.location,
-            'time': ae.time,
-            'date': ae.date.isoformat() if ae.date else None,
-            'type': ae.type,
-            'cost': ae.cost,
-            'created_at': ae.created_at.isoformat() if ae.created_at else None,
-            'updated_at': ae.updated_at.isoformat() if ae.updated_at else None
-        })
-    return jsonify(result)
+        if (ae.name != "Closed") and (ae.type != "Other"):
+            result.append({
+                'id': ae.id,
+                'name': ae.name,
+                'eventid': ae.eventid,
+                'location': ae.location,
+                'time': ae.time,
+                'date': ae.date.isoformat() if ae.date else None,
+                'type': ae.type,
+                'category': ae.category,
+                'cost': ae.cost,
+                'created_at': ae.created_at.isoformat() if ae.created_at else None,
+                'updated_at': ae.updated_at.isoformat() if ae.updated_at else None
+            })
+    return jsonify(f"total: {len(result)}", result)
