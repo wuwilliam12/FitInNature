@@ -1,52 +1,21 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useContext, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
+import { GreenSpacesContext } from "../../App";
 import WeatherBadge from "../components/weatherBits";
 
 function Green_Spaces() {
-  const [spaces, setSpaces] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { spaces, loading } = useContext(GreenSpacesContext);
   const [sortBy, setSortBy] = useState("name");
   const [costFilter, setCostFilter] = useState("all");
-
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
-  const perPage = 50;
-
-  useEffect(() => {
-    const fetchSpaces = async () => {
-      setLoading(true);
-      try {
-        const baseUrl =
-          process.env.NODE_ENV === "production"
-            ? "https://cs373-backend.fitinnature.me"
-            : "http://localhost:8080";
-
-        const res = await fetch(
-          `${baseUrl}/api/green-spaces?page=${page}&per_page=${perPage}`
-        );
-        const json = await res.json();
-
-        setSpaces(json.items || []);
-        setTotalPages(json.total_pages || 1);
-        setTotalItems(json.total_items || 0);
-      } catch (err) {
-        console.error("Error fetching green spaces:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchSpaces();
-  }, [page]);
 
   const sortedSpaces = useMemo(() => {
     const list = [...spaces].sort((a, b) => a.name.localeCompare(b.name));
     if (costFilter === "all") return list;
 
     return list.filter((p) => {
-      const cost = (p.entrance_fees || "").toLowerCase().trim();
+      const cost = (p.cost || "").toLowerCase().trim();
       if (costFilter === "free") return cost === "free";
       if (costFilter === "paid") return cost !== "free" && /\d/.test(cost);
       return true;
@@ -70,7 +39,7 @@ function Green_Spaces() {
           <>
             <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
               <p className="mb-3 mb-md-0">
-                <strong>Total parks:</strong> {totalItems}
+                <strong>Total parks:</strong> {sortedSpaces.length}
               </p>
 
               <div>
@@ -84,7 +53,6 @@ function Green_Spaces() {
                 >
                   <option value="name">Name (A–Z)</option>
                 </select>
-
                 <label className="ms-3 me-2">
                   <strong>Cost:</strong>
                 </label>
@@ -125,7 +93,17 @@ function Green_Spaces() {
                             <strong>Address:</strong> {p.address || "N/A"}
                           </li>
                           <li>
-                            <strong>Cost:</strong> {p.entrance_fees || "N/A"}
+                            <strong>Cost:</strong> {p.cost || "N/A"}
+                          </li>
+                          <li>
+                            <strong>Website:</strong>{" "}
+                            {p.url ? (
+                              <a href={p.url} target="_blank" rel="noreferrer">
+                                {p.url}
+                              </a>
+                            ) : (
+                              "N/A"
+                            )}
                           </li>
                           <li>
                             <strong>Contacts:</strong>{" "}
@@ -156,26 +134,6 @@ function Green_Spaces() {
                   </div>
                 );
               })}
-            </div>
-
-            <div className="d-flex justify-content-center align-items-center mt-4">
-              <button
-                className="btn btn-outline-secondary me-3"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                Prev
-              </button>
-              <span>
-                Page <strong>{page}</strong> of <strong>{totalPages}</strong>
-              </span>
-              <button
-                className="btn btn-outline-secondary ms-3"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </button>
             </div>
           </>
         )}
