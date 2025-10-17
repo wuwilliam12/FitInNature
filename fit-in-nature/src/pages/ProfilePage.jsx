@@ -248,8 +248,7 @@ export function LoginPage() {
 
 					<div className="d-flex justify-content-center my-3">
 						<button
-							//make return button go back if possible, else go to home
-							onClick={() => window.history.length > 1 ? navigate(-1) : navigate("/")}
+							onClick={() => navigate("/")}
 							className="btn btn-light mt-3"
 						>
 							<i className="fa-solid fa-arrow-left"></i> Return
@@ -342,16 +341,73 @@ export function ForgotPassword() {
 		e.preventDefault();
 		// Call backend API to create user profile
 		const userProfile = { username, newPasskey };
-		console.log("Creating user profile:", userProfile);
+		console.log("Changing passkey:", userProfile);
 
 
-		navigate("/profile"); // Redirect to profile page after creation
+		navigate("/profile"); // Redirect to profile page after changing passkey
 	}
 
 	return (
 		<>
-			<div>
-				<h1>Forgot Password Page</h1>
+			<div
+				className="row g-0"
+				style={{
+					minHeight: "100vh",
+					width: "100vw",
+					backgroundImage: "linear-gradient(to right, #05b448ff, #0d6efdff)",
+				}}
+			>
+				<div className="d-flex justify-content-center align-items-center">
+					<div className="card shadow-lg border-0 p-4">
+						<div className="card-body">
+							<h1 className="text-center mb-4">Forgot your passkey?</h1>
+
+							<form onSubmit={handleSubmit}>
+								{/* Username input */}
+								<label htmlFor="username" className="form-label fw-semibold">
+									Username
+								</label>
+								<input
+									type="text"
+									className="form-control mb-3"
+									id="username"
+									value={username}
+									onChange={(e) => setUsername(e.target.value)}
+									placeholder="Username"
+								/>
+
+								{/* Passkey input */}
+								<label htmlFor="newpasskey" className="form-label fw-semibold">
+									New Passkey
+								</label>
+								<input
+									type="password"
+									className="form-control mb-4"
+									id="passkey"
+									value={newPasskey}
+									onChange={(e) => setNewPasskey(e.target.value)}
+									placeholder="New Passkey"
+								/>
+
+								{/* Submit button */}
+								<button type="submit" className="btn btn-primary btn-lg rounded-pill w-100 mb-3">
+									Change Passkey
+								</button>
+
+								{/* Return button */}
+								<div className="text-center">
+									<button
+										onClick={() => navigate("/login")}
+										type="button"
+										className="btn"
+									>
+										<i className="fa-solid fa-arrow-left me-2"></i> Return
+									</button>
+								</div>
+							</form>
+						</div>
+					</div>
+				</div>
 			</div>
 		</>
 	);
@@ -377,54 +433,68 @@ export function SignUpPage() {
 	};
 
 	return (
-		<div>
-			<h1>Create Your Profile</h1>
-			<form onSubmit={handleSubmit} className="">
-				{/* Username input */}
-				<label htmlFor="username" className="form-label">
-					Username
-				</label>
-				<input
-					type="text"
-					className="form-control"
-					id="username"
-					value={username}
-					onChange={(e) => setUsername(e.target.value)}
-					placeholder="Username"
-				/>
+		<>
+			<div
+				className="row g-0"
+				style={{
+					minHeight: "100vh",
+					width: "100vw",
+					backgroundImage: "linear-gradient(to right, #05b448ff, #0d6efdff)",
+				}}
+			>
+				<div className="d-flex justify-content-center align-items-center">
+					<div className="card shadow-lg border-0 p-4">
+						<div className="card-body">
+							<h1 className="text-center mb-4">Create Your Profile</h1>
 
-				{/* Passkey input */}
-				<label htmlFor="passkey" className="form-label">
-					Passkey
-				</label>
-				<input
-					type="password"
-					className="form-control "
-					id="passkey"
-					value={passkey}
-					onChange={(e) => setPasskey(e.target.value)}
-					placeholder="Passkey"
-				/>
+							<form onSubmit={handleSubmit}>
+								{/* Username input */}
+								<label htmlFor="username" className="form-label fw-semibold">
+									Username
+								</label>
+								<input
+									type="text"
+									className="form-control mb-3"
+									id="username"
+									value={username}
+									onChange={(e) => setUsername(e.target.value)}
+									placeholder="Username"
+								/>
 
-				{/* Submit button */}
-				<button
-					type="submit"
-					className='btn btn-primary btn-lg rounded-pill'
-				>
-					Create Profile
-				</button>
-			</form>
+								{/* Passkey input */}
+								<label htmlFor="passkey" className="form-label fw-semibold">
+									Passkey
+								</label>
+								<input
+									type="password"
+									className="form-control mb-4"
+									id="passkey"
+									value={passkey}
+									onChange={(e) => setPasskey(e.target.value)}
+									placeholder="Passkey"
+								/>
 
-			<div className="d-flex justify-content-center my-3">
-				<button
-					//make return button go back if possible, else go to home
-					onClick={() => navigate("/login")}
-					className="btn btn-light mt-3"
-				>
-					<i className="fa-solid fa-arrow-left"></i> Return
-				</button>
+								{/* Submit button */}
+								<button type="submit" className="btn btn-primary btn-lg rounded-pill w-100 mb-3">
+									Create Profile
+								</button>
+
+								{/* Return button */}
+								<div className="text-center">
+									<button
+										onClick={() => navigate("/login")}
+										type="button"
+										className="btn"
+									>
+										<i className="fa-solid fa-arrow-left me-2"></i> Return
+									</button>
+								</div>
+							</form>
+						</div>
+					</div>
+				</div>
 			</div>
-		</div>
+		</>
 	);
 }
 
