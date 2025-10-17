@@ -7,9 +7,19 @@ import Footer from "./components/Footer";
 function ProfilePage() {
 	const navigate = useNavigate();
 
-	//Retrieve user profile data from backend (mock data for now)
+	// Retrieve user profile data from backend (mock data for now)
+	const user = {
+		username: "username",
+		passkey: "passkey"
+	};
+
 	const savedEvents = [
-		{ id: 1, name: "Hiking at Blue Ridge" },
+		{ id: 1, name: "Hiking at Blue Ridge"},
+		{ id: 2, name: "Bird Watching at Central Park" },
+	];
+
+	const attendedEvents = [
+		{ id: 1, name: "Hiking at Blue Ridge"},
 		{ id: 2, name: "Bird Watching at Central Park" },
 	];
 
@@ -34,35 +44,159 @@ function ProfilePage() {
 
 	return (
 		<>
-			<Navigation user={true} />
+			{/* added div to prevent footer from floating */}
+			<div className=" d-flex flex-column min-vh-100">
+				<Navigation user={true} />
 
-			{/* Display user profile information here */}
-			<h1>User Profile</h1>
-			<p>Username: {}</p> {/* Placeholder for username */}
-			<p>Passkey: {}</p> {/* Placeholder for passkey */}
-			<button onClick={handleLogout}>Logout</button>
+				<div className="profile-header position-relative flex-grow-1">
+					{/* Header Image */}
+					<div
+						className="cover-photo"
+						style={{
+							height: "250px",
+							backgroundImage:
+								"url('https://media.istockphoto.com/id/517188688/photo/mountain-landscape.jpg?s=1024x1024&w=0&k=20&c=z8_rWaI8x4zApNEEG9DnWlGXyDIXe-OmsAyQ5fGPVV8=')",
+							backgroundSize: "cover",
+							backgroundPosition: "center",
+						}}
+					></div>
 
-			{/* Saved events list */}
-			<h2>Saved Events</h2>
-			<ul>
-				{savedEvents.map((event) => (
-					<li key={event.id}>{event.name}</li>
-				))}
-			</ul>
+					{/* Profile Card (overlaps header) */}
+					<div
+						className="container position-relative"
+						style={{
+							marginTop: "-150px", // overlap effect
+						}}
+					>
+						<div className="row p-4">
+							{/* Left Column - User Info */}
+							<div className="col-md-4 mb-4">
+								<div className="card shadow-lg border-0">
+									<div className="card-body text-center">
+										{/* Profile picture */}
+										<img
+											src="https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"
+											alt="Profile"
+											className="rounded-circle mb-3"
+											style={{
+												width: "120px",
+												height: "120px",
+												objectFit: "cover",
+												border: "4px solid white",
+												marginTop: "-60px",
+											}}
+										/>
+										<h3 className="mb-2">Your Profile</h3>
+										<p className="text-muted">Username: {user.username}</p>
+										<p>Passkey: {user.passkey}</p>
 
-			{/* Option to change passkey */}
-			<p>Change passkey:</p>
-			<form onSubmit={handleSubmit}>
-				<input
-					type="password"
-					placeholder="New Passkey"
-					value={newPasskey}
-					onChange={(e) => setNewPasskey(e.target.value)}
-				/>
-				<button type="submit" className='btn btn-primary btn-lg rounded-pill'>Update Passkey</button>
-			</form>
+										<button onClick={handleLogout} className="btn btn-outline-danger btn-sm rounded-pill mt-2">
+											Logout
+										</button>
 
-			<Footer />
+										{/* Update passkey section */}
+										<div className="mt-4 text-start">
+											<p className="fw-semibold">Need to change profile information?</p>
+											<form onSubmit={handleSubmit} className="d-flex flex-column gap-2">
+												<input
+													type="password"
+													placeholder="New Passkey"
+													value={newPasskey}
+													onChange={(e) => setNewPasskey(e.target.value)}
+													className="form-control"
+												/>
+												<button
+													type="submit"
+													className="btn btn-primary btn-sm rounded-pill"
+												>
+													Update Passkey
+												</button>
+											</form>
+										</div>
+									</div>
+								</div>
+							</div>
+
+							{/* Stat Cards */}
+							<div className="col-md-8 pt-5">
+								<div className="row g-3 pt-5">
+									<div className="col-lg-4">
+										<div className="card text-center shadow-sm border-0 p-3 rounded-4">
+											<h5 className="fw-bold mb-1">{savedEvents.length}</h5>
+											<p className="text-muted small mb-0">Saved Events</p>
+										</div>
+									</div>
+
+									<div className="col-lg-4">
+										<div className="card text-center shadow-sm border-0 p-3 rounded-4">
+											<h5 className="fw-bold mb-1">{attendedEvents.length}</h5>
+											<p className="text-muted small mb-0">Events Attended</p>
+										</div>
+									</div>
+
+									{/* Not sure if we want to tie profile into reviews? - Keep this for now */}
+									<div className="col-lg-4">
+										<div className="card text-center shadow-sm border-0 p-3 rounded-4">
+											<h5 className="fw-bold mb-1">5⭐</h5>
+											<p className="text-muted small mb-0">Avg Rating</p>
+										</div>
+									</div>
+
+									{/* Optional: add charts, badges, or summary info here */}
+									<div className="col-12">
+										<div className="card shadow-sm border-0 rounded-4 p-4 mt-2">
+											<h5 className="fw-bold mb-3">Summary</h5>
+											<p className="text-muted mb-0">
+												You are doing a great job at staying active and exploring the outdoors!
+												So far you have attended {attendedEvents.length} events, and you plan on 
+												possibly attending {savedEvents.length} more events! Keep up the good work!
+											</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						{/*Saved Events*/}
+						<div className="row py-5">
+							<h4 className="mb-3">Saved Events:</h4>
+								<div className="d-flex overflow-auto py-3" style={{ gap: "1.5rem" }}>
+									{savedEvents.map((event) => (
+										<div
+											key={event.id}
+											className="flex-shrink-0"
+											style={{ minWidth: "250px", maxWidth: "350px" }}
+										>
+											<div className="card h-100 shadow-sm border-0">
+												<div className="card-body d-flex flex-column">
+													<h5 className="card-title">
+													<strong>Name:</strong> {event.name}
+												</h5>
+												<ul className="list-unstyled">
+													<li>
+														<strong>Category:</strong> {event.type || "N/A"}
+													</li>
+													<li>
+														<strong>Date:</strong> {event.date || "TBD"}
+													</li>
+													<li>
+														<strong>Location:</strong> {event.location || "N/A"}
+													</li>
+													<li>
+														<strong>Cost:</strong> {event.cost || "Free"}
+													</li>
+												</ul>
+												</div>
+											</div>
+										</div>
+									))}
+								</div>
+						</div>
+					</div>
+				</div>
+
+				<Footer />
+			</div>
 		</>
 	);
 }
