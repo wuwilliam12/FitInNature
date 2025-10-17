@@ -4,6 +4,7 @@ import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
 import { EventsContext, GreenSpacesContext } from "../../../App";
 import Reviews from "../../components/Reviews";
+import { BookmarksIcons } from "../../ProfilePage";
 
 function Event_Instance() {
   const { events, loading } = useContext(EventsContext);
@@ -50,7 +51,14 @@ function Event_Instance() {
     <>
       <Navigation />
       <div className="container py-5">
-        <h1><strong>Name:</strong> {event.name}</h1>
+        <div className="row">
+          <div className="col-9">
+            <h1><strong>Name:</strong> {event.name}</h1>
+          </div>
+          <div className="col-3 d-flex justify-content-end">
+            <BookmarksIcons />
+          </div>
+        </div>
         <p><strong>Category:</strong> {event.category}</p>
         <p><strong>Date:</strong> {event.date}</p>
         <p><strong>Organization/Contact:</strong> {event.orgOrContact}</p>

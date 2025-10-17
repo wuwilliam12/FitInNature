@@ -45,7 +45,7 @@ function ProfilePage() {
 	return (
 		<>
 			{/* added div to prevent footer from floating */}
-			<div className=" d-flex flex-column min-vh-100">
+			<div className="d-flex flex-column min-vh-100">
 				<Navigation user={true} />
 
 				<div className="profile-header position-relative flex-grow-1">
@@ -61,12 +61,10 @@ function ProfilePage() {
 						}}
 					></div>
 
-					{/* Profile Card (overlaps header) */}
+					{/* Profile Card */}
 					<div
 						className="container position-relative"
-						style={{
-							marginTop: "-150px", // overlap effect
-						}}
+						style={{ marginTop: "-150px" }} // overlap effect
 					>
 						<div className="row p-4">
 							{/* Left Column - User Info */}
@@ -90,14 +88,22 @@ function ProfilePage() {
 										<p className="text-muted">Username: {user.username}</p>
 										<p>Passkey: {user.passkey}</p>
 
-										<button onClick={handleLogout} className="btn btn-outline-danger btn-sm rounded-pill mt-2">
+										<button
+											onClick={handleLogout}
+											className="btn btn-outline-danger btn-sm rounded-pill mt-2"
+										>
 											Logout
 										</button>
 
 										{/* Update passkey section */}
 										<div className="mt-4 text-start">
-											<p className="fw-semibold">Need to change profile information?</p>
-											<form onSubmit={handleSubmit} className="d-flex flex-column gap-2">
+											<p className="fw-semibold">
+												Need to change profile information?
+											</p>
+											<form
+												onSubmit={handleSubmit}
+												className="d-flex flex-column gap-2"
+											>
 												<input
 													type="password"
 													placeholder="New Passkey"
@@ -134,7 +140,6 @@ function ProfilePage() {
 										</div>
 									</div>
 
-									{/* Not sure if we want to tie profile into reviews? - Keep this for now */}
 									<div className="col-lg-4">
 										<div className="card text-center shadow-sm border-0 p-3 rounded-4">
 											<h5 className="fw-bold mb-1">5⭐</h5>
@@ -142,14 +147,15 @@ function ProfilePage() {
 										</div>
 									</div>
 
-									{/* Optional: add charts, badges, or summary info here */}
+									{/* Summary */}
 									<div className="col-12">
 										<div className="card shadow-sm border-0 rounded-4 p-4 mt-2">
 											<h5 className="fw-bold mb-3">Summary</h5>
 											<p className="text-muted mb-0">
-												You are doing a great job at staying active and exploring the outdoors!
-												So far you have attended {attendedEvents.length} events, and you plan on 
-												possibly attending {savedEvents.length} more events! Keep up the good work!
+												You are doing a great job at staying active and exploring
+												the outdoors! So far you have attended {attendedEvents.length} events, and you plan
+												on possibly attending {savedEvents.length} more events!
+												Keep up the good work!
 											</p>
 										</div>
 									</div>
@@ -157,20 +163,28 @@ function ProfilePage() {
 							</div>
 						</div>
 
-						{/*Saved Events*/}
+						{/* Saved Events */}
 						<div className="row py-5">
 							<h4 className="mb-3">Saved Events:</h4>
-								<div className="d-flex overflow-auto py-3" style={{ gap: "1.5rem" }}>
-									{savedEvents.map((event) => (
-										<div
-											key={event.id}
-											className="flex-shrink-0"
-											style={{ minWidth: "250px", maxWidth: "350px" }}
-										>
-											<div className="card h-100 shadow-sm border-0">
-												<div className="card-body d-flex flex-column">
-													<h5 className="card-title">
-													<strong>Name:</strong> {event.name}
+							<div
+								className="d-flex overflow-auto py-3"
+								style={{ gap: "1.5rem" }}
+							>
+								{savedEvents.map((event) => (
+									<div
+										key={event.id}
+										className="flex-shrink-0"
+										style={{ minWidth: "250px", maxWidth: "350px" }}
+									>
+										<div className="card h-100 shadow-sm border-0">
+											<div className="card-body d-flex flex-column">
+												<h5 className="card-title row">
+													<div className="col-9">
+														<strong>Name:</strong> {event.name}
+													</div>
+													<div className="col-3 d-flex justify-content-end">
+														< BookmarksIcons/>
+													</div>
 												</h5>
 												<ul className="list-unstyled">
 													<li>
@@ -186,11 +200,11 @@ function ProfilePage() {
 														<strong>Cost:</strong> {event.cost || "Free"}
 													</li>
 												</ul>
-												</div>
 											</div>
 										</div>
-									))}
-								</div>
+									</div>
+								))}
+							</div>
 						</div>
 					</div>
 				</div>
@@ -498,13 +512,36 @@ export function SignUpPage() {
 	);
 }
 
-// Return a modal of user saved events list
-export function SavedEvents() {
-	return (
-		<div>
-			<h1>Your Saved Events:</h1>
-		</div>
-	);
+// Returns bookmark/attended events icons
+export function BookmarksIcons() {
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [isAttended, setIsAttended] = useState(false);
+
+  // Handlers to toggle state
+  const toggleBookmarked = () => setIsBookmarked(prev => !prev);
+  const toggleAttended = () => setIsAttended(prev => !prev);
+
+  return (
+		<>
+			<div className="d-flex gap-3 p-2">
+				{/* Bookmark icon */}
+				<i
+					className={`fa-${isBookmarked ? "solid" : "regular"} fa-bookmark text-primary fs-5`}
+					style={{ cursor: "pointer" }}
+					title={isBookmarked ? "Remove Bookmark" : "Bookmark Event"}
+					onClick={toggleBookmarked}
+				></i>
+
+				{/* Attended icon */}
+				<i
+					className={`fa-${isAttended ? "solid" : "regular"} fa-circle-check text-success fs-5`}
+					style={{ cursor: "pointer" }}
+					title={isAttended ? "Unmark Attended" : "Mark as Attended"}
+					onClick={toggleAttended}
+				></i>
+			</div>
+		</>
+  );
 }
 
 export default ProfilePage;

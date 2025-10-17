@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
 import EventForm from "../components/EventForm";
+import { BookmarksIcons } from "../ProfilePage";
 
 function Events() {
   const [events, setEvents] = useState([]);
@@ -99,8 +100,13 @@ function Events() {
                 <div key={ev.id} className="col-md-4 mb-4">
                   <div className="card h-100 shadow-sm">
                     <div className="card-body">
-                      <h5 className="card-title">
-                        <strong>Name:</strong> {ev.name}
+                      <h5 className="card-title row">
+                        <div className="col-9">
+                          <strong>Name:</strong> {ev.name}
+                        </div>
+                        <div className="col-3 d-flex justify-content-end">
+                          < BookmarksIcons/>
+                        </div>
                       </h5>
                       <ul className="list-unstyled">
                         <li>
