@@ -3,9 +3,17 @@
 all:
 
 start:
+	make start-front & make start-back
+
+start-front:
 	cd fit-in-nature &&\
 	npm install &&\
 	npm start
+
+start-back:
+	cd fit-in-nature/backend &&\
+	source venv/bin/activate &&\
+	flask run --port=8080
 
 # also clean build folder if ever need to build?
 clean:
@@ -15,6 +23,11 @@ clean:
 
 config:
 	git config -l
+
+install-backend:
+	python3 -m venv venv
+	&& source venv/bin/activate
+	&& pip install -r requirements.txt
 
 init:
 	git init
@@ -56,7 +69,7 @@ status:
 # Doesn't check full dependecies tree
 versions:
 	@echo "node version:"
-	-@cd fit-in-nature && node -v 
+	-@cd fit-in-nature && node -v
 	@echo "npm version:"
 	-@cd fit-in-nature && npm -v
 	@echo "Dependecies:"
