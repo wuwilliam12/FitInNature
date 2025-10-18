@@ -3,6 +3,7 @@ from flask_cors import CORS
 from .config import Config
 from .db import db
 from .api import api_bp
+from .auth import auth_bp
 import logging
 
 # Enable logging
@@ -11,7 +12,7 @@ logging.basicConfig(level=logging.DEBUG)
 def create_app():
     print("Creating Flask app...")
     app = Flask(__name__)
-    app.config["JSON_SORT_KEYS"] = False 
+    app.config["JSON_SORT_KEYS"] = False
     app.config.from_object(Config)
 
     print("Initializing database...")
@@ -21,6 +22,10 @@ def create_app():
     print("Registering API blueprint...")
     app.register_blueprint(api_bp, url_prefix='/api')
     print("API blueprint registered successfully")
+
+    print("Registering Auth API blueprint...")
+    app.register_blueprint(auth_bp, url_prefix='/auth')
+    print("Auth API blueprint registered successfully")
 
     @app.route("/")
     def home():

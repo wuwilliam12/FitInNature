@@ -10,7 +10,7 @@ function ProfilePage() {
 	// Retrieve user profile data from backend (mock data for now)
 	const user = {
 		username: "username",
-		passkey: "passkey"
+		password: "password"
 	};
 
 	const savedEvents = [
@@ -23,16 +23,17 @@ function ProfilePage() {
 		{ id: 2, name: "Bird Watching at Central Park" },
 	];
 
-	const [newPasskey, setNewPasskey] = useState("");
+	const [newPassword, setNewPassword] = useState("");
 
-	// HANDLE SUBMISSION OF PASSKEY CHANGE HERE
+	// HANDLE SUBMISSION OF password CHANGE HERE
 	const handleSubmit = (e) => {
 		e.preventDefault();
 
-		// Handle passkey update logic here
+		// Handle password update logic here
 
 
-		// add username and newPasskey for remember me functionality
+		// add username and newPassword for remember me functionality
+
 	};
 
 	const handleLogout = (e) => {
@@ -86,7 +87,7 @@ function ProfilePage() {
 										/>
 										<h3 className="mb-2">Your Profile</h3>
 										<p className="text-muted">Username: {user.username}</p>
-										<p>Passkey: {user.passkey}</p>
+										<p>password: {user.password}</p>
 
 										<button
 											onClick={handleLogout}
@@ -95,7 +96,7 @@ function ProfilePage() {
 											Logout
 										</button>
 
-										{/* Update passkey section */}
+										{/* Update password section */}
 										<div className="mt-4 text-start">
 											<p className="fw-semibold">
 												Need to change profile information?
@@ -106,16 +107,16 @@ function ProfilePage() {
 											>
 												<input
 													type="password"
-													placeholder="New Passkey"
-													value={newPasskey}
-													onChange={(e) => setNewPasskey(e.target.value)}
+													placeholder="New password"
+													value={newPassword}
+													onChange={(e) => setNewPassword(e.target.value)}
 													className="form-control"
 												/>
 												<button
 													type="submit"
 													className="btn btn-primary btn-sm rounded-pill"
 												>
-													Update Passkey
+													Update password
 												</button>
 											</form>
 										</div>
@@ -220,14 +221,14 @@ export function LoginPage() {
 	const navigate = useNavigate();
 
 	const [username, setUsername] = useState("");
-	const [passkey, setPasskey] = useState("");
+	const [password, setPassword] = useState("");
 
 	// Handle form submission - CALL BACKEND HERE
 	const handleSubmit = (e) => {
 		e.preventDefault();
 
 		// Call backend API to create user profile
-		const userProfile = { username, passkey };
+		const userProfile = { username, password };
 		console.log("Creating user profile:", userProfile);
 
 		navigate("/profile"); // Redirect to profile page after login
@@ -295,17 +296,17 @@ export function LoginPage() {
 							placeholder="Username"
 						/>
 
-						{/* Passkey input */}
-						<label htmlFor="passkey" className="form-label">
-							Passkey:
+						{/* password input */}
+						<label htmlFor="password" className="form-label">
+							password:
 						</label>
 						<input
 							type="password"
 							className="form-control mb-4"
-							id="passkey"
-							value={passkey}
-							onChange={(e) => setPasskey(e.target.value)}
-							placeholder="Passkey"
+							id="password"
+							value={password}
+							onChange={(e) => setPassword(e.target.value)}
+							placeholder="password"
 						/>
 
 						{/* Extra options row */}
@@ -325,7 +326,7 @@ export function LoginPage() {
 							{/* Forgot password link */}
 							<div className="mb-4">
 								<a href="/forgot_password" className="text-decoration-none">
-									Forgot passkey?
+									Forgot password?
 								</a>
 							</div>
 						</div>
@@ -348,17 +349,17 @@ export function ForgotPassword() {
 	const navigate = useNavigate();
 
 	const [username, setUsername] = useState("");
-	const [newPasskey, setNewPasskey] = useState("");
+	const [newPassword, setNewPassword] = useState("");
 
 	// Handle form submission - CALL BACKEND HERE
 	const handleSubmit = (e) => {
 		e.preventDefault();
 		// Call backend API to create user profile
-		const userProfile = { username, newPasskey };
-		console.log("Changing passkey:", userProfile);
+		const userProfile = { username, newPassword };
+		console.log("Changing password:", userProfile);
 
 
-		navigate("/profile"); // Redirect to profile page after changing passkey
+		navigate("/profile"); // Redirect to profile page after changing password
 	}
 
 	return (
@@ -374,7 +375,7 @@ export function ForgotPassword() {
 				<div className="d-flex justify-content-center align-items-center">
 					<div className="card shadow-lg border-0 p-4">
 						<div className="card-body">
-							<h1 className="text-center mb-4">Forgot your passkey?</h1>
+							<h1 className="text-center mb-4">Forgot your password?</h1>
 
 							<form onSubmit={handleSubmit}>
 								{/* Username input */}
@@ -390,22 +391,22 @@ export function ForgotPassword() {
 									placeholder="Username"
 								/>
 
-								{/* Passkey input */}
-								<label htmlFor="newpasskey" className="form-label fw-semibold">
-									New Passkey
+								{/* password input */}
+								<label htmlFor="newPassword" className="form-label fw-semibold">
+									New password
 								</label>
 								<input
 									type="password"
 									className="form-control mb-4"
-									id="passkey"
-									value={newPasskey}
-									onChange={(e) => setNewPasskey(e.target.value)}
-									placeholder="New Passkey"
+									id="password"
+									value={newPassword}
+									onChange={(e) => setNewPassword(e.target.value)}
+									placeholder="New password"
 								/>
 
 								{/* Submit button */}
 								<button type="submit" className="btn btn-primary btn-lg rounded-pill w-100 mb-3">
-									Change Passkey
+									Change password
 								</button>
 
 								{/* Return button */}
@@ -432,18 +433,37 @@ export function SignUpPage() {
 	const navigate = useNavigate();
 
 	const [username, setUsername] = useState("");
-	const [passkey, setPasskey] = useState("");
+	const [password, setPassword] = useState("");
+
+	const [loading, setLoading] = useState(false);
 
 	// Handle form submission - CALL BACKEND HERE
-	const handleSubmit = (e) => {
+	const handleSubmit = async (e) => {
 		e.preventDefault();
+		setLoading(true);
 
 		// Call backend API to create user profile
-		const userProfile = { username, passkey };
-		console.log("Creating user profile:", userProfile);
+		console.log("Creating user profile:", {username});
+		try {
+			const baseUrl =
+				process.env.NODE_ENV === "production"
+					? "https://cs373-backend.fitinnature.me"
+					: "http://localhost:8080";
+			const res = await fetch(`${baseUrl}/auth/signup`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+  			body: JSON.stringify({ username, password }),
+			});
+			const json = await res.json();
+			if (!res.ok) throw new Error(json.error || "Signup failed");
 
-		// Redirect to profile page after creation
-		navigate("/profile");
+			// Redirect to login page after creation
+			navigate("/login");
+    } catch (err) {
+			console.error("Error creating profile", err);
+    } finally {
+			setLoading(false);
+    }
 	};
 
 	return (
@@ -475,17 +495,17 @@ export function SignUpPage() {
 									placeholder="Username"
 								/>
 
-								{/* Passkey input */}
-								<label htmlFor="passkey" className="form-label fw-semibold">
-									Passkey
+								{/* password input */}
+								<label htmlFor="password" className="form-label fw-semibold">
+									Password
 								</label>
 								<input
 									type="password"
 									className="form-control mb-4"
-									id="passkey"
-									value={passkey}
-									onChange={(e) => setPasskey(e.target.value)}
-									placeholder="Passkey"
+									id="password"
+									value={password}
+									onChange={(e) => setPassword(e.target.value)}
+									placeholder="password"
 								/>
 
 								{/* Submit button */}

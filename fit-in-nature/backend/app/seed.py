@@ -5,7 +5,7 @@ from datetime import datetime, date
 
 app = create_app()
 
-NPS_API_KEY = 'J6wJAjKJBXacLpp4IBySSXPzyrgndIHdqRWw1ye8' 
+NPS_API_KEY = 'J6wJAjKJBXacLpp4IBySSXPzyrgndIHdqRWw1ye8'
 BASE_URL = 'https://developer.nps.gov/api/v1'
 
 def extract_contacts(contacts):
@@ -39,11 +39,11 @@ def format_hours(operating_hours=None):
     """
     if not operating_hours:
         return "See park website for details."
-    
+
     oh = operating_hours[0] if operating_hours else {}
     if "description" in oh and oh["description"]:
         return oh["description"]
-    
+
     std = oh.get("standardHours", {})
     days = [
         ("sunday", "Sun"),
@@ -105,7 +105,7 @@ def seed_green_spaces():
             images_urls=', '.join(images)
         )
         db.session.add(space)
-    
+
     db.session.commit()
     print(f"Seeded {len(data['data'])} green spaces from /parks")
 
@@ -115,7 +115,7 @@ def seed_activities_events():
 
     total_seeded = 0
     page = 1
-    
+
     # 1. Get events from /events endpoint
     while True:
         events_url = f'{BASE_URL}/events?pageNumber={page}&api_key={NPS_API_KEY}'
@@ -124,7 +124,7 @@ def seed_activities_events():
 
         if (not events_data.get("data", [])):
             break
-        
+
         for event in events_data['data']:
             event_type = event.get('types', ['Event'])[0] if event.get('types') else 'Event'
 
@@ -138,7 +138,7 @@ def seed_activities_events():
                         date_obj = datetime.strptime(event.get('datestart'), '%Y-%m-%d').date()
                 except ValueError:
                     date_obj = None
-            
+
             times = []
             if event.get('times'):
                 for t in event.get('times'):
@@ -171,12 +171,12 @@ def seed_activities_events():
                 total_seeded += 1
 
         page += 1
-    
+
     # # 2. Get activities from /activities endpoint
     # activities_url = f'{BASE_URL}/activities?limit=500&api_key={NPS_API_KEY}'
     # activities_response = requests.get(activities_url)
     # activities_data = activities_response.json()
-    
+
     # for activity in activities_data['data']:
     #     # Create activity entries from the activities endpoint
     #     activity_event = ActivityEvent(
@@ -191,12 +191,12 @@ def seed_activities_events():
     #     )
     #     db.session.add(activity_event)
     #     total_seeded += 1
-    
+
     # # 3. Get things to do from /thingstodo endpoint
     # things_url = f'{BASE_URL}/thingstodo?limit=500&api_key={NPS_API_KEY}'
     # things_response = requests.get(things_url)
     # things_data = things_response.json()
-    
+
     # for thing in things_data['data']:
     #     activity_event = ActivityEvent(
     #         name=thing.get('title', 'Unknown'),
@@ -210,7 +210,7 @@ def seed_activities_events():
     #     )
     #     db.session.add(activity_event)
     #     total_seeded += 1
-    
+
     db.session.commit()
     print(f"Seeded {total_seeded} activities/events from /events, /activities, and /thingstodo")
 
@@ -219,7 +219,7 @@ def seed_visitor_centers():
     url = f'{BASE_URL}/visitorcenters?limit=800&api_key={NPS_API_KEY}'
     response = requests.get(url)
     data = response.json()
-    
+
     for vc in data['data']:
         # Map to VisitorCenter
         hours = []
@@ -254,13 +254,13 @@ def seed_visitor_centers():
                 vc.get('addresses', [{}])[0].get('stateCode', '')
             ]) if vc.get('addresses') else None,
             hours=str(hours),
-            url=vc.get('url', 'Unknown'), 
+            url=vc.get('url', 'Unknown'),
             contactphone=phone,
-            contactemail=email, 
+            contactemail=email,
             amenities=', '.join(vc.get('amenities', [])),
             description=vc.get('description', 'Unknown'),
             images_urls=', '.join(images)
-            
+
         )
         db.session.add(center)
     db.session.commit()

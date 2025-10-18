@@ -4,6 +4,7 @@ from sqlalchemy import Integer, String, Text, Float, DateTime, Date, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 from typing import Optional
+from werkzeug.security import generate_password_hash, check_password_hash
 from app.db import db
 
 class TimestampMixin:
@@ -73,7 +74,7 @@ class VisitorCenter(db.Model, TimestampMixin):
     amenities: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     images_urls: Mapped[str | None] = mapped_column(Text)
-    
+
     # Relationships
     green_spaces = db.relationship("GreenSpace", secondary=visitor_center_green_spaces, back_populates="visitor_centers")
     activities_events = db.relationship("ActivityEvent", secondary=visitor_center_activities_events, back_populates="visitor_centers")
@@ -99,3 +100,17 @@ class ActivityEvent(db.Model, TimestampMixin):
     # Relationships
     green_spaces = db.relationship("GreenSpace", secondary=green_space_activities_events, back_populates="activities_events")
     visitor_centers = db.relationship("VisitorCenter", secondary=visitor_center_activities_events, back_populates="activities_events")
+
+class User(db.Model, TimestampMixin):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+
+    # Password methods to ensure encryption/safety
+    def set_password(self, password: str):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        return check_password_hash(self.password_hash, password)
