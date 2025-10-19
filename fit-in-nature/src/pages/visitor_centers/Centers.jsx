@@ -11,7 +11,7 @@ function Centers() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   
-  const perPage = 20;
+  const perPage = 15;
 
   useEffect(() => {
     const fetchCenters = async () => {
