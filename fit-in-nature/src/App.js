@@ -73,7 +73,7 @@ function App() {
         const baseUrl = process.env.NODE_ENV === 'production'
           ? 'https://cs373-backend.fitinnature.me'
           : 'http://localhost:8080';
-        const url = `${baseUrl}/api/activities-events?page=1&per_page=1000`;
+        const url = `${baseUrl}/api/activities-events?page=1&per_page=500`;
         const res = await fetch(url);
         const json = await res.json();
 
@@ -103,7 +103,7 @@ function App() {
         const baseUrl = process.env.NODE_ENV === 'production'
           ? 'https://cs373-backend.fitinnature.me'
           : 'http://localhost:8080';
-        const url = `${baseUrl}/api/visitor-centers?page=1&per_page=800`;
+        const url = `${baseUrl}/api/visitor-centers?page=1&per_page=500`;
         const res = await fetch(url);
         const json = await res.json();
 

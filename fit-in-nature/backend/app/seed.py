@@ -122,7 +122,7 @@ def seed_activities_events():
         events_response = requests.get(events_url)
         events_data = events_response.json()
 
-        if (not events_data.get("data", [])):
+        if (not events_data.get("data", [])) or total_seeded > 500:
             break
 
         for event in events_data['data']:
@@ -216,7 +216,7 @@ def seed_activities_events():
 
 def seed_visitor_centers():
     # Use the dedicated visitorcenters endpoint
-    url = f'{BASE_URL}/visitorcenters?limit=800&api_key={NPS_API_KEY}'
+    url = f'{BASE_URL}/visitorcenters?limit=500&api_key={NPS_API_KEY}'
     response = requests.get(url)
     data = response.json()
 
