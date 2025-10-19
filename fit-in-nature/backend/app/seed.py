@@ -368,5 +368,5 @@ if __name__ == '__main__':
         seed_green_spaces()
         seed_visitor_centers()
         seed_activities_events()
-        # cleanup_orphans_strict()
+        cleanup_orphans_strict()
         print("All seeding complete!")
