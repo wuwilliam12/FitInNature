@@ -2,6 +2,7 @@ from . import create_app, db
 from .models import GreenSpace, VisitorCenter, ActivityEvent
 import requests
 from datetime import datetime, date
+from sqlalchemy import select
 
 app = create_app()
 
@@ -63,12 +64,93 @@ def format_hours(operating_hours=None):
 
     return " | ".join(formatted_days) if formatted_days else "See park website for details."
 
+
+# TODO check code
+def normalize_parkcode(v):
+    return v.strip().lower() if v else None
+
+def get_valid_parkcodes() -> set[str]:
+    codes = (
+        db.session.query(GreenSpace.parkcode)
+        .filter(GreenSpace.parkcode.isnot(None))
+        .all()
+    )
+    # returns list of tuples [(code,), ...]
+    return {normalize_parkcode(c[0]) for c in codes if c and c[0]}
+
+def _codes(model):
+    rows = db.session.execute(
+        select(model.parkcode).where(model.parkcode.isnot(None))
+    ).all()
+    return {normalize_parkcode(r[0]) for r in rows if r[0]}
+
+def cleanup_orphans_strict():
+    # 1) compute intersection: parkcodes that appear in ALL THREE
+    gs_codes = _codes(GreenSpace)
+    vc_codes = _codes(VisitorCenter)
+    ae_codes = _codes(ActivityEvent)
+    keep = gs_codes & vc_codes & ae_codes  # only keep these parkcodes
+
+    # 2) delete order matters (FK from ActivityEvent.parkcode -> GreenSpace.parkcode):
+    #    delete AEs first, then VCs, then GSs.
+
+    # Helper to delete by NOT IN keep (or parkcode IS NULL)
+    def _delete_not_in_keep(model):
+        q = db.session.query(model).filter(
+            (model.parkcode.is_(None)) | (~model.parkcode.in_(keep))
+        )
+        count = q.delete(synchronize_session=False)
+        return count
+
+    deleted_ae = _delete_not_in_keep(ActivityEvent)
+    deleted_vc = _delete_not_in_keep(VisitorCenter)
+
+    # If you actually use the many-to-many junctions, clear any dangling links
+    # (skip this if you don’t populate those tables).
+    # Delete links whose parent records are gone.
+    # Example for VC<->GS:
+    #   1) collect valid GS/VC IDs that remain
+    #   2) delete rows whose ids aren't in those sets
+    # (Optional; uncomment if junctions are used.)
+    #
+    # remaining_gs_ids = {x[0] for x in db.session.execute(select(GreenSpace.id)).all()}
+    # remaining_vc_ids = {x[0] for x in db.session.execute(select(VisitorCenter.id)).all()}
+    # remaining_ae_ids = {x[0] for x in db.session.execute(select(ActivityEvent.id)).all()}
+    #
+    # db.session.execute(
+    #     visitor_center_green_spaces.delete().where(
+    #         ~visitor_center_green_spaces.c.green_space_id.in_(remaining_gs_ids) |
+    #         ~visitor_center_green_spaces.c.visitor_center_id.in_(remaining_vc_ids)
+    #     )
+    # )
+    # db.session.execute(
+    #     green_space_activities_events.delete().where(
+    #         ~green_space_activities_events.c.green_space_id.in_(remaining_gs_ids) |
+    #         ~green_space_activities_events.c.activity_event_id.in_(remaining_ae_ids)
+    #     )
+    # )
+    # db.session.execute(
+    #     visitor_center_activities_events.delete().where(
+    #         ~visitor_center_activities_events.c.visitor_center_id.in_(remaining_vc_ids) |
+    #         ~visitor_center_activities_events.c.activity_event_id.in_(remaining_ae_ids)
+    #     )
+    # )
+
+    deleted_gs = _delete_not_in_keep(GreenSpace)
+
+    db.session.commit()
+    print(
+        f"[cleanup_orphans_strict] kept parkcodes={len(keep)} | "
+        f"deleted AE={deleted_ae}, VC={deleted_vc}, GS={deleted_gs}"
+    )
+
+
 def seed_green_spaces():
     url = f'{BASE_URL}/parks?limit=500&api_key={NPS_API_KEY}'
     response = requests.get(url)
-    data = response.json()
+    park_data = response.json()
 
-    for park in data['data']:
+    for park in park_data['data']:
         phone, email = extract_contacts(park.get('contacts', {}))
         # hours = format_hours(park.get('operatingHours', []))
         hours = []
@@ -84,7 +166,7 @@ def seed_green_spaces():
         space = GreenSpace(
             name=park.get('fullName', 'Unknown'),
             type='Park',
-            parkcode=park.get('parkCode', 'Unknown'),
+            parkcode=normalize_parkcode(park.get('parkCode', 'Unknown')),
             coordinates=park.get('latLong', 'Unknown'),
             address=', '.join([
                 park.get('addresses', [{}])[0].get('line1', ''),
@@ -107,13 +189,14 @@ def seed_green_spaces():
         db.session.add(space)
 
     db.session.commit()
-    print(f"Seeded {len(data['data'])} green spaces from /parks")
+    print(f"Seeded {len(park_data['data'])} green spaces from /parks")
 
 def seed_activities_events():
     ActivityEvent.query.delete()
     db.session.commit()
 
-    total_seeded = 0
+    valid = get_valid_parkcodes()
+    total_seeded = dropped = 0
     page = 1
 
     # 1. Get events from /events endpoint
@@ -126,6 +209,11 @@ def seed_activities_events():
             break
 
         for event in events_data['data']:
+            event_code = normalize_parkcode(event.get('sitecode'))
+            if not event_code or event_code not in valid:
+                dropped += 1
+                continue
+
             event_type = event.get('types', ['Event'])[0] if event.get('types') else 'Event'
 
             today = datetime.strptime(date.today().strftime('%Y-%m-%d'), '%Y-%m-%d').date()
@@ -155,7 +243,7 @@ def seed_activities_events():
                 activity_event = ActivityEvent(
                     name=event.get('title', 'Unknown'),
                     eventid=event.get('id', 'Unknown'),
-                    parkcode=event.get('sitecode', 'Unknown'),
+                    parkcode=event_code,
                     location=event.get('location', 'Unknown'),
                     time=', '.join(times),
                     date=date_obj,
@@ -212,15 +300,22 @@ def seed_activities_events():
     #     total_seeded += 1
 
     db.session.commit()
-    print(f"Seeded {total_seeded} activities/events from /events, /activities, and /thingstodo")
+    print(f"Seeded {total_seeded} activities/events from /events, dropped(no matching parkcode)={dropped}")
 
 def seed_visitor_centers():
     # Use the dedicated visitorcenters endpoint
     url = f'{BASE_URL}/visitorcenters?limit=800&api_key={NPS_API_KEY}'
     response = requests.get(url)
-    data = response.json()
+    vc_data = response.json()
+    valid = get_valid_parkcodes()
 
-    for vc in data['data']:
+    total_seeded = dropped = 0
+    for vc in vc_data['data']:
+        vc_code = normalize_parkcode(vc.get('parkCode'))
+        if not vc_code or vc_code not in valid:
+            dropped += 1
+            continue
+
         # Map to VisitorCenter
         hours = []
         if vc.get('operatingHours') and len(vc.get('operatingHours')) > 0 and vc.get('operatingHours')[0].get('standardHours'):
@@ -244,7 +339,7 @@ def seed_visitor_centers():
         center = VisitorCenter(
             name=vc.get('name', 'Unknown'),
             state=vc.get('addresses', [{}])[0].get('stateCode') if vc.get('addresses') else None,
-            parkcode=vc.get('parkCode', 'Unknown'), 
+            parkcode=vc_code,
             directions=vc.get('directionsInfo', 'Unknown'),
             directionsurl=vc.get('directionsUrl', 'Unknown'), #ADD
             coordinates=vc.get('latLong', 'Unknown'),
@@ -263,12 +358,15 @@ def seed_visitor_centers():
 
         )
         db.session.add(center)
+        total_seeded += 1
+
     db.session.commit()
-    print(f"Seeded {len(data['data'])} visitor centers from /visitorcenters")
+    print(f"Seeded {total_seeded} visitor centers from /visitorcenters, dropped(no matching parkcode)={dropped}")
 
 if __name__ == '__main__':
     with app.app_context():
         seed_green_spaces()
         seed_visitor_centers()
         seed_activities_events()
+        # cleanup_orphans_strict()
         print("All seeding complete!")

@@ -38,7 +38,7 @@ class GreenSpace(db.Model, TimestampMixin):
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
 
     # Make this the canonical key for joins
-    parkcode: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    parkcode: Mapped[str | None] = mapped_column(String(64), index=True, unique=True)
 
     type: Mapped[str | None] = mapped_column(String(64), index=True)
     coordinates: Mapped[str | None] = mapped_column(Text)
@@ -76,7 +76,10 @@ class VisitorCenter(db.Model, TimestampMixin):
 
     # FK to green_spaces.parkcode
     parkcode: Mapped[str | None] = mapped_column(
-        String(64), ForeignKey("green_spaces.parkcode"), index=True
+        String(64),
+        db.ForeignKey('green_spaces.parkcode', ondelete='SET NULL'),
+        index=True,
+        nullable=True,  # allow NULLs for events we can’t match
     )
 
     state: Mapped[str | None] = mapped_column(String(64), index=True)
@@ -107,7 +110,10 @@ class ActivityEvent(db.Model, TimestampMixin):
 
     # FK to green_spaces.parkcode
     parkcode: Mapped[str | None] = mapped_column(
-        String(64), ForeignKey("green_spaces.parkcode"), index=True
+        String(64),
+        db.ForeignKey('green_spaces.parkcode', ondelete='SET NULL'),
+        index=True,
+        nullable=True,  # allow NULLs for events we can’t match
     )
 
     eventid: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
