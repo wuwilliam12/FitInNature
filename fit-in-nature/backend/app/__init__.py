@@ -1,5 +1,6 @@
 from flask import Flask
 from flask_cors import CORS
+from flask_jwt_extended import JWTManager
 from .config import Config
 from .db import db
 from .api import api_bp
@@ -8,6 +9,9 @@ import logging
 
 # Enable logging
 logging.basicConfig(level=logging.DEBUG)
+
+# Enable JWT tokens for auth
+jwt = JWTManager()
 
 def create_app():
     print("Creating Flask app...")
@@ -22,6 +26,8 @@ def create_app():
     print("Registering API blueprint...")
     app.register_blueprint(api_bp, url_prefix='/api')
     print("API blueprint registered successfully")
+
+    jwt.init_app(app)
 
     print("Registering Auth API blueprint...")
     app.register_blueprint(auth_bp, url_prefix='/auth')
@@ -39,7 +45,7 @@ def create_app():
 
     with app.app_context():
         print("Database initialized (tables should already exist)")
-        # db.create_all()  # Commented out - tables should already exist in production
+        #db.create_all()  # Commented out - tables should already exist in production
         print("Database initialization complete")
 
     print("Flask app created successfully!")

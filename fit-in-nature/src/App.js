@@ -1,6 +1,7 @@
 import "./App.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { useEffect, useState, createContext } from "react";
+import { Navigate } from "react-router-dom";
 
 import Splash from "./pages/Splash";
 import About from "./pages/About";
@@ -14,6 +15,8 @@ import Green_Space_Instance from "./pages/green_spaces/instances/Green_Space_Ins
 import Events from "./pages/activities_events/Events";
 import Event_Instance from "./pages/activities_events/instances/Event_Instance";
 import ProfilePage, {ForgotPassword, LoginPage, SignUpPage} from "./pages/ProfilePage";
+
+import { UserProvider } from "./contexts/UserContext";
 
 export const GreenSpacesContext = createContext();
 export const EventsContext = createContext();
@@ -34,8 +37,8 @@ function App() {
   useEffect(() => {
     const fetchGreenSpaces = async () => {
       try {
-        const baseUrl = process.env.NODE_ENV === 'production' 
-          ? 'https://cs373-backend.fitinnature.me' 
+        const baseUrl = process.env.NODE_ENV === 'production'
+          ? 'https://cs373-backend.fitinnature.me'
           : 'http://localhost:8080';
         const url = `${baseUrl}/api/green-spaces?page=1&per_page=500`;
         const res = await fetch(url);
@@ -67,8 +70,8 @@ function App() {
   useEffect(() => {
     const fetchActivitiesEvents = async () => {
       try {
-        const baseUrl = process.env.NODE_ENV === 'production' 
-          ? 'https://cs373-backend.fitinnature.me' 
+        const baseUrl = process.env.NODE_ENV === 'production'
+          ? 'https://cs373-backend.fitinnature.me'
           : 'http://localhost:8080';
         const url = `${baseUrl}/api/activities-events?page=1&per_page=1000`;
         const res = await fetch(url);
@@ -97,8 +100,8 @@ function App() {
   useEffect(() => {
     const fetchVisitorCenters = async () => {
       try {
-        const baseUrl = process.env.NODE_ENV === 'production' 
-          ? 'https://cs373-backend.fitinnature.me' 
+        const baseUrl = process.env.NODE_ENV === 'production'
+          ? 'https://cs373-backend.fitinnature.me'
           : 'http://localhost:8080';
         const url = `${baseUrl}/api/visitor-centers?page=1&per_page=800`;
         const res = await fetch(url);
@@ -126,37 +129,60 @@ function App() {
     fetchVisitorCenters();
   }, []);
 
+  // Protected routes - makes sure users can't access pages where they need to be logged in
+  function ProtectedRoute({ children }) {
+    // Use jwt token to check if correct user
+    const token = localStorage.getItem("jwt") || sessionStorage.getItem("jwt");
+    if (!token) {
+      return <Navigate to="/login" replace />;
+    }
+    return children;
+  }
+
   return (
-    <GreenSpacesContext.Provider value={{ spaces, loading: spacesLoading }}>
-      <EventsContext.Provider value={{ events, loading: eventsLoading }}>
-        <VisitorCentersContext.Provider value={{ visitorCenters, loading: visitorCentersLoading }}>
-          <Router>
-            <Routes>
-              <Route path="/" element={<Splash />} />
-              <Route path="/about" element={<About />} />
+    <UserProvider> {/* User context to make universeral */}
+      <GreenSpacesContext.Provider value={{ spaces, loading: spacesLoading }}>
+        <EventsContext.Provider value={{ events, loading: eventsLoading }}>
+          <VisitorCentersContext.Provider value={{ visitorCenters, loading: visitorCentersLoading }}>
+            <Router>
+              <Routes>
+                <Route path="/" element={<Splash />} />
+                <Route path="/about" element={<About />} />
 
-              <Route path="/models/visitor_centers" element={<Centers />} />
-              <Route path="/models/visitor_centers/instances/Centers_Instance1" element={<Centers_Instance1 />} />
-              <Route path="/models/visitor_centers/instances/Centers_Instance2" element={<Centers_Instance2 />} />
-              <Route path="/models/visitor_centers/instances/Centers_Instance3" element={<Centers_Instance3 />} />
+                <Route path="/models/visitor_centers" element={<Centers />} />
+                <Route path="/models/visitor_centers/instances/Centers_Instance1" element={<Centers_Instance1 />} />
+                <Route path="/models/visitor_centers/instances/Centers_Instance2" element={<Centers_Instance2 />} />
+                <Route path="/models/visitor_centers/instances/Centers_Instance3" element={<Centers_Instance3 />} />
 
-              <Route path="/models/green_spaces" element={<Green_Spaces />} />
-              <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />
+                <Route path="/models/green_spaces" element={<Green_Spaces />} />
+                <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />
 
-              <Route path="/models/activities_events" element={<Events />} />
-              <Route path="/models/activities_events/instances/:eventId" element={<Event_Instance />} />
+                <Route path="/models/activities_events" element={<Events />} />
+                <Route path="/models/activities_events/instances/:eventId" element={<Event_Instance />} />
 
-              {/* New Routes for Profile and Login */}
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/signup" element={<SignUpPage />} />
-              <Route path="/forgot_password" element={<ForgotPassword />} />
-            </Routes>
-          </Router>
-        </VisitorCentersContext.Provider>
-      </EventsContext.Provider>
-    </GreenSpacesContext.Provider>
+                {/* Protected routes */}
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <ProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Unprotected routes */}
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/signup" element={<SignUpPage />} />
+                <Route path="/forgot_password" element={<ForgotPassword />} />
+              </Routes>
+            </Router>
+          </VisitorCentersContext.Provider>
+        </EventsContext.Provider>
+      </GreenSpacesContext.Provider>
+    </UserProvider>
   );
 }
+
+
 
 export default App;

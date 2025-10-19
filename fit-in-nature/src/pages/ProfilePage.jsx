@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useUser } from "../contexts/UserContext";
 import Navigation from "./components/Navigation";
 import Footer from "./components/Footer";
 
@@ -7,12 +8,10 @@ import Footer from "./components/Footer";
 function ProfilePage() {
 	const navigate = useNavigate();
 
-	// Retrieve user profile data from backend (mock data for now)
-	const user = {
-		username: "username",
-		password: "password"
-	};
+	// Retrieve user profile data from backend
+	const { user, loading } = useUser();
 
+	// Retrieve saved and attended events from backend
 	const savedEvents = [
 		{ id: 1, name: "Hiking at Blue Ridge"},
 		{ id: 2, name: "Bird Watching at Central Park" },
@@ -31,7 +30,6 @@ function ProfilePage() {
 
 		// Handle password update logic here
 
-
 		// add username and newPassword for remember me functionality
 
 	};
@@ -42,6 +40,9 @@ function ProfilePage() {
 
 		navigate("/login"); // Redirect to login page after logout
 	};
+
+	if (loading) return <p>Loading...</p>;
+  if (!user) return <p>You are not logged in.</p>;
 
 	return (
 		<>
@@ -87,7 +88,7 @@ function ProfilePage() {
 										/>
 										<h3 className="mb-2">Your Profile</h3>
 										<p className="text-muted">Username: {user.username}</p>
-										<p>password: {user.password}</p>
+										<p className="text-muted">Member since: {user.created_at}</p>
 
 										<button
 											onClick={handleLogout}
@@ -143,7 +144,7 @@ function ProfilePage() {
 
 									<div className="col-lg-4">
 										<div className="card text-center shadow-sm border-0 p-3 rounded-4">
-											<h5 className="fw-bold mb-1">5⭐</h5>
+											<h5 className="fw-bold mb-1">{/*avgRating*/}⭐</h5>
 											<p className="text-muted small mb-0">Avg Rating</p>
 										</div>
 									</div>
@@ -219,19 +220,52 @@ function ProfilePage() {
 // Return a login page component
 export function LoginPage() {
 	const navigate = useNavigate();
+	const { setUser } = useUser(); // add this near top of component
 
-	const [username, setUsername] = useState("");
-	const [password, setPassword] = useState("");
+	const [usernameInput, setUsernameInput] = useState("");
+	const [passwordInput, setPasswordInput] = useState("");
+	const [remember, setRemember] = useState(false);
+
+	const [loading, setLoading] = useState(false);
 
 	// Handle form submission - CALL BACKEND HERE
-	const handleSubmit = (e) => {
+	const handleLogin = async (e) => {
 		e.preventDefault();
+		setLoading(true);
 
 		// Call backend API to create user profile
-		const userProfile = { username, password };
-		console.log("Creating user profile:", userProfile);
+		console.log("Logging in user:", usernameInput);
 
-		navigate("/profile"); // Redirect to profile page after login
+		try {
+			const baseUrl =
+				process.env.NODE_ENV === "production"
+					? "https://cs373-backend.fitinnature.me"
+					: "http://localhost:8080";
+			const res = await fetch(`${baseUrl}/auth/login`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+  			body: JSON.stringify({ usernameInput, passwordInput, remember }),
+			});
+			const json = await res.json();
+			if (!res.ok) throw new Error(json.error || "Signup failed");
+
+			const token = json.access_token
+
+			if (remember) {
+				localStorage.setItem("jwt", token); // persists after browser close
+			} else {
+				sessionStorage.setItem("jwt", token); // cleared on tab close
+			}
+
+			setUser(json.user);
+
+			// Redirect to profile page after login
+			navigate("/profile");
+    } catch (err) {
+			console.error("Error logging in", err);
+    } finally {
+			setLoading(false);
+    }
 	};
 
 	return (
@@ -282,7 +316,7 @@ export function LoginPage() {
 					{/* Login form */}
 					<h1 className="text-center mb-4">Sign In</h1>
 
-					<form onSubmit={handleSubmit}>
+					<form onSubmit={handleLogin}>
 						{/* Username input */}
 						<label htmlFor="username" className="form-label">
 							Username:
@@ -291,22 +325,22 @@ export function LoginPage() {
 							type="text"
 							className="form-control mb-3"
 							id="username"
-							value={username}
-							onChange={(e) => setUsername(e.target.value)}
+							value={usernameInput}
+							onChange={(e) => setUsernameInput(e.target.value)}
 							placeholder="Username"
 						/>
 
 						{/* password input */}
 						<label htmlFor="password" className="form-label">
-							password:
+							Password:
 						</label>
 						<input
 							type="password"
 							className="form-control mb-4"
 							id="password"
-							value={password}
-							onChange={(e) => setPassword(e.target.value)}
-							placeholder="password"
+							value={passwordInput}
+							onChange={(e) => setPasswordInput(e.target.value)}
+							placeholder="Password"
 						/>
 
 						{/* Extra options row */}
@@ -316,9 +350,11 @@ export function LoginPage() {
 								<input
 									type="checkbox"
 									className="form-check-input"
-									id="rememberMe"
+									id="remember"
+									value={remember}
+									onChange={(e) => setRemember(e.target.checked)} // toggle checkbox
 								/>
-								<label htmlFor="rememberMe" className="form-check-label">
+								<label htmlFor="remember" className="form-check-label">
 									Remember me
 								</label>
 							</div>
@@ -505,7 +541,7 @@ export function SignUpPage() {
 									id="password"
 									value={password}
 									onChange={(e) => setPassword(e.target.value)}
-									placeholder="password"
+									placeholder="Password"
 								/>
 
 								{/* Submit button */}
