@@ -6,7 +6,6 @@ from .db import db
 from .api import api_bp
 from .auth import auth_bp
 import logging
-from flask_migrate import Migrate
 
 # Enable logging
 logging.basicConfig(level=logging.DEBUG)
@@ -48,10 +47,6 @@ def create_app():
         print("Database initialized (tables should already exist)")
         #db.create_all()  # Commented out - tables should already exist in production
         print("Database initialization complete")
-
-    # IMPORTANT: import models BEFORE initializing Migrate
-    from .models import GreenSpace, VisitorCenter, ActivityEvent, User
-    Migrate(app, db)   # enables `flask db ...` CLI
 
     print("Flask app created successfully!")
     return app
