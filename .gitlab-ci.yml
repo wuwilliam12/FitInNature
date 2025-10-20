@@ -46,9 +46,16 @@ deploy_frontend:
       fi
     # 3) Invalidate CloudFront
     - >
-      aws cloudfront create-invalidation
-      --distribution-id "$CF_DISTRIBUTION_ID"
-      --paths "/*"
+      aws cloudfront create-invalidation 
+      --distribution-id "$CF_DISTRIBUTION_ID" 
+      --paths "/index.html" "/"
+    - |
+      tries=0
+      until aws cloudfront create-invalidation --distribution-id "$CF_DISTRIBUTION_ID" --paths "/index.html" "/"; do
+        tries=$((tries+1))
+        [ $tries -ge 6 ] && echo "CloudFront invalidation failed after retries" && exit 1
+        sleep $((2**tries))  # 2,4,8,16,32,64s
+      done
 
 # ---------- BACKEND ----------
 backend_deploy:
