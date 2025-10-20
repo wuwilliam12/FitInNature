@@ -114,6 +114,9 @@ function Events() {
             <div className="row">
               {events.map((ev) => {
                 const eventSlug = encodeURIComponent(ev.name);
+                const phone = ev.contactphone && ev.contactphone !== "N/A" ? ev.contactphone : null;
+                const email = ev.contactemail && ev.contactemail !== "N/A" ? ev.contactemail : null;
+
                 return (
                   <div key={ev.id} className="col-md-4 mb-4">
                     <div className="card h-100 shadow-sm">
@@ -127,6 +130,8 @@ function Events() {
                           <li><strong>Date:</strong> {ev.date || "TBD"}</li>
                           <li><strong>Location:</strong> {ev.location || "N/A"}</li>
                           <li><strong>Cost:</strong> {ev.cost || "Free"}</li>
+                          <li><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</li>
+                          <li><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</li>
                         </ul>
                       </div>
                       <div className="card-footer text-center">

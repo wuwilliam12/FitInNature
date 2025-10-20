@@ -177,21 +177,8 @@ function Event_Instance() {
 
         <p><strong>Category:</strong> {event.category || event.type}</p>
         <p><strong>Date:</strong> {event.date || "TBD"}</p>
-        <p><strong>Contacts:</strong>{" "}
-          {phone || email ? (
-            <>
-              {phone ? (
-                <a href={`tel:${phone}`}>{phone}</a>
-              ) : "N/A"}
-              {phone && email && " | "}
-              {email ? (
-                <a href={`mailto:${email}`}>{email}</a>
-              ) : null}
-            </>
-          ) : (
-            "N/A"
-          )}
-        </p>
+        <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
+        <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
         <p><strong>Price:</strong> {event.priceLabel || event.cost || "N/A"}</p>
 
         {hostingPark ? (

@@ -131,6 +131,9 @@ function Centers_Instance() {
   const vc = enriched;
   const hostingPark = enriched?.related?.green_space || null;
   const relatedEvents = enriched?.related?.events || [];
+  const phone = vc.contactphone && vc.contactphone !== "N/A" ? vc.contactphone : null;
+  const email = vc.contactemail && vc.contactemail !== "N/A" ? vc.contactemail : null;
+  const state = vc.state ? vc.state : null;
 
   // `images_urls` may be a string of URLs joined by commas; handle both shapes
   const firstImage = firstImageFrom(vc.images);
@@ -140,9 +143,11 @@ function Centers_Instance() {
       <Navigation />
       <div className="container py-5">
         <h1>{vc.name}</h1>
-        <p><strong>State:</strong> {vc.state || "N/A"}</p>
+        <p><strong>State:</strong> {state || "N/A"}</p>
         <p><strong>Address:</strong> {vc.address || "N/A"}</p>
         <p><strong>Hours:</strong> {vc.hours || "See website for details"}</p>
+        <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
+        <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
         <p><strong>Amenities:</strong> {vc.amenities || "N/A"}</p>
 
         <div className="mt-3">

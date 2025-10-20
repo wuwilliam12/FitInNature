@@ -142,16 +142,8 @@ function Green_Spaces() {
                           <li><strong>States:</strong> {p.state || "N/A"}</li>
                           <li><strong>Cost:</strong> {p.entrance_fees || "N/A"}</li>
                           <li><strong>Hours:</strong> {p.hours || "See website"}</li>
-                          <li>
-                            <strong>Contacts:</strong>{" "}
-                            {phone || email ? (
-                              <>
-                                {phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}
-                                {phone && email && " | "}
-                                {email ? <a href={`mailto:${email}`}>{email}</a> : null}
-                              </>
-                            ) : "N/A"}
-                          </li>
+                          <li><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</li>
+                          <li><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</li>
                         </ul>
                       </div>
 
