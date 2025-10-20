@@ -66,6 +66,10 @@ backend_deploy:
     - |
       REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
       REMOTE_BACKEND="$REMOTE_ROOT/backend"
+
+      echo "[CI] Show local tree so paths are obvious:"
+      pwd && ls -la && echo && ls -la fit-in-nature && echo && ls -la fit-in-nature/backend
+
       echo "[CI] Remote prep: keep instance/, remove the rest..."
       ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_PREP'
       set -euo pipefail
@@ -74,7 +78,6 @@ backend_deploy:
       sudo mkdir -p "$REMOTE_ROOT"
       sudo chown -R ubuntu:ubuntu "$REMOTE_ROOT" || true
 
-      # Preserve instance (if present), delete everything else
       TMP_BKP="$REMOTE_ROOT/_instance_backup_$$"
       if [ -d "$REMOTE_BACKEND/instance" ]; then
         echo "[EC2] Preserving backend/instance -> $TMP_BKP"
@@ -82,7 +85,7 @@ backend_deploy:
         mv "$REMOTE_BACKEND/instance" "$TMP_BKP/instance"
       fi
 
-      echo "[EC2] Removing old backend tree (including nested backend/backend)..."
+      echo "[EC2] Removing old backend tree..."
       rm -rf "$REMOTE_BACKEND" || true
       mkdir -p "$REMOTE_BACKEND"
 
@@ -92,17 +95,17 @@ backend_deploy:
         rmdir "$TMP_BKP" || true
       fi
 
-      # Clean up any stray root-owned __pycache__
       sudo find "$REMOTE_ROOT" -type d -name "__pycache__" -prune -exec rm -rf {} + || true
       REMOTE_PREP
 
-      echo "[CI] Rsync ./backend -> $REMOTE_BACKEND"
+      echo "[CI] Rsync fit-in-nature/backend -> $REMOTE_BACKEND"
+      # 🔧 Correct source path below
       rsync -az --delete \
         --exclude '.venv/' \
         --exclude '**/__pycache__/**' \
         --exclude 'instance/**' \
         -e "ssh -i ~/.ssh/id_ec2" \
-        backend/ "$EC2_HOST:$REMOTE_BACKEND/"
+        fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
 
       echo "[CI] Build & run on EC2…"
       ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_CMDS'
@@ -110,39 +113,29 @@ backend_deploy:
       APP="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
       cd "$APP"
 
-      # Sanity: Dockerfile must be here
-      if [ ! -f Dockerfile ]; then
-        echo "[EC2] ERROR: Dockerfile not found in $APP"; ls -la; exit 1
-      fi
+      [ -f Dockerfile ] || { echo "[EC2] ERROR: Dockerfile not found in $APP"; ls -la; exit 1; }
 
       if ! command -v docker >/dev/null 2>&1; then
         sudo apt-get update -y && sudo apt-get install -y docker.io
         sudo systemctl enable --now docker
       fi
 
-      echo "[EC2] Stop old container"
       sudo docker rm -f backend || true
-
-      echo "[EC2] Build image"
       sudo docker build --no-cache -t backend "$APP"
 
-      echo "[EC2] Migrate"
       sudo docker run --rm --network=host \
         -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
         backend python3 recreate.py
 
-      echo "[EC2] Seed"
       sudo docker run --rm --network=host \
         -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
         backend python3 -m app.seed
 
-      echo "[EC2] Run app"
       sudo docker run -d --name backend --restart unless-stopped \
         --network=host \
         -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
         backend
 
-      echo "[EC2] Health check"
       for i in $(seq 1 30); do
         code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
         [ "$code" = "200" ] && echo "APP UP" && break

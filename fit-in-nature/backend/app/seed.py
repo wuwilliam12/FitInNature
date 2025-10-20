@@ -302,45 +302,6 @@ def seed_activities_events():
 
         page += 1
 
-    # # 2. Get activities from /activities endpoint
-    # activities_url = f'{BASE_URL}/activities?limit=500&api_key={NPS_API_KEY}'
-    # activities_response = requests.get(activities_url)
-    # activities_data = activities_response.json()
-
-    # for activity in activities_data['data']:
-    #     # Create activity entries from the activities endpoint
-    #     activity_event = ActivityEvent(
-    #         name=activity.get('name', 'Unknown Activity'),
-    #         eventid=None,
-    #         location='Various locations',
-    #         time=None,
-    #         date=None,
-    #         type='Activity',
-    #         category=None,
-    #         cost='Varies'
-    #     )
-    #     db.session.add(activity_event)
-    #     total_seeded += 1
-
-    # # 3. Get things to do from /thingstodo endpoint
-    # things_url = f'{BASE_URL}/thingstodo?limit=500&api_key={NPS_API_KEY}'
-    # things_response = requests.get(things_url)
-    # things_data = things_response.json()
-
-    # for thing in things_data['data']:
-    #     activity_event = ActivityEvent(
-    #         name=thing.get('title', 'Unknown'),
-    #         eventid=None,
-    #         location=None,
-    #         time=None,
-    #         date=None,
-    #         type='Things To Do',
-    #         category=None,
-    #         cost='Varies'
-    #     )
-    #     db.session.add(activity_event)
-    #     total_seeded += 1
-
     db.session.commit()
     print(f"Seeded {total_seeded} activities/events from /events, dropped(no matching parkcode)={dropped}")
 

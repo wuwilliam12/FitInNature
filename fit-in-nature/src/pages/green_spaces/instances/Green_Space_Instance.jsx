@@ -106,7 +106,7 @@ function Green_Space_Instance() {
       ? `https://www.google.com/maps?q=${lat},${lon}&z=14&output=embed`
       : null;
   const showMapSection = !!mapSrc;
-  
+
   useEffect(() => {
     let cancelled = false;
 
@@ -191,21 +191,12 @@ function Green_Space_Instance() {
         .filter((vc) => getCode(vc) === sc)
         .sort((a, b) => (a?.name || "").localeCompare(b?.name || ""));
 
-        
-      // helpful debug — remove once you see matches
-      console.log("[GS Instance] space:", space?.name, "parkcode:", sc);
-      console.log("[GS Instance] events fetched:", allEvents.length, "events matched:", eventsForPark.length);
-      console.log("[GS Instance] visitor centers fetched:", allVCs.length, "vcs matched:", vcsForPark.length);
-
       if (!cancelled) {
         setRelatedEvents(eventsForPark);
         setRelatedVisitorCenters(vcsForPark);
 
         const vcCodes = allVCs.map((vc) => getCode(vc));
         const nonEmptyVcCodes = vcCodes.filter(Boolean);
-        console.log("[VC DEBUG] total:", allVCs.length, "with non-empty parkcode:", nonEmptyVcCodes.length);
-        console.log("[VC DEBUG] sample (first 3):", allVCs.slice(0, 3));
-
         setLoadingRelated(false);
       }
     }
@@ -245,6 +236,7 @@ function Green_Space_Instance() {
       <div className="container py-5">
         <h1>{space.name}</h1>
         <p><strong>Address:</strong> {space.address || "N/A"}</p>
+        <p><strong>States:</strong> {space.state || "N/A"}</p>
         <p><strong>Cost:</strong> {space.cost}</p>
         <p><strong>Hours of Operation:</strong> {space.hours}</p>
         <p>
@@ -253,6 +245,7 @@ function Green_Space_Instance() {
           {space.phone && space.email && space.email !== "N/A" ? " | " : ""}
           {space.email && space.email !== "N/A" ? <a href={`mailto:${space.email}`}>{space.email}</a> : (!space.phone && "N/A")}
         </p>
+        <p><strong>Website:</strong> {space.url || "N/A"}</p>
 
         <hr />
         <h4 className="mt-4">Events at this Park</h4>
@@ -297,10 +290,6 @@ function Green_Space_Instance() {
           <p><strong>No visitor centers listed for this park.</strong></p>
         )}
 
-        <hr />
-        <h4>Description</h4>
-        <p>{space.description}</p>
-
         {coordsForForecast ? (
           <ForecastCard location={coordsForForecast} />
         ) : (
@@ -308,6 +297,23 @@ function Green_Space_Instance() {
             No map coordinates available for this green space.
           </div>
         )}
+
+        <hr />
+        <h4>Description</h4>
+        <p>{space.description}</p>
+
+        <hr />
+        <h4>Activities</h4>
+        <p>{space.activities || "N/A"}</p>
+
+        <hr />
+        <h4>Topics</h4>
+        <p>{space.topics || "N/A"}</p>
+
+        <hr />
+        <h4>Directions</h4>
+        <p><strong>Information:</strong> {space.directions || "N/A"}</p>
+        <p><strong>Link:</strong> {space.directionsurl || "N/A"}</p>
 
         <br />
 
