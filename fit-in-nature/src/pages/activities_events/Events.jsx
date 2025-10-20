@@ -33,42 +33,70 @@ function Events() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, sortBy, perPage]);
 
-  // 3) Fetch with current page/sort
+  // 3) Fetch with current page/sort (poll until data exists)
   useEffect(() => {
-    const fetchEvents = async () => {
+    let cancelled = false;
+    let timerId;
+
+    async function fetchOnce({ signal }) {
+      const baseUrl =
+        process.env.NODE_ENV === "production"
+          ? "https://cs373-backend.fitinnature.me"
+          : "http://localhost:8080";
+
+      const [field, dirTxt] = (sortBy || "date a-z").split(" ");
+      const params = new URLSearchParams({
+        page: String(page),
+        per_page: String(perPage),
+        sort: field, // "date" | "name" | "category"
+        order: dirTxt?.includes("z-a") ? "desc" : "asc",
+      });
+
+      const res = await fetch(`${baseUrl}/api/activities-events?${params}`, { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function poll(attempt = 0, delayMs = 1000) {
+      if (cancelled) return;
       setLoading(true);
+
+      const controller = new AbortController();
       try {
-        const baseUrl =
-          process.env.NODE_ENV === "production"
-            ? "https://cs373-backend.fitinnature.me"
-            : "http://localhost:8080";
+        const json = await fetchOnce({ signal: controller.signal });
 
-        const [field, dirTxt] = (sortBy || "date a-z").split(" ");
-        const params = new URLSearchParams({
-          page: String(page),
-          per_page: String(perPage),
-          sort: field, // "date" | "name" | "category"
-          order: dirTxt?.includes("z-a") ? "desc" : "asc",
-        });
+        const items = json?.items ?? [];
+        const tp = json?.total_pages ?? 1;
+        const ti = json?.total_items ?? 0;
 
-        const res = await fetch(`${baseUrl}/api/activities-events?${params}`);
-        const json = await res.json();
+        // Consider "ready" when there is any data (or pages > 1).
+        const ready = items.length > 0 || ti > 0 || tp > 1;
 
-        setEvents(json.items || []);
-        setTotalPages(json.total_pages || 1);
-        setTotalItems(json.total_items || 0);
-
-        // If the current page is now out of range (e.g., data changed), snap back
-        const tp = json.total_pages || 1;
-        if (page > tp) setPage(tp);
-      } catch (err) {
-        console.error("Error fetching activities/events:", err);
-      } finally {
-        setLoading(false);
+        if (ready) {
+          if (cancelled) return;
+          setEvents(items);
+          setTotalPages(tp || 1);
+          setTotalItems(ti || 0);
+          if (page > (tp || 1)) setPage(tp || 1);
+          setLoading(false);
+          return; // stop polling
+        }
+      } catch (e) {
+        // Network/5xx while DB warms up: keep polling
+        // console.debug("poll error (will retry):", e);
       }
-    };
 
-    fetchEvents();
+      // schedule next try with backoff
+      const nextDelay = Math.min(10000, Math.floor(delayMs * 1.6)); // cap at 10s
+      timerId = setTimeout(() => poll(attempt + 1, nextDelay), nextDelay);
+    }
+
+    poll();
+
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+    };
   }, [page, perPage, sortBy]);
 
   return (

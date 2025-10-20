@@ -8,10 +8,8 @@ function Green_Spaces() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const perPage = 15;
-
-  // Init from URL
   const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-  const initialSort = searchParams.get("sort") || "name a-z";      // matches your select values
+  const initialSort = searchParams.get("sort") || "name a-z";
   const initialCost = searchParams.get("cost") || "all";
 
   const [spaces, setSpaces] = useState([]);
@@ -21,14 +19,15 @@ function Green_Spaces() {
   const [page, setPage] = useState(initialPage);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const [statusMsg, setStatusMsg] = useState(""); // optional: show what's happening
 
-  // Keep URL in sync when state changes
+  // keep URL in sync
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
     next.set("page", String(page));
     next.set("sort", sortBy);
     next.set("cost", costFilter);
-    next.set("per_page", String(perPage)); // optional
+    next.set("per_page", String(perPage));
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
@@ -36,41 +35,87 @@ function Green_Spaces() {
   }, [page, sortBy, costFilter, perPage]);
 
   useEffect(() => {
-    const fetchSpaces = async () => {
+    let cancelled = false;
+    const ac = new AbortController();
+
+    async function sleep(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+
+    async function fetchOnce() {
+      const baseUrl =
+        process.env.NODE_ENV === "production"
+          ? "https://cs373-backend.fitinnature.me"
+          : "http://localhost:8080";
+
+      const [field, dirTxt] = (sortBy || "name a-z").split(" ");
+      const params = new URLSearchParams({
+        page: String(page),
+        per_page: String(perPage),
+        sort: field,
+        order: dirTxt?.includes("z-a") ? "desc" : "asc",
+        cost: costFilter,
+      });
+
+      const res = await fetch(`${baseUrl}/api/green-spaces?${params}`, {
+        signal: ac.signal,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function loadWithPolling() {
       setLoading(true);
-      try {
-        const baseUrl =
-          process.env.NODE_ENV === "production"
-            ? "https://cs373-backend.fitinnature.me"
-            : "http://localhost:8080";
+      setStatusMsg("");
 
-        const [field, dirTxt] = (sortBy || "name a-z").split(" ");
-        const params = new URLSearchParams({
-          page: String(page),
-          per_page: String(perPage),
-          sort: field,                                 // "name" | "state" | "type"
-          order: dirTxt?.includes("z-a") ? "desc" : "asc",
-          cost: costFilter,                            // "all" | "free" | "paid"
-        });
+      // backoff schedule (in ms). You can tweak or extend
+      const delays = [1000, 2000, 4000, 8000, 12000, 15000, 15000, 15000];
+      let attempt = 0;
 
-        const res = await fetch(`${baseUrl}/api/green-spaces?${params}`);
-        const json = await res.json();
+      while (!cancelled) {
+        try {
+          const json = await fetchOnce();
+          const items = json?.items ?? [];
+          const count = json?.total_items ?? items.length ?? 0;
 
-        setSpaces(json.items || []);
-        setTotalPages(json.total_pages || 1);
-        setTotalItems(json.total_items || 0);
+          // if DB is seeded (or any data exists), render and stop loading
+          if (count > 0) {
+            if (cancelled) return;
+            setSpaces(items);
+            setTotalPages(json.total_pages || 1);
+            setTotalItems(count);
 
-        // If current page exceeds new totalPages (e.g., filter change), snap back
-        if ((json.total_pages || 1) < page) {
-          setPage(Math.max(1, json.total_pages || 1));
+            // if current page > new totalPages (filter change), snap back
+            if ((json.total_pages || 1) < page) {
+              setPage(Math.max(1, json.total_pages || 1));
+            }
+
+            setLoading(false);
+            setStatusMsg("");
+            return;
+          }
+
+          // no items yet -> keep polling
+          setStatusMsg("Preparing data on server… (waiting for seed)");
+        } catch (e) {
+          // network / 5xx / aborted → keep polling unless unmounted
+          if (cancelled || ac.signal.aborted) return;
+          setStatusMsg("Backend not ready… retrying");
         }
-      } catch (err) {
-        console.error("Error fetching green spaces:", err);
-      } finally {
-        setLoading(false);
+
+        // wait with backoff
+        const wait = delays[Math.min(attempt, delays.length - 1)];
+        attempt += 1;
+        await sleep(wait);
       }
+    }
+
+    loadWithPolling();
+
+    return () => {
+      cancelled = true;
+      ac.abort();
     };
-    fetchSpaces();
   }, [page, perPage, sortBy, costFilter]);
 
   return (
@@ -84,10 +129,11 @@ function Green_Spaces() {
             <div className="spinner-border" role="status">
               <span className="visually-hidden">Loading...</span>
             </div>
-            <p>Loading parks...</p>
+            <p>{statusMsg || "Loading parks..."}</p>
           </div>
         ) : (
           <>
+            {/* controls */}
             <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
               <p className="mb-3 mb-md-0">
                 <strong>Total parks:</strong> {totalItems}
@@ -98,7 +144,7 @@ function Green_Spaces() {
                 <select
                   id="sortBy"
                   value={sortBy}
-                  onChange={(e) => { setSortBy(e.target.value); setPage(1); }} // reset page on sort change
+                  onChange={(e) => { setSortBy(e.target.value); setPage(1); }}
                   className="form-select d-inline-block w-auto"
                 >
                   <option value="name a-z">Name (A–Z)</option>
@@ -109,7 +155,7 @@ function Green_Spaces() {
                 <select
                   id="costFilter"
                   value={costFilter}
-                  onChange={(e) => { setCostFilter(e.target.value); setPage(1); }} // reset page on filter change
+                  onChange={(e) => { setCostFilter(e.target.value); setPage(1); }}
                   className="form-select d-inline-block w-auto"
                 >
                   <option value="all">All</option>
@@ -119,6 +165,7 @@ function Green_Spaces() {
               </div>
             </div>
 
+            {/* grid */}
             <div className="row">
               {spaces.map((p) => {
                 const parkSlug = encodeURIComponent(p.name);
@@ -147,10 +194,7 @@ function Green_Spaces() {
                       </div>
 
                       <div className="card-footer text-center">
-                        <Link
-                          to={`/models/green_spaces/instances/${parkSlug}`}
-                          className="btn btn-primary"
-                        >
+                        <Link to={`/models/green_spaces/instances/${parkSlug}`} className="btn btn-primary">
                           View {p.name}
                         </Link>
                       </div>
@@ -160,34 +204,19 @@ function Green_Spaces() {
               })}
             </div>
 
+            {/* pagination */}
             <div className="d-flex justify-content-center align-items-center mt-4 gap-2">
-              <button
-                className="btn btn-outline-secondary"
-                disabled={page <= 1}
-                onClick={() => setPage(1)}
-              >
+              <button className="btn btn-outline-secondary" disabled={page <= 1} onClick={() => setPage(1)}>
                 « Start
               </button>
-              <button
-                className="btn btn-outline-secondary"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
+              <button className="btn btn-outline-secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
                 ‹ Prev
               </button>
               <span className="mx-2">Page <strong>{page}</strong> of <strong>{totalPages}</strong></span>
-              <button
-                className="btn btn-outline-secondary"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              >
+              <button className="btn btn-outline-secondary" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
                 Next ›
               </button>
-              <button
-                className="btn btn-outline-secondary"
-                disabled={page >= totalPages}
-                onClick={() => setPage(totalPages)}
-              >
+              <button className="btn btn-outline-secondary" disabled={page >= totalPages} onClick={() => setPage(totalPages)}>
                 End »
               </button>
             </div>

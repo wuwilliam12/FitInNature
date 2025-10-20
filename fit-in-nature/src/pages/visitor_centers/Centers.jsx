@@ -29,39 +29,75 @@ function Centers() {
     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
   }, [page, sortBy, perPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 3) Fetch with current page/sort — poll until data is ready
   useEffect(() => {
-    const fetchCenters = async () => {
+    let cancelled = false;
+    let timerId;
+
+    const baseUrl =
+      process.env.NODE_ENV === "production"
+        ? "https://cs373-backend.fitinnature.me"
+        : "http://localhost:8080";
+
+    async function fetchOnce({ signal }) {
+      const [field, dirTxt] = (sortBy || "name a-z").split(" "); // "name a-z"
+      const params = new URLSearchParams({
+        page: String(page),
+        per_page: String(perPage),
+        sort: field,
+        order: dirTxt?.includes("z-a") ? "desc" : "asc",
+      });
+
+      const res = await fetch(`${baseUrl}/api/visitor-centers?${params}`, { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function isReady(json) {
+      const items = json?.items ?? [];
+      const tp = json?.total_pages ?? 1;
+      const ti = json?.total_items ?? 0;
+      return items.length > 0 || ti > 0 || tp > 1;
+    }
+
+    async function poll(delayMs = 1000) {
+      if (cancelled) return;
       setLoading(true);
+
+      const controller = new AbortController();
       try {
-        const baseUrl =
-          process.env.NODE_ENV === "production"
-            ? "https://cs373-backend.fitinnature.me"
-            : "http://localhost:8080";
+        const json = await fetchOnce({ signal: controller.signal });
 
-        const [field, dirTxt] = (sortBy || "name a-z").split(" "); // "name a-z"
-        const params = new URLSearchParams({
-          page: String(page),
-          per_page: String(perPage),
-          sort: field,
-          order: dirTxt?.includes("z-a") ? "desc" : "asc",
-        });
+        if (isReady(json)) {
+          if (cancelled) return;
 
-        const res = await fetch(`${baseUrl}/api/visitor-centers?${params}`);
-        const json = await res.json();
+          const items = json.items || [];
+          const tp = json.total_pages || 1;
+          const ti = json.total_items || 0;
 
-        setVisitorCenters(json.items || []);
-        setTotalPages(json.total_pages || 1);
-        setTotalItems(json.total_items || 0);
-
-        // Guard: if current page > totalPages (e.g., data changed), snap back
-        if ((json.total_pages || 1) < page) setPage(Math.max(1, json.total_pages || 1));
-      } catch (err) {
-        console.error("Error fetching visitor centers:", err);
-      } finally {
-        setLoading(false);
+          setVisitorCenters(items);
+          setTotalPages(tp);
+          setTotalItems(ti);
+          if (page > tp) setPage(tp);
+          setLoading(false);
+          return; // stop polling
+        }
+      } catch (e) {
+        // Network/server error while backend warms up — keep polling
+        // console.debug("centers poll retry:", e);
       }
+
+      // Backoff and retry (cap at 10s)
+      const nextDelay = Math.min(10000, Math.floor(delayMs * 1.6));
+      timerId = setTimeout(() => poll(nextDelay), nextDelay);
+    }
+
+    poll();
+
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
     };
-    fetchCenters();
   }, [page, perPage, sortBy]);
 
   return (

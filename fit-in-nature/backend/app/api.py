@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request
 from .models import GreenSpace, VisitorCenter, ActivityEvent
-from sqlalchemy import or_, and_
+from sqlalchemy import or_, and_, case
 import json, re, ast
 
 api_bp = Blueprint("api", __name__)
@@ -141,6 +141,19 @@ def format_hours(hours):
     # 3) Render
     return "\n".join(f"{abbr}: {val}" for abbr, val in items)
     
+def order_by_nulls_last(q, col, direction: str, id_col):
+    """
+    Emulate NULLS LAST in MySQL:
+    1) order by (col IS NULL) ASC  -> non-NULLs first, NULLs last
+    2) then order by col in the requested direction
+    3) stable tie-breaker by id
+    """
+    is_null_key = col.is_(None)   # boolean expression
+    if direction == "desc":
+        return q.order_by(is_null_key.asc(), col.desc(), id_col.asc())
+    else:
+        return q.order_by(is_null_key.asc(), col.asc(),  id_col.asc())
+
 
 # ---------- GREEN SPACES ----------
 @api_bp.route("/green-spaces", methods=["GET"])
@@ -218,13 +231,8 @@ def get_green_spaces():
             )
         )
 
-    col = (
-        GreenSpace.state if sort == "state"
-        else GreenSpace.type if sort == "type"
-        else GreenSpace.name
-    )
-    order_expr = col.desc().nullslast() if order == "desc" else col.asc().nullslast()
-    q = q.order_by(order_expr, GreenSpace.id.asc())
+    col = (GreenSpace.state if sort == "state" else GreenSpace.type if sort == "type" else GreenSpace.name)
+    q  = order_by_nulls_last(q, col, order, GreenSpace.id)
 
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     green_spaces = pagination.items
@@ -338,8 +346,7 @@ def get_visitor_centers():
 
     q = VisitorCenter.query
     col = VisitorCenter.state if sort == "state" else VisitorCenter.name
-    order_expr = col.desc().nullslast() if order == "desc" else col.asc().nullslast()
-    q = q.order_by(order_expr, VisitorCenter.id.asc())
+    q  = order_by_nulls_last(q, col, order, VisitorCenter.id)
 
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     visitor_centers = pagination.items
@@ -454,6 +461,7 @@ def get_activities_events():
         col = ActivityEvent.type
     else:
         col = ActivityEvent.date
+    q  = order_by_nulls_last(q, col, order, ActivityEvent.id)
 
     order_expr = col.desc().nullslast() if order == "desc" else col.asc().nullslast()
     q = q.order_by(order_expr, ActivityEvent.id.asc())
