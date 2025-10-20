@@ -12,33 +12,32 @@ cache:
     - fit-in-nature/.npm/
   policy: pull-push
 
-# ---------- FRONTEND ----------
+# ---------- BUILD ----------
 build:
   stage: build
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/node:18-alpine
+  image: node:18-alpine
   variables:
     PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
     PATH: "$PNPM_HOME:$PATH"
-  cache:
-    key:
-      files:
-        - fit-in-nature/pnpm-lock.yaml
-    paths:
-      - fit-in-nature/.pnpm-store/
   before_script:
     - cd fit-in-nature
     - corepack enable
     - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
+    # make registry pulls more resilient
+    - pnpm config set fetch-retries 5
+    - pnpm config set fetch-retry-factor 2
+    - pnpm config set fetch-retry-maxtimeout 120000
   script:
     - pnpm install --frozen-lockfile
     - CI=false pnpm build
+    - echo "OUT_DIR=build" > ../build.env
   artifacts:
     reports: { dotenv: build.env }
     paths:
       - fit-in-nature/build
     expire_in: 1 week
   
-
+# ---------- FRONTEND ----------
 deploy_frontend:
   stage: deploy
   image: alpine:3.20
