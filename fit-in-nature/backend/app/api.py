@@ -234,12 +234,13 @@ def get_visitor_centers():
         gs = GreenSpace.query.filter(GreenSpace.parkcode == vc.parkcode).first()
 
         name = vc.name
-        if name == "Visitor Center" and gs:
+        if (name == "Visitor Center" and gs):
             name = f"{gs.name} Visitor Center"
 
         item = {
             "id": vc.id,
             "name": name,
+            "location": gs.name if gs else name,
             "state": vc.state,
             "parkcode": vc.parkcode,
             "directions": vc.directions,
@@ -291,12 +292,13 @@ def get_visitor_centers():
     for vc in visitor_centers:
         gs = GreenSpace.query.filter(GreenSpace.parkcode == vc.parkcode).first()
         name = vc.name
-        if name == "Visitor Center" and gs:
+        if (name == "Visitor Center" and gs):
             name = f"{gs.name} Visitor Center"
 
         items.append({
             "id": vc.id,
             "name": name,
+            "location": gs.name if gs else name,
             "state": vc.state,
             "parkcode": vc.parkcode,
             "directions": vc.directions,

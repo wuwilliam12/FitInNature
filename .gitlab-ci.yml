@@ -65,35 +65,55 @@ backend_deploy:
   script:
     - |
       REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
-
-      echo "[CI] Pre-flight ownership & cleanup (remote)…"
-      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_FIX'
+      REMOTE_BACKEND="$REMOTE_ROOT/backend"
+      echo "[CI] Remote prep: keep instance/, remove the rest..."
+      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_PREP'
       set -euo pipefail
       REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
-      mkdir -p "$REMOTE_ROOT"
-      # make sure ubuntu owns the tree so rsync can delete/replace files
+      REMOTE_BACKEND="$REMOTE_ROOT/backend"
+      sudo mkdir -p "$REMOTE_ROOT"
       sudo chown -R ubuntu:ubuntu "$REMOTE_ROOT" || true
-      # optional: remove root-owned __pycache__ created by previous runs
-      sudo find "$REMOTE_ROOT" -type d -name "__pycache__" -prune -exec rm -rf {} + || true
-      REMOTE_FIX
 
-      echo "[CI] Rsync repo → server (exclude state & caches)…"
-      # sync the WHOLE repo to REMOTE_ROOT (avoid backend/backend nesting)
+      # Preserve instance (if present), delete everything else
+      TMP_BKP="$REMOTE_ROOT/_instance_backup_$$"
+      if [ -d "$REMOTE_BACKEND/instance" ]; then
+        echo "[EC2] Preserving backend/instance -> $TMP_BKP"
+        mkdir -p "$TMP_BKP"
+        mv "$REMOTE_BACKEND/instance" "$TMP_BKP/instance"
+      fi
+
+      echo "[EC2] Removing old backend tree (including nested backend/backend)..."
+      rm -rf "$REMOTE_BACKEND" || true
+      mkdir -p "$REMOTE_BACKEND"
+
+      if [ -d "$TMP_BKP/instance" ]; then
+        echo "[EC2] Restoring instance/"
+        mv "$TMP_BKP/instance" "$REMOTE_BACKEND/instance"
+        rmdir "$TMP_BKP" || true
+      fi
+
+      # Clean up any stray root-owned __pycache__
+      sudo find "$REMOTE_ROOT" -type d -name "__pycache__" -prune -exec rm -rf {} + || true
+      REMOTE_PREP
+
+      echo "[CI] Rsync ./backend -> $REMOTE_BACKEND"
       rsync -az --delete \
-        --exclude '.git/' \
-        --exclude 'backend/.venv/' \
-        --exclude 'frontend/node_modules/' \
+        --exclude '.venv/' \
         --exclude '**/__pycache__/**' \
-        --exclude 'backend/instance/**' \
+        --exclude 'instance/**' \
         -e "ssh -i ~/.ssh/id_ec2" \
-        ./ "$EC2_HOST:$REMOTE_ROOT/"
+        backend/ "$EC2_HOST:$REMOTE_BACKEND/"
 
       echo "[CI] Build & run on EC2…"
       ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_CMDS'
       set -euo pipefail
-      ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
-      APP="$ROOT/backend"
+      APP="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
       cd "$APP"
+
+      # Sanity: Dockerfile must be here
+      if [ ! -f Dockerfile ]; then
+        echo "[EC2] ERROR: Dockerfile not found in $APP"; ls -la; exit 1
+      fi
 
       if ! command -v docker >/dev/null 2>&1; then
         sudo apt-get update -y && sudo apt-get install -y docker.io

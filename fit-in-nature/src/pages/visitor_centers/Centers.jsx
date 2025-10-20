@@ -100,26 +100,41 @@ function Centers() {
             </div>
 
             <div className="row">
-              {visitorCenters.map((vc) => (
-                <div key={vc.id} className="col-md-4 mb-4">
-                  <div className="card h-100 shadow-sm">
-                    <div className="card-body">
-                      <h5 className="card-title"><strong>Name:</strong> {vc.name}</h5>
-                      <ul className="list-unstyled">
-                        <li><strong>State:</strong> {vc.state || "N/A"}</li>
-                        <li><strong>Location:</strong> {vc.location || "N/A"}</li>
-                        <li><strong>Hours:</strong> {vc.hours || "See website"}</li>
-                        <li><strong>Amenities:</strong> {vc.amenities || "N/A"}</li>
-                      </ul>
-                    </div>
-                    <div className="card-footer text-center">
-                      <Link to={`/models/visitor_centers/instances/${encodeURIComponent(vc.id)}`} className="btn btn-primary">
-                        View {vc.name}
-                      </Link>
+              {visitorCenters.map((vc) => {
+                const phone = vc.contactphone && vc.contactphone !== "N/A" ? vc.contactphone : null;
+                const email = vc.contactemail && vc.contactemail !== "N/A" ? vc.contactemail : null;
+
+                return (
+                  <div key={vc.id} className="col-md-4 mb-4">
+                    <div className="card h-100 shadow-sm">
+                      <div className="card-body">
+                        <h5 className="card-title"><strong>Name:</strong> {vc.name}</h5>
+                        <ul className="list-unstyled">
+                          <li><strong>State:</strong> {vc.state || "N/A"}</li>
+                          <li><strong>Location:</strong> {vc.location || "N/A"}</li>
+                          <li><strong>Hours:</strong> {vc.hours || "See website"}</li>
+                          <li>
+                            <strong>Contacts:</strong>{" "}
+                            
+                            {phone || email ? (
+                              <>
+                                {phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}
+                                {phone && email && " | "}
+                                {email ? <a href={`mailto:${email}`}>{email}</a> : null}
+                              </>
+                            ) : "N/A"}
+                          </li>
+                        </ul>
+                      </div>
+                      <div className="card-footer text-center">
+                        <Link to={`/models/visitor_centers/instances/${encodeURIComponent(vc.id)}`} className="btn btn-primary">
+                          View {vc.name}
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="d-flex justify-content-center align-items-center mt-4 gap-2">

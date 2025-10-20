@@ -140,6 +140,7 @@ function Green_Spaces() {
                         <ul className="list-unstyled">
                           <li><strong>Address:</strong> {p.address || "N/A"}</li>
                           <li><strong>Cost:</strong> {p.entrance_fees || "N/A"}</li>
+                          <li><strong>Hours:</strong> {p.hours || "See website"}</li>
                           <li>
                             <strong>Contacts:</strong>{" "}
                             {phone || email ? (

@@ -144,6 +144,7 @@ class VisitorCenter(db.Model, TimestampMixin, _ImagesMixin):
     )
 
     state: Mapped[str | None] = mapped_column(String(64), index=True)
+    location: Mapped[str | None] = mapped_column(Text)
     directions: Mapped[str | None] = mapped_column(Text)
     directionsurl: Mapped[str | None] = mapped_column(Text)
     coordinates: Mapped[str | None] = mapped_column(Text)
