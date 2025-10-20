@@ -455,16 +455,23 @@ def get_activities_events():
             )
         )
 
+    # --- Sort column mapping ---
     if sort == "name":
         col = ActivityEvent.name
     elif sort == "category":
         col = ActivityEvent.type
     else:
         col = ActivityEvent.date
-    q  = order_by_nulls_last(q, col, order, ActivityEvent.id)
 
-    order_expr = col.desc().nullslast() if order == "desc" else col.asc().nullslast()
-    q = q.order_by(order_expr, ActivityEvent.id.asc())
+    # Clear any previous ORDER BY to avoid duplicates
+    q = q.order_by(None)
+
+    # Portable "NULLS LAST" style ordering for MySQL:
+    # Put NULLs last by ordering first on col IS NULL, then on the column.
+    if order == "desc":
+        q = q.order_by(col.is_(None), col.desc(), ActivityEvent.id.asc())
+    else:
+        q = q.order_by(col.is_(None), col.asc(), ActivityEvent.id.asc())
 
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     activities_events = pagination.items
