@@ -7,9 +7,9 @@ variables:
 cache:
   key:
     files:
-      - fit-in-nature/package-lock.json
+      - fit-in-nature/pnpm-lock.yaml
   paths:
-    - fit-in-nature/.npm/
+    - fit-in-nature/.pnpm-store/
   policy: pull-push
 
 # ---------- BUILD ----------
@@ -28,7 +28,7 @@ build:
     - pnpm config set fetch-retry-factor 2
     - pnpm config set fetch-retry-maxtimeout 120000
   script:
-    - pnpm install --frozen-lockfile
+    - pnpm install --no-frozen-lockfile
     - CI=false pnpm build
     - echo "OUT_DIR=build" > ../build.env
   artifacts:
