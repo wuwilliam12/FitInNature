@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request
 from .models import GreenSpace, VisitorCenter, ActivityEvent
-from datetime import date
+from sqlalchemy import or_, and_
+import json, re
 
 api_bp = Blueprint("api", __name__)
 
@@ -18,23 +19,93 @@ def api_root():
     }), 200
 
 
+# ---------- HELPERS ----------
+def _gs_min(gs):
+    return None if not gs else {
+        "id": gs.id,
+        "name": gs.name,
+        "parkcode": gs.parkcode,
+        "frontend_url": f"/models/green_spaces/instances/{gs.id}",
+    }
+
+def _vc_min(vc):
+    return {
+        "id": vc.id,
+        "name": vc.name,
+        "parkcode": vc.parkcode,
+        "frontend_url": f"/models/visitor_centers/instances/{vc.id}",
+    }
+
+def _ae_min(ae, park_name=None):
+    return {
+        "id": ae.id,
+        "name": ae.name,
+        "parkcode": ae.parkcode,
+        "relatedPark": park_name,
+        "frontend_url": f"/models/activities_events/instances/{ae.id}",
+    }
+
+def _images_out(val):
+    """Return a list[str] regardless of how images are stored (list/dicts/CSV/JSON)."""
+    if not val:
+        return []
+
+    if isinstance(val, list):
+        out = []
+        for v in val:
+            if isinstance(v, str) and v.strip():
+                out.append(v.strip())
+            elif isinstance(v, dict) and v.get("url"):
+                out.append(v["url"].strip())
+        return out
+
+    if isinstance(val, str):
+        try:
+            data = json.loads(val)
+            return _images_out(data)
+        except Exception:
+            return [s.strip() for s in val.split(",") if s.strip()]
+
+    return []
+
+_num = r"[+-]?\d+(?:\.\d+)?"
+
+def _parse_latlong(s: str | None):
+    """Return (lat, lng) if 'lat:xx, long:yy' else (None, None)."""
+    if not s or not isinstance(s, str):
+        return (None, None)
+    m = re.search(rf"lat:\s*({_num})\s*,\s*lon?g:\s*({_num})", s, re.I)
+    if not m:
+        return (None, None)
+    try:
+        return (float(m.group(1)), float(m.group(2)))
+    except Exception:
+        return (None, None)
+
+def _has_digit(col):
+    return or_(*[col.ilike(f"%{d}%") for d in "0123456789"])
+
+
 # ---------- GREEN SPACES ----------
 @api_bp.route("/green-spaces", methods=["GET"])
 def get_green_spaces():
-    page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 50, type=int)
+    item_id = request.args.get("id", type=int)
+    include_related = request.args.get("include_related", "0") in ("1", "true", "True")
 
-    pagination = GreenSpace.query.paginate(page=page, per_page=per_page, error_out=False)
-    green_spaces = pagination.items
+    # ---- SINGLE ITEM (FIXED) ----
+    if item_id is not None:
+        gs = GreenSpace.query.get_or_404(item_id)
+        lat, lng = _parse_latlong(gs.coordinates)
 
-    items = []
-    for gs in green_spaces:
-        items.append({
+        item = {
             "id": gs.id,
             "name": gs.name,
             "type": gs.type,
             "parkcode": gs.parkcode,
             "coordinates": gs.coordinates,
+            "lat": lat,
+            "lng": lng,
+            "coordinates_pair": (f"{lat},{lng}" if lat is not None and lng is not None else None),
             "address": gs.address,
             "state": gs.state,
             "directions": gs.directions,
@@ -42,15 +113,106 @@ def get_green_spaces():
             "activities": gs.activities,
             "topics": gs.topics,
             "entrance_fees": gs.entrance_fees,
+            "cost": gs.entrance_fees,
             "url": gs.url,
             "contactphone": gs.contactphone,
             "contactemail": gs.contactemail,
+            "phone": gs.contactphone,
+            "email": gs.contactemail,
             "hours": gs.hours,
             "description": gs.description,
-            "images_urls": gs.images_urls,
+            # IMPORTANT: use normalized property
+            "images": _images_out(gs.images),
             "created_at": gs.created_at.isoformat() if gs.created_at else None,
-            "updated_at": gs.updated_at.isoformat() if gs.updated_at else None
-        })
+            "updated_at": gs.updated_at.isoformat() if gs.updated_at else None,
+        }
+
+        if include_related:
+            evs = ActivityEvent.query.filter(ActivityEvent.parkcode == gs.parkcode).all()
+            vcs = VisitorCenter.query.filter(VisitorCenter.parkcode == gs.parkcode).all()
+            item["related"] = {
+                "events": [_ae_min(e, park_name=gs.name) for e in evs],
+                "visitor_centers": [_vc_min(vc) for vc in vcs],
+            }
+
+        return jsonify(item), 200
+
+    # ---- LIST + FILTERS ----
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 50, type=int)
+    sort = (request.args.get("sort") or "name").lower()     # name|state|type
+    order = (request.args.get("order") or "asc").lower()
+    cost = (request.args.get("cost") or "all").lower()      # all|free|paid
+
+    q = GreenSpace.query
+
+    if cost == "free":
+        q = q.filter(
+            or_(
+                GreenSpace.entrance_fees.ilike("%free%"),
+                GreenSpace.entrance_fees == "0",
+                GreenSpace.entrance_fees == "0.0",
+            )
+        )
+    elif cost == "paid":
+        q = q.filter(
+            and_(
+                ~GreenSpace.entrance_fees.ilike("%free%"),
+                _has_digit(GreenSpace.entrance_fees),
+            )
+        )
+
+    col = (
+        GreenSpace.state if sort == "state"
+        else GreenSpace.type if sort == "type"
+        else GreenSpace.name
+    )
+    order_expr = col.desc().nullslast() if order == "desc" else col.asc().nullslast()
+    q = q.order_by(order_expr, GreenSpace.id.asc())
+
+    pagination = q.paginate(page=page, per_page=per_page, error_out=False)
+    green_spaces = pagination.items
+
+    items = []
+    for gs in green_spaces:
+        lat, lng = _parse_latlong(gs.coordinates)
+        obj = {
+            "id": gs.id,
+            "name": gs.name,
+            "type": gs.type,
+            "parkcode": gs.parkcode,
+            "coordinates": gs.coordinates,
+            "lat": lat,
+            "lng": lng,
+            "coordinates_pair": (f"{lat},{lng}" if lat is not None and lng is not None else None),
+            "address": gs.address,
+            "state": gs.state,
+            "directions": gs.directions,
+            "directionsurl": gs.directionsurl,
+            "activities": gs.activities,
+            "topics": gs.topics,
+            "entrance_fees": gs.entrance_fees,
+            "cost": gs.entrance_fees,
+            "url": gs.url,
+            "contactphone": gs.contactphone,
+            "contactemail": gs.contactemail,
+            "phone": gs.contactphone,
+            "email": gs.contactemail,
+            "hours": gs.hours,
+            "description": gs.description,
+            # IMPORTANT: use normalized property here too
+            "images": _images_out(gs.images),
+            "created_at": gs.created_at.isoformat() if gs.created_at else None,
+            "updated_at": gs.updated_at.isoformat() if gs.updated_at else None,
+        }
+        if include_related:
+            evs = ActivityEvent.query.filter(ActivityEvent.parkcode == gs.parkcode).all()
+            vcs = VisitorCenter.query.filter(VisitorCenter.parkcode == gs.parkcode).all()
+            obj["related"] = {
+                "events": [_ae_min(e, park_name=gs.name) for e in evs],
+                "visitor_centers": [_vc_min(vc) for vc in vcs],
+            }
+        items.append(obj)
 
     return jsonify({
         "items": items,
@@ -58,23 +220,26 @@ def get_green_spaces():
         "per_page": pagination.per_page,
         "total_pages": pagination.pages,
         "total_items": pagination.total
-    })
+    }), 200
 
 
 # ---------- VISITOR CENTERS ----------
 @api_bp.route("/visitor-centers", methods=["GET"])
 def get_visitor_centers():
-    page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 50, type=int)
+    item_id = request.args.get("id", type=int)
+    include_related = request.args.get("include_related", "0") in ("1", "true", "True")
 
-    pagination = VisitorCenter.query.paginate(page=page, per_page=per_page, error_out=False)
-    visitor_centers = pagination.items
+    if item_id is not None:
+        vc = VisitorCenter.query.get_or_404(item_id)
+        gs = GreenSpace.query.filter(GreenSpace.parkcode == vc.parkcode).first()
 
-    items = []
-    for vc in visitor_centers:
-        items.append({
+        name = vc.name
+        if name == "Visitor Center" and gs:
+            name = f"{gs.name} Visitor Center"
+
+        item = {
             "id": vc.id,
-            "name": vc.name,
+            "name": name,
             "state": vc.state,
             "parkcode": vc.parkcode,
             "directions": vc.directions,
@@ -87,7 +252,64 @@ def get_visitor_centers():
             "contactemail": vc.contactemail,
             "amenities": vc.amenities,
             "description": vc.description,
-            "images_urls": vc.images_urls,
+            "images": _images_out(vc.images),
+            "created_at": vc.created_at.isoformat() if vc.created_at else None,
+            "updated_at": vc.updated_at.isoformat() if vc.updated_at else None,
+        }
+
+        if include_related:
+            evs = ActivityEvent.query.filter(ActivityEvent.parkcode == vc.parkcode).all()
+            item["related"] = {
+                "green_space": _gs_min(gs) if gs else None,
+                "events": [
+                    {
+                        "id": e.id,
+                        "name": e.name,
+                        "date": e.date.isoformat() if e.date else None,
+                        "parkcode": e.parkcode,
+                        "frontend_url": f"/models/activities_events/instances/{e.id}",
+                    } for e in evs
+                ],
+            }
+
+        return jsonify(item), 200
+
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 50, type=int)
+    sort = (request.args.get("sort") or "name").lower()
+    order = (request.args.get("order") or "asc").lower()
+
+    q = VisitorCenter.query
+    col = VisitorCenter.state if sort == "state" else VisitorCenter.name
+    order_expr = col.desc().nullslast() if order == "desc" else col.asc().nullslast()
+    q = q.order_by(order_expr, VisitorCenter.id.asc())
+
+    pagination = q.paginate(page=page, per_page=per_page, error_out=False)
+    visitor_centers = pagination.items
+
+    items = []
+    for vc in visitor_centers:
+        gs = GreenSpace.query.filter(GreenSpace.parkcode == vc.parkcode).first()
+        name = vc.name
+        if name == "Visitor Center" and gs:
+            name = f"{gs.name} Visitor Center"
+
+        items.append({
+            "id": vc.id,
+            "name": name,
+            "state": vc.state,
+            "parkcode": vc.parkcode,
+            "directions": vc.directions,
+            "directionsurl": vc.directionsurl,
+            "coordinates": vc.coordinates,
+            "address": vc.address,
+            "hours": vc.hours,
+            "url": vc.url,
+            "contactphone": vc.contactphone,
+            "contactemail": vc.contactemail,
+            "amenities": vc.amenities,
+            "description": vc.description,
+            "images": _images_out(vc.images),
             "created_at": vc.created_at.isoformat() if vc.created_at else None,
             "updated_at": vc.updated_at.isoformat() if vc.updated_at else None
         })
@@ -98,26 +320,28 @@ def get_visitor_centers():
         "per_page": pagination.per_page,
         "total_pages": pagination.pages,
         "total_items": pagination.total
-    })
+    }), 200
 
 
-# ---------- ACTIVITIES & EVENTS ----------
+# ---------- ACTIVITIES / EVENTS ----------
 @api_bp.route("/activities-events", methods=["GET"])
 def get_activities_events():
-    page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 50, type=int)
+    item_id = request.args.get("id", type=int)
+    include_related = request.args.get("include_related", "0") in ("1", "true", "True")
 
-    pagination = ActivityEvent.query.paginate(page=page, per_page=per_page, error_out=False)
-    activities_events = pagination.items
+    # single item
+    if item_id is not None:
+        ae = ActivityEvent.query.get_or_404(item_id)
+        gs = GreenSpace.query.filter(GreenSpace.parkcode == ae.parkcode).first()
+        vcs = VisitorCenter.query.filter(VisitorCenter.parkcode == ae.parkcode).all()
+        location_value = gs.name if gs else ae.location
 
-    items = []
-    for ae in activities_events:
-        items.append({
+        item = {
             "id": ae.id,
             "eventid": ae.eventid,
             "parkcode": ae.parkcode,
             "name": ae.name,
-            "location": ae.location,
+            "location": location_value,
             "time": ae.time,
             "date": ae.date.isoformat() if ae.date else None,
             "contactphone": ae.contactphone,
@@ -126,15 +350,95 @@ def get_activities_events():
             "category": ae.category,
             "cost": ae.cost,
             "description": ae.description,
-            "images_urls": ae.images_urls,
+            # IMPORTANT: normalized images
+            "images": _images_out(ae.images),
             "created_at": ae.created_at.isoformat() if ae.created_at else None,
-            "updated_at": ae.updated_at.isoformat() if ae.updated_at else None
-        })
+            "updated_at": ae.updated_at.isoformat() if ae.updated_at else None,
+        }
+        if include_related:
+            item["related"] = {
+                "green_space": _gs_min(gs) if gs else None,
+                "visitor_centers": [_vc_min(vc) for vc in vcs],
+            }
+            item["relatedPark"] = gs.name if gs else None
+        return jsonify(item), 200
+
+    # list + filters
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 50, type=int)
+    sort = (request.args.get("sort") or "date").lower()   # date|name|category
+    order = (request.args.get("order") or "asc").lower()
+    cost = (request.args.get("cost") or "all").lower()    # all|free|paid
+
+    q = ActivityEvent.query
+
+    if cost == "free":
+        q = q.filter(
+            or_(
+                ActivityEvent.cost.ilike("%free%"),
+                ActivityEvent.cost.ilike("%$0%"),
+                ActivityEvent.cost == "0",
+                ActivityEvent.cost == "0.0",
+            )
+        )
+    elif cost == "paid":
+        q = q.filter(
+            and_(
+                ActivityEvent.cost.isnot(None),
+                ~ActivityEvent.cost.ilike("%free%"),
+                _has_digit(ActivityEvent.cost),
+            )
+        )
+
+    if sort == "name":
+        col = ActivityEvent.name
+    elif sort == "category":
+        col = ActivityEvent.type
+    else:
+        col = ActivityEvent.date
+
+    order_expr = col.desc().nullslast() if order == "desc" else col.asc().nullslast()
+    q = q.order_by(order_expr, ActivityEvent.id.asc())
+
+    pagination = q.paginate(page=page, per_page=per_page, error_out=False)
+    activities_events = pagination.items
+
+    items = []
+    for ae in activities_events:
+        gs = GreenSpace.query.filter(GreenSpace.parkcode == ae.parkcode).first()
+        location_name = gs.name if gs else ae.location
+        obj = {
+            "id": ae.id,
+            "eventid": ae.eventid,
+            "parkcode": ae.parkcode,
+            "name": ae.name,
+            "location": location_name,
+            "time": ae.time,
+            "date": ae.date.isoformat() if ae.date else None,
+            "contactphone": ae.contactphone,
+            "contactemail": ae.contactemail,
+            "type": ae.type,
+            "category": ae.category,
+            "cost": ae.cost,
+            "description": ae.description,
+            # IMPORTANT: normalized images
+            "images": _images_out(ae.images),
+            "created_at": ae.created_at.isoformat() if ae.created_at else None,
+            "updated_at": ae.updated_at.isoformat() if ae.updated_at else None,
+        }
+        if include_related:
+            vcs = VisitorCenter.query.filter(VisitorCenter.parkcode == ae.parkcode).all()
+            obj["related"] = {
+                "green_space": _gs_min(gs) if gs else None,
+                "visitor_centers": [_vc_min(vc) for vc in vcs],
+            }
+            obj["relatedPark"] = gs.name if gs else None
+        items.append(obj)
 
     return jsonify({
         "items": items,
         "page": pagination.page,
         "per_page": pagination.per_page,
         "total_pages": pagination.pages,
-        "total_items": pagination.total
-    })
+        "total_items": pagination.total,
+    }), 200

@@ -3,6 +3,7 @@ from .models import GreenSpace, VisitorCenter, ActivityEvent
 import requests
 from datetime import datetime, date
 from sqlalchemy import select
+import json, re, html
 
 app = create_app()
 
@@ -84,6 +85,45 @@ def _codes(model):
     ).all()
     return {normalize_parkcode(r[0]) for r in rows if r[0]}
 
+import re
+
+def _norm_coords_from_park(park):
+    latlong = (park.get('latLong') or '').strip()
+    if latlong:
+        nums = re.findall(r'[-+]?\d+(?:\.\d+)?', latlong)
+        if len(nums) >= 2:
+            return f"{nums[0]},{nums[1]}"
+    lat = (park.get('latitude') or '').strip()
+    lon = (park.get('longitude') or '').strip()
+    if lat and lon:
+        return f"{lat},{lon}"
+    return None
+
+def strip_html(s: str) -> str:
+    """
+    Decodes \\uXXXX escapes like \\u003C, unescapes HTML entities,
+    strips all HTML tags, and normalizes whitespace.
+    """
+    # If the string literally contains sequences like "\u003C"
+    # decode them to real characters first:
+    if r"\u00" in s or r"\u003" in s:
+        try:
+            s = s.encode("utf-8").decode("unicode_escape")
+        except UnicodeDecodeError:
+            pass  # leave as-is if decoding fails
+
+    # Unescape HTML entities (e.g., &amp; -> &)
+    s = html.unescape(s)
+
+    # (Optional) turn paragraph/line break tags into newlines before stripping others
+    s = re.sub(r"(?i)</?(br|p|div)\s*/?>", "\n", s)
+
+    # Strip all remaining tags
+    s = re.sub(r"<[^>]+>", "", s)
+
+    # Collapse whitespace
+    return re.sub(r"[ \t]+\n", "\n", re.sub(r"\s+", " ", s)).strip()
+
 def cleanup_orphans_strict():
     # 1) compute intersection: parkcodes that appear in ALL THREE
     gs_codes = _codes(GreenSpace)
@@ -146,6 +186,9 @@ def cleanup_orphans_strict():
 
 
 def seed_green_spaces():
+    GreenSpace.query.delete()
+    db.session.commit()
+
     url = f'{BASE_URL}/parks?limit=500&api_key={NPS_API_KEY}'
     response = requests.get(url)
     park_data = response.json()
@@ -157,17 +200,13 @@ def seed_green_spaces():
         if park.get('operatingHours') and len(park.get('operatingHours')) > 0 and park.get('operatingHours')[0].get('standardHours'):
             hours = park.get('operatingHours')[0].get('standardHours', 'Unknown')
 
-        images = []
-        if park.get('images'):
-            for i in park.get('images'):
-                if i.get('url'):
-                    images += [i.get('url')]
+        image_urls = [img.get("url") for img in (park.get("images") or []) if img.get("url")]
 
         space = GreenSpace(
             name=park.get('fullName', 'Unknown'),
             type='Park',
             parkcode=normalize_parkcode(park.get('parkCode', 'Unknown')),
-            coordinates=park.get('latLong', 'Unknown'),
+            coordinates=_norm_coords_from_park(park),
             address=', '.join([
                 park.get('addresses', [{}])[0].get('line1', ''),
                 park.get('addresses', [{}])[0].get('city', ''),
@@ -184,7 +223,7 @@ def seed_green_spaces():
             contactemail=email,
             hours=str(hours),
             description=park.get('description', 'Unknown'),
-            images_urls=', '.join(images)
+            images=image_urls
         )
         db.session.add(space)
 
@@ -198,6 +237,14 @@ def seed_activities_events():
     valid = get_valid_parkcodes()
     total_seeded = dropped = 0
     page = 1
+    today = datetime.strptime(date.today().strftime('%Y-%m-%d'), '%Y-%m-%d').date()
+
+    gs_map = {
+        normalize_parkcode(pc): name
+        for (pc, name) in db.session.query(GreenSpace.parkcode, GreenSpace.name)
+        .filter(GreenSpace.parkcode.isnot(None))
+        .all()
+    }
 
     # 1. Get events from /events endpoint
     while True:
@@ -216,7 +263,6 @@ def seed_activities_events():
 
             event_type = event.get('types', ['Event'])[0] if event.get('types') else 'Event'
 
-            today = datetime.strptime(date.today().strftime('%Y-%m-%d'), '%Y-%m-%d').date()
             date_obj = None
             if event.get('datestart'):
                 try:
@@ -233,27 +279,23 @@ def seed_activities_events():
                     if t.get('timestart') and t.get('timeend'):
                         times += [f"{t.get('timestart')} - {t.get('timeend')}"]
 
-            images = []
-            if event.get('images'):
-                for i in event.get('images'):
-                    if i.get('url'):
-                        images += [i.get('url')]
+            image_urls = [img.get("url") for img in (event.get("images") or []) if img.get("url")]
 
             if (event.get('title', 'Unknown') != "Closed") and (event.get('title', 'Unknown') != "Closed ") and (event_type != "Other") and (date_obj == None or date_obj >= today):
                 activity_event = ActivityEvent(
                     name=event.get('title', 'Unknown'),
                     eventid=event.get('id', 'Unknown'),
                     parkcode=event_code,
-                    location=event.get('location', 'Unknown'),
+                    location=gs_map.get(event_code) or event.get('location', 'Unknown'),
                     time=', '.join(times),
                     date=date_obj,
                     contactphone=event.get('contacttelephonenumber', 'Unknown'),
                     contactemail=event.get('contactemailaddress', 'Unknown'), 
-                    type=event.get('types', ['Event'])[0] if event.get('types') else 'Event',
+                    type=event_type,
                     category=event.get('category', 'Unknown'),
                     cost='Free' if event.get('isfree') else 'Paid',
-                    description=event.get('description', 'Unknown'),
-                    images_urls=', '.join(images),
+                    description=strip_html(event.get('description', 'Unknown')),
+                    images=image_urls
                 )
                 db.session.add(activity_event)
                 total_seeded += 1
@@ -303,6 +345,9 @@ def seed_activities_events():
     print(f"Seeded {total_seeded} activities/events from /events, dropped(no matching parkcode)={dropped}")
 
 def seed_visitor_centers():
+    VisitorCenter.query.delete()
+    db.session.commit()
+
     # Use the dedicated visitorcenters endpoint
     url = f'{BASE_URL}/visitorcenters?limit=800&api_key={NPS_API_KEY}'
     response = requests.get(url)
@@ -322,11 +367,7 @@ def seed_visitor_centers():
             hours = vc.get('operatingHours')[0].get('standardHours', 'Unknown')
 
         # Get the image URLs if available
-        images = []
-        if vc.get('images'):
-            for i in vc.get('images'):
-                if i.get('url'):
-                    images += [i.get('url')]
+        image_urls = [img.get("url") for img in (vc.get("images") or []) if img.get("url")]
 
         phone = ""
         email = ""
@@ -354,8 +395,7 @@ def seed_visitor_centers():
             contactemail=email,
             amenities=', '.join(vc.get('amenities', [])),
             description=vc.get('description', 'Unknown'),
-            images_urls=', '.join(images)
-
+            images=image_urls
         )
         db.session.add(center)
         total_seeded += 1

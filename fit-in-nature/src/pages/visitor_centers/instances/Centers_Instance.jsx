@@ -1,92 +1,209 @@
-import React, { useContext } from "react";
+import React, { useContext, useMemo, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-
 import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
 import Media from "../../components/Media";
 import { VisitorCentersContext } from "../../../App";
+import { firstImageFrom } from "../../utils/images";
+
+const API_BASE =
+  process.env.NODE_ENV === "production"
+    ? "https://cs373-backend.fitinnature.me"
+    : "http://localhost:8080";
+
+const norm = (v) => (v ?? "").toString().trim().toLowerCase();
+
+async function fetchEnrichedCenterById(id) {
+  const url = `${API_BASE}/api/visitor-centers?id=${encodeURIComponent(id)}&include_related=1`;
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  return res.json();
+}
+
+// walk all pages (used only for fallback id resolution)
+async function fetchAllPages(route, perPage = 50, maxPages = 50) {
+  const all = [];
+  for (let page = 1; page <= maxPages; page += 1) {
+    const res = await fetch(`${API_BASE}/api/${route}?page=${page}&per_page=${perPage}`);
+    if (!res.ok) break;
+    const json = await res.json();
+    const items = Array.isArray(json?.items) ? json.items : [];
+    if (!items.length) break;
+    all.push(...items);
+    if (json.page >= json.total_pages) break;
+  }
+  return all;
+}
 
 function Centers_Instance() {
-  const { visitorCenterId } = useParams();
+  const { visitorCenterName } = useParams();           // can be id or name
+  const decoded = decodeURIComponent(visitorCenterName || "");
+
   const { visitorCenters, loading } = useContext(VisitorCentersContext);
 
-  if (loading) {
+  // Try to find in context (by id or by exact name)
+  const vcFromCtx = useMemo(() => {
+    const byId = (visitorCenters || []).find((vc) => String(vc.id) === decoded);
+    if (byId) return byId;
+    return (visitorCenters || []).find((vc) => String(vc.name) === decoded) || null;
+  }, [visitorCenters, decoded]);
+
+  // Resolve an id we can query the backend with
+  const [resolvedId, setResolvedId] = useState(vcFromCtx?.id || null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function ensureId() {
+      if (vcFromCtx?.id) {
+        setResolvedId(vcFromCtx.id);
+        return;
+      }
+      // If the URL param looks like a numeric id, use it directly
+      if (/^\d+$/.test(decoded)) {
+        setResolvedId(decoded);
+        return;
+      }
+      // Fallback: scan pages and match by exact name (case-insensitive)
+      const all = await fetchAllPages("visitor-centers", 50, 50);
+      const byName = all.find((x) => norm(x.name) === norm(decoded));
+      if (!cancelled) setResolvedId(byName?.id || null);
+    }
+
+    ensureId();
+    return () => { cancelled = true; };
+  }, [decoded, vcFromCtx]);
+
+  // Enriched VC with related GS + events from backend
+  const [enriched, setEnriched] = useState(null);
+  const [loadingEnriched, setLoadingEnriched] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadEnriched() {
+      if (!resolvedId) {
+        setEnriched(null);
+        setLoadingEnriched(false);
+        return;
+      }
+      setLoadingEnriched(true);
+      const data = await fetchEnrichedCenterById(resolvedId);
+      if (!cancelled) {
+        setEnriched(data);
+        setLoadingEnriched(false);
+      }
+    }
+
+    loadEnriched();
+    return () => { cancelled = true; };
+  }, [resolvedId]);
+
+  if (loading || loadingEnriched) {
     return (
       <>
         <Navigation />
-        <div className="container py-5">
-          <div className="text-center">
-            <div className="spinner-border" role="status">
-              <span className="visually-hidden">Loading...</span>
-            </div>
-            <p>Loading visitor center...</p>
-          </div>
+        <div className="container py-5 text-center">
+          <div className="spinner-border" role="status" />
+          <p>Loading visitor center…</p>
         </div>
         <Footer />
       </>
     );
   }
 
-  // Find the visitor center by ID
-  const visitorCenter = visitorCenters.find(vc => vc.id.toString() === visitorCenterId);
-
-  if (!visitorCenter) {
+  if (!enriched) {
     return (
       <>
         <Navigation />
-        <div className="container py-5">
-          <div className="text-center">
-            <h1>Visitor Center Not Found</h1>
-            <p>The requested visitor center could not be found.</p>
-            <Link to="/models/visitor_centers" className="btn btn-primary">
-              Back to Visitor Centers
-            </Link>
-          </div>
+        <div className="container py-5 text-center">
+          <h1>Visitor Center Not Found</h1>
+          <Link to="/models/visitor_centers" className="btn btn-primary">
+            Back to Visitor Centers
+          </Link>
         </div>
         <Footer />
       </>
     );
   }
 
+  // Pull authoritative fields/relationships from enriched payload
+  const vc = enriched;
+  const hostingPark = enriched?.related?.green_space || null;
+  const relatedEvents = enriched?.related?.events || [];
 
+  // `images_urls` may be a string of URLs joined by commas; handle both shapes
+  const firstImage = firstImageFrom(vc.images);
 
   return (
     <>
       <Navigation />
-
       <div className="container py-5">
-        <h1>{visitorCenter.name}</h1>
-        <p><strong>State:</strong> {visitorCenter.state || 'N/A'}</p>
-        <p><strong>Location:</strong> {visitorCenter.location || 'Location not available'}</p>
-        <p><strong>Hours:</strong> {visitorCenter.hours || 'See website for details'}</p>
-        <p><strong>Amenities:</strong> {visitorCenter.amenities || 'Various amenities available'}</p>
+        <h1>{vc.name}</h1>
+        <p><strong>State:</strong> {vc.state || "N/A"}</p>
+        <p><strong>Address:</strong> {vc.address || "N/A"}</p>
+        <p><strong>Hours:</strong> {vc.hours || "See website for details"}</p>
+        <p><strong>Amenities:</strong> {vc.amenities || "N/A"}</p>
 
-        <div className="mt-4">
-          <Link to="/models/visitor_centers" className="btn btn-secondary me-2">
-            ← Back to Visitor Centers
-          </Link>
-          <Link to="/models/green_spaces" className="btn btn-success me-2">
-            View Green Spaces
-          </Link>
-          <Link to="/models/activities_events" className="btn btn-info">
-            View Activities & Events
-          </Link>
+        <div className="mt-3">
+          {hostingPark ? (
+            <p>
+              <strong>Park:</strong>{" "}
+              <Link
+                to={`/models/green_spaces/instances/${encodeURIComponent(hostingPark.name)}`}
+                className="btn btn-outline-success btn-sm ms-2"
+              >
+                {hostingPark.name}
+              </Link>
+            </p>
+          ) : (
+            <p><strong>Park:</strong> Not linked</p>
+          )}
         </div>
+
+        <h4 className="mt-4">Events at this Park</h4>
+        {relatedEvents.length > 0 ? (
+          <ul className="list-unstyled">
+            {relatedEvents.map((ev) => (
+              <li key={ev.id} className="mb-2">
+                {ev.date ? <span className="text-muted me-2">{ev.date}</span> : null}{": \t"}
+                <Link
+                  to={`/models/activities_events/instances/${encodeURIComponent(ev.name)}`}
+                  className="btn btn-outline-info btn-sm"
+                >
+                  {ev.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p><strong>No events found for this park.</strong></p>
+        )}
 
         <br />
 
-        {visitorCenter.image_url ? (
+        {firstImage ? (
           <Media
-            showImg={{ display: 'block' }}
-            showMap={{ display: 'none' }}
-            imgSrc={visitorCenter.image_url}
+            showImg={{ display: "block" }}
+            showMap={{ display: "none" }}
+            imgSrc={firstImage}
             mapSrc=""
           />
         ) : (
-          <div className="alert alert-info">
-            <p>No image available for this visitor center.</p>
-          </div>
+          <div className="alert alert-info">No image available for this visitor center.</div>
         )}
+      </div>
+
+      <div className="mt-4">
+        <Link to="/models/visitor_centers" className="btn btn-secondary me-2">
+          ← Back to Visitor Centers
+        </Link>
+        <Link to="/models/green_spaces" className="btn btn-success me-2">
+          View Green Spaces
+        </Link>
+        <Link to="/models/activities_events" className="btn btn-info">
+          View Activities & Events
+        </Link>
       </div>
 
       <Footer />

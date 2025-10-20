@@ -7,14 +7,12 @@ import Splash from "./pages/Splash";
 import About from "./pages/About";
 
 import Centers from "./pages/visitor_centers/Centers";
-import Centers_Instance1 from "./pages/visitor_centers/instances/Centers_Instance1";
-import Centers_Instance2 from "./pages/visitor_centers/instances/Centers_Instance2";
-import Centers_Instance3 from "./pages/visitor_centers/instances/Centers_Instance3";
 import Green_Spaces from "./pages/green_spaces/Green_Spaces";
 import Green_Space_Instance from "./pages/green_spaces/instances/Green_Space_Instance";
 import Events from "./pages/activities_events/Events";
 import Event_Instance from "./pages/activities_events/instances/Event_Instance";
 import ProfilePage, {ForgotPassword, LoginPage, SignUpPage} from "./pages/ProfilePage";
+import Centers_Instance from "./pages/visitor_centers/instances/Centers_Instance";
 
 import { UserProvider } from "./contexts/UserContext";
 
@@ -150,15 +148,13 @@ function App() {
                 <Route path="/about" element={<About />} />
 
                 <Route path="/models/visitor_centers" element={<Centers />} />
-                <Route path="/models/visitor_centers/instances/Centers_Instance1" element={<Centers_Instance1 />} />
-                <Route path="/models/visitor_centers/instances/Centers_Instance2" element={<Centers_Instance2 />} />
-                <Route path="/models/visitor_centers/instances/Centers_Instance3" element={<Centers_Instance3 />} />
+                <Route path="/models/visitor_centers/instances/:visitorCenterName" element={<Centers_Instance />} />
 
                 <Route path="/models/green_spaces" element={<Green_Spaces />} />
                 <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />
 
                 <Route path="/models/activities_events" element={<Events />} />
-                <Route path="/models/activities_events/instances/:eventId" element={<Event_Instance />} />
+                <Route path="/models/activities_events/instances/:eventName" element={<Event_Instance />} />
 
                 {/* Protected routes */}
                 <Route

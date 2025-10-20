@@ -1,19 +1,39 @@
-import React, { useEffect, useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
 import WeatherBadge from "../components/weatherBits";
 
 function Green_Spaces() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const perPage = 15;
+
+  // Init from URL
+  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
+  const initialSort = searchParams.get("sort") || "name a-z";      // matches your select values
+  const initialCost = searchParams.get("cost") || "all";
+
   const [spaces, setSpaces] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState("name");
-  const [costFilter, setCostFilter] = useState("all");
-
-  const [page, setPage] = useState(1);
+  const [sortBy, setSortBy] = useState(initialSort);
+  const [costFilter, setCostFilter] = useState(initialCost);
+  const [page, setPage] = useState(initialPage);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  const perPage = 15;
+
+  // Keep URL in sync when state changes
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    next.set("page", String(page));
+    next.set("sort", sortBy);
+    next.set("cost", costFilter);
+    next.set("per_page", String(perPage)); // optional
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, sortBy, costFilter, perPage]);
 
   useEffect(() => {
     const fetchSpaces = async () => {
@@ -24,14 +44,26 @@ function Green_Spaces() {
             ? "https://cs373-backend.fitinnature.me"
             : "http://localhost:8080";
 
-        const res = await fetch(
-          `${baseUrl}/api/green-spaces?page=${page}&per_page=${perPage}`
-        );
+        const [field, dirTxt] = (sortBy || "name a-z").split(" ");
+        const params = new URLSearchParams({
+          page: String(page),
+          per_page: String(perPage),
+          sort: field,                                 // "name" | "state" | "type"
+          order: dirTxt?.includes("z-a") ? "desc" : "asc",
+          cost: costFilter,                            // "all" | "free" | "paid"
+        });
+
+        const res = await fetch(`${baseUrl}/api/green-spaces?${params}`);
         const json = await res.json();
 
         setSpaces(json.items || []);
         setTotalPages(json.total_pages || 1);
         setTotalItems(json.total_items || 0);
+
+        // If current page exceeds new totalPages (e.g., filter change), snap back
+        if ((json.total_pages || 1) < page) {
+          setPage(Math.max(1, json.total_pages || 1));
+        }
       } catch (err) {
         console.error("Error fetching green spaces:", err);
       } finally {
@@ -39,19 +71,7 @@ function Green_Spaces() {
       }
     };
     fetchSpaces();
-  }, [page]);
-
-  const sortedSpaces = useMemo(() => {
-    const list = [...spaces].sort((a, b) => a.name.localeCompare(b.name));
-    if (costFilter === "all") return list;
-
-    return list.filter((p) => {
-      const cost = (p.entrance_fees || "").toLowerCase().trim();
-      if (costFilter === "free") return cost === "free";
-      if (costFilter === "paid") return cost !== "free" && /\d/.test(cost);
-      return true;
-    });
-  }, [spaces, sortBy, costFilter]);
+  }, [page, perPage, sortBy, costFilter]);
 
   return (
     <>
@@ -74,46 +94,42 @@ function Green_Spaces() {
               </p>
 
               <div>
-                <label className="me-2">
-                  <strong>Sort by:</strong>
-                </label>
+                <label className="me-2"><strong>Sort by:</strong></label>
                 <select
+                  id="sortBy"
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  onChange={(e) => { setSortBy(e.target.value); setPage(1); }} // reset page on sort change
                   className="form-select d-inline-block w-auto"
                 >
-                  <option value="name">Name (A–Z)</option>
+                  <option value="name a-z">Name (A–Z)</option>
+                  <option value="name z-a">Name (Z–A)</option>
                 </select>
 
-                <label htmlFor="costFilter" className="ms-3 me-2">
-                  <strong>Cost:</strong>
-                </label>
-                  <select
-                    id="costFilter"
-                    value={costFilter}
-                    onChange={(e) => setCostFilter(e.target.value)}
-                    className="form-select d-inline-block w-auto"
-                  >
-                    <option value="all">All</option>
-                    <option value="free">Free</option>
-                    <option value="paid">Paid</option>
-                  </select>
+                <label htmlFor="costFilter" className="ms-3 me-2"><strong>Cost:</strong></label>
+                <select
+                  id="costFilter"
+                  value={costFilter}
+                  onChange={(e) => { setCostFilter(e.target.value); setPage(1); }} // reset page on filter change
+                  className="form-select d-inline-block w-auto"
+                >
+                  <option value="all">All</option>
+                  <option value="free">Free</option>
+                  <option value="paid">Paid</option>
+                </select>
               </div>
             </div>
 
             <div className="row">
-              {sortedSpaces.map((p, idx) => {
+              {spaces.map((p) => {
                 const parkSlug = encodeURIComponent(p.name);
                 const phone = p.contactphone && p.contactphone !== "N/A" ? p.contactphone : null;
                 const email = p.contactemail && p.contactemail !== "N/A" ? p.contactemail : null;
 
                 return (
-                  <div key={idx} className="col-md-4 mb-4">
+                  <div key={p.id} className="col-md-4 mb-4">
                     <div className="card h-100 shadow-sm">
                       <div className="card-body">
-                        <h5 className="card-title">
-                          <strong>Name:</strong> {p.name}
-                        </h5>
+                        <h5 className="card-title"><strong>Name:</strong> {p.name}</h5>
 
                         {p.location && (
                           <div className="mb-2">
@@ -122,27 +138,17 @@ function Green_Spaces() {
                         )}
 
                         <ul className="list-unstyled">
-                          <li>
-                            <strong>Address:</strong> {p.address || "N/A"}
-                          </li>
-                          <li>
-                            <strong>Cost:</strong> {p.entrance_fees || "N/A"}
-                          </li>
+                          <li><strong>Address:</strong> {p.address || "N/A"}</li>
+                          <li><strong>Cost:</strong> {p.entrance_fees || "N/A"}</li>
                           <li>
                             <strong>Contacts:</strong>{" "}
                             {phone || email ? (
                               <>
-                                {phone ? (
-                                  <a href={`tel:${phone}`}>{phone}</a>
-                                ) : "N/A"}
+                                {phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}
                                 {phone && email && " | "}
-                                {email ? (
-                                  <a href={`mailto:${email}`}>{email}</a>
-                                ) : null}
+                                {email ? <a href={`mailto:${email}`}>{email}</a> : null}
                               </>
-                            ) : (
-                              "N/A"
-                            )}
+                            ) : "N/A"}
                           </li>
                         </ul>
                       </div>
@@ -161,23 +167,35 @@ function Green_Spaces() {
               })}
             </div>
 
-            <div className="d-flex justify-content-center align-items-center mt-4">
+            <div className="d-flex justify-content-center align-items-center mt-4 gap-2">
               <button
-                className="btn btn-outline-secondary me-3"
+                className="btn btn-outline-secondary"
                 disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
+                onClick={() => setPage(1)}
               >
-                Prev
+                « Start
               </button>
-              <span>
-                Page <strong>{page}</strong> of <strong>{totalPages}</strong>
-              </span>
               <button
-                className="btn btn-outline-secondary ms-3"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
+                className="btn btn-outline-secondary"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                Next
+                ‹ Prev
+              </button>
+              <span className="mx-2">Page <strong>{page}</strong> of <strong>{totalPages}</strong></span>
+              <button
+                className="btn btn-outline-secondary"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next ›
+              </button>
+              <button
+                className="btn btn-outline-secondary"
+                disabled={page >= totalPages}
+                onClick={() => setPage(totalPages)}
+              >
+                End »
               </button>
             </div>
           </>

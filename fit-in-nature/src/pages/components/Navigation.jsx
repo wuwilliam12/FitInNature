@@ -21,8 +21,8 @@ function Navigation({ user }) {
             <ul className="navbar-nav ms-auto mx-*">
               {/* Links to pages */}
               <li className="nav-item"><Link className="nav-link" to="/about">About</Link></li>
-              <li className="nav-item"><Link className="nav-link" to="/models/visitor_centers">Visitor Centers</Link></li>
               <li className="nav-item"><Link className="nav-link" to="/models/green_spaces">Green Spaces</Link></li>
+              <li className="nav-item"><Link className="nav-link" to="/models/visitor_centers">Visitor Centers</Link></li>
               <li className="nav-item"><Link className="nav-link" to="/models/activities_events">Activities/Events</Link></li>
 
               {/* Profile */}

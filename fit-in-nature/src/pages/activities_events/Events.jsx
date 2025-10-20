@@ -1,20 +1,39 @@
-import React, { useEffect, useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
 import EventForm from "../components/EventForm";
 import { BookmarksIcons } from "../ProfilePage";
 
 function Events() {
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState("date");
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
   const perPage = 15;
 
+  // 1) Initialize from URL (fallbacks)
+  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
+  const initialSort = searchParams.get("sort") || "date a-z";
+
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState(initialSort);
+  const [page, setPage] = useState(initialPage);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+
+  // 2) Keep URL in sync when state changes
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    next.set("page", String(page));
+    next.set("sort", sortBy);
+    next.set("per_page", String(perPage)); // optional
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, sortBy, perPage]);
+
+  // 3) Fetch with current page/sort
   useEffect(() => {
     const fetchEvents = async () => {
       setLoading(true);
@@ -24,14 +43,24 @@ function Events() {
             ? "https://cs373-backend.fitinnature.me"
             : "http://localhost:8080";
 
-        const res = await fetch(
-          `${baseUrl}/api/activities-events?page=${page}&per_page=${perPage}`
-        );
+        const [field, dirTxt] = (sortBy || "date a-z").split(" ");
+        const params = new URLSearchParams({
+          page: String(page),
+          per_page: String(perPage),
+          sort: field, // "date" | "name" | "category"
+          order: dirTxt?.includes("z-a") ? "desc" : "asc",
+        });
+
+        const res = await fetch(`${baseUrl}/api/activities-events?${params}`);
         const json = await res.json();
 
         setEvents(json.items || []);
         setTotalPages(json.total_pages || 1);
         setTotalItems(json.total_items || 0);
+
+        // If the current page is now out of range (e.g., data changed), snap back
+        const tp = json.total_pages || 1;
+        if (page > tp) setPage(tp);
       } catch (err) {
         console.error("Error fetching activities/events:", err);
       } finally {
@@ -40,31 +69,15 @@ function Events() {
     };
 
     fetchEvents();
-  }, [page]);
-
-  const sorted = useMemo(() => {
-    const toKey = (e) =>
-      sortBy === "name"
-        ? e.name
-        : sortBy === "category"
-        ? e.type
-        : e.date || "";
-    return [...events].sort((a, b) =>
-      (toKey(a) || "").localeCompare(toKey(b) || "")
-    );
-  }, [events, sortBy]);
+  }, [page, perPage, sortBy]);
 
   return (
     <>
       <Navigation />
       <div className="container py-5">
         <div className="row">
-          <div className="col-6">
-            <h1>Activities / Events</h1>
-          </div>
-          <div className="col-6 d-flex justify-content-end">
-            <EventForm />
-          </div>
+          <div className="col-6"><h1>Activities / Events</h1></div>
+          <div className="col-6 d-flex justify-content-end"><EventForm /></div>
         </div>
 
         {loading ? (
@@ -85,76 +98,80 @@ function Events() {
                 <select
                   id="sortSelect"
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  onChange={(e) => { setSortBy(e.target.value); setPage(1); }} // reset page on sort change
                   className="form-select d-inline-block w-auto"
                 >
-                  <option value="date">Date (A–Z)</option>
-                  <option value="name">Name (A–Z)</option>
-                  <option value="category">Category (A–Z)</option>
+                  <option value="date a-z">Date (A–Z)</option>
+                  <option value="date z-a">Date (Z–A)</option>
+                  <option value="name a-z">Name (A–Z)</option>
+                  <option value="name z-a">Name (Z–A)</option>
+                  <option value="category a-z">Category (A–Z)</option>
+                  <option value="category z-a">Category (Z–A)</option>
                 </select>
               </div>
             </div>
 
             <div className="row">
-              {sorted.map((ev) => (
-                <div key={ev.id} className="col-md-4 mb-4">
-                  <div className="card h-100 shadow-sm">
-                    <div className="card-body">
-                      <h5 className="card-title row">
-                        <div className="col-9">
-                          <strong>Name:</strong> {ev.name}
-                        </div>
-                        <div className="col-3 d-flex justify-content-end">
-                          < BookmarksIcons/>
-                        </div>
-                      </h5>
-                      <ul className="list-unstyled">
-                        <li>
-                          <strong>Category:</strong> {ev.type || "N/A"}
-                        </li>
-                        <li>
-                          <strong>Date:</strong> {ev.date || "TBD"}
-                        </li>
-                        <li>
-                          <strong>Location:</strong> {ev.location || "N/A"}
-                        </li>
-                        <li>
-                          <strong>Cost:</strong> {ev.cost || "Free"}
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="card-footer text-center">
-                      <Link
-                        to={`/models/activities_events/instances/${encodeURIComponent(
-                          ev.id
-                        )}`}
-                        className="btn btn-primary"
-                      >
-                        View {ev.name}
-                      </Link>
+              {events.map((ev) => {
+                const eventSlug = encodeURIComponent(ev.name);
+                return (
+                  <div key={ev.id} className="col-md-4 mb-4">
+                    <div className="card h-100 shadow-sm">
+                      <div className="card-body">
+                        <h5 className="card-title row">
+                          <div className="col-9"><strong>Name:</strong> {ev.name}</div>
+                          <div className="col-3 d-flex justify-content-end"><BookmarksIcons /></div>
+                        </h5>
+                        <ul className="list-unstyled">
+                          <li><strong>Category:</strong> {ev.type || "N/A"}</li>
+                          <li><strong>Date:</strong> {ev.date || "TBD"}</li>
+                          <li><strong>Location:</strong> {ev.location || "N/A"}</li>
+                          <li><strong>Cost:</strong> {ev.cost || "Free"}</li>
+                        </ul>
+                      </div>
+                      <div className="card-footer text-center">
+                        <Link
+                          to={`/models/activities_events/instances/${eventSlug}`}
+                          className="btn btn-primary"
+                        >
+                          View {ev.name}
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <div className="d-flex justify-content-center align-items-center mt-4">
+            <div className="d-flex justify-content-center align-items-center mt-4 gap-2">
               <button
-                className="btn btn-outline-secondary me-3"
+                className="btn btn-outline-secondary"
                 disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
+                onClick={() => setPage(1)}
               >
-                Prev
+                « Start
               </button>
-              <span>
-                Page <strong>{page}</strong> of <strong>{totalPages}</strong>
-              </span>
               <button
-                className="btn btn-outline-secondary ms-3"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
+                className="btn btn-outline-secondary"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                Next
+                ‹ Prev
+              </button>
+              <span className="mx-2">Page <strong>{page}</strong> of <strong>{totalPages}</strong></span>
+              <button
+                className="btn btn-outline-secondary"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next ›
+              </button>
+              <button
+                className="btn btn-outline-secondary"
+                disabled={page >= totalPages}
+                onClick={() => setPage(totalPages)}
+              >
+                End »
               </button>
             </div>
           </>

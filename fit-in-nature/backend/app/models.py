@@ -7,10 +7,70 @@ from sqlalchemy.sql import func
 from typing import Optional
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.db import db
+import json
 
 class TimestampMixin:
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+# TODO check code
+class _ImagesMixin:
+    # physical column that stores the JSON string
+    _images: Mapped[str | None] = mapped_column("images", Text, nullable=True)
+
+    @property
+    def images(self) -> list[str]:
+        """Always return a list of URL strings."""
+        raw = self._images
+        if not raw:
+            return []
+        # try JSON first
+        try:
+            data = json.loads(raw)
+        except Exception:
+            # fall back to comma-separated
+            return [s.strip() for s in raw.split(",") if s.strip()]
+
+        # normalize possible shapes (strings or NPS dicts with url)
+        out: list[str] = []
+        if isinstance(data, list):
+            for v in data:
+                if isinstance(v, str) and v.strip():
+                    out.append(v.strip())
+                elif isinstance(v, dict) and v.get("url"):
+                    out.append(v["url"].strip())
+        return out
+
+    @images.setter
+    def images(self, value):
+        """Accept list[str] | JSON string | CSV string | list[dict{url:..}] and store JSON."""
+        if not value:
+            self._images = None
+            return
+
+        # Normalize to a list of URLs
+        urls: list[str] = []
+        if isinstance(value, str):
+            # try parsing JSON string first
+            try:
+                value = json.loads(value)
+            except Exception:
+                # CSV fallback
+                urls = [s.strip() for s in value.split(",") if s.strip()]
+                self._images = json.dumps(urls)
+                return
+
+        if isinstance(value, list):
+            for v in value:
+                if isinstance(v, str) and v.strip():
+                    urls.append(v.strip())
+                elif isinstance(v, dict) and v.get("url"):
+                    urls.append(v["url"].strip())
+
+        self._images = json.dumps(urls) if urls else None
+
+
 
 # # Association tables for many-to-many relationships
 # visitor_center_green_spaces = db.Table(
@@ -31,7 +91,7 @@ visitor_center_activities_events = db.Table(
     db.Column('activity_event_id', db.Integer, db.ForeignKey('activities_events.id'), primary_key=True)
 )
 
-class GreenSpace(db.Model, TimestampMixin):
+class GreenSpace(db.Model, TimestampMixin, _ImagesMixin):
     __tablename__ = "green_spaces"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -42,6 +102,8 @@ class GreenSpace(db.Model, TimestampMixin):
 
     type: Mapped[str | None] = mapped_column(String(64), index=True)
     coordinates: Mapped[str | None] = mapped_column(Text)
+    lat: Mapped[str | None] = mapped_column(Text)
+    lng: Mapped[str | None] = mapped_column(Text)
     address: Mapped[str | None] = mapped_column(Text)
     state: Mapped[str | None] = mapped_column(String(64), index=True)
     directions: Mapped[str | None] = mapped_column(Text)
@@ -54,7 +116,6 @@ class GreenSpace(db.Model, TimestampMixin):
     contactemail: Mapped[str | None] = mapped_column(String(255))
     hours: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
-    images_urls: Mapped[str | None] = mapped_column(Text)
 
     # # Relationships
     # visitor_centers = db.relationship("VisitorCenter", secondary=visitor_center_green_spaces, back_populates="green_spaces")
@@ -68,7 +129,7 @@ class GreenSpace(db.Model, TimestampMixin):
         back_populates="park", cascade="all, delete-orphan"
     )
 
-class VisitorCenter(db.Model, TimestampMixin):
+class VisitorCenter(db.Model, TimestampMixin, _ImagesMixin):
     __tablename__ = "visitor_centers"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -93,7 +154,6 @@ class VisitorCenter(db.Model, TimestampMixin):
     contactemail: Mapped[str | None] = mapped_column(String(64), index=True)
     amenities: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
-    images_urls: Mapped[str | None] = mapped_column(Text)
 
     # # Relationships
     # green_spaces = db.relationship("GreenSpace", secondary=visitor_center_green_spaces, back_populates="visitor_centers")
@@ -102,7 +162,7 @@ class VisitorCenter(db.Model, TimestampMixin):
     # The GreenSpace this VC belongs to
     park: Mapped["GreenSpace"] = relationship(back_populates="visitor_centers")
 
-class ActivityEvent(db.Model, TimestampMixin):
+class ActivityEvent(db.Model, TimestampMixin, _ImagesMixin):
     __tablename__ = "activities_events"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -126,7 +186,6 @@ class ActivityEvent(db.Model, TimestampMixin):
     category: Mapped[str | None] = mapped_column(String(64), index=True)
     cost: Mapped[str | None] = mapped_column(String(255))
     description: Mapped[str] = mapped_column(Text)
-    images_urls: Mapped[str | None] = mapped_column(Text)
 
     # # Relationships
     # green_spaces = db.relationship("GreenSpace", secondary=green_space_activities_events, back_populates="activities_events")
