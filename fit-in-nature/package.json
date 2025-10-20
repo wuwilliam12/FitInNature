@@ -15,7 +15,7 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "acceptance-test": "npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand"
   },
   "eslintConfig": {
     "extends": [
@@ -39,6 +39,9 @@
   "devDependencies": {
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
-    "@testing-library/user-event": "^14.6.1"
+    "@testing-library/user-event": "^14.6.1",
+    "chromedriver": "^141.0.3",
+    "jest": "^27.5.1",
+    "selenium-webdriver": "^4.37.0"
   }
 }
