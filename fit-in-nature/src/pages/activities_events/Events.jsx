@@ -130,8 +130,6 @@ function Events() {
                           <li><strong>Date:</strong> {ev.date || "TBD"}</li>
                           <li><strong>Location:</strong> {ev.location || "N/A"}</li>
                           <li><strong>Cost:</strong> {ev.cost || "Free"}</li>
-                          <li><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</li>
-                          <li><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</li>
                         </ul>
                       </div>
                       <div className="card-footer text-center">

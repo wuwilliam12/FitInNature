@@ -177,23 +177,28 @@ function Event_Instance() {
 
         <p><strong>Category:</strong> {event.category || event.type}</p>
         <p><strong>Date:</strong> {event.date || "TBD"}</p>
+        <p><strong>Time:</strong> {event.time || "TBD"}</p>
+        <p><strong>Location:</strong> {event.location || event.type}</p>
+        <p><strong>Cost:</strong> {event.priceLabel || event.cost || "N/A"}</p>
         <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
         <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
-        <p><strong>Price:</strong> {event.priceLabel || event.cost || "N/A"}</p>
 
-        {hostingPark ? (
-          <p className="mt-4">
-            <strong>Hosting Space:</strong>{" "}
-            <Link
-              to={`/models/green_spaces/instances/${encodeURIComponent(hostingPark.name)}`}
-              className="btn btn-outline-primary btn-sm ms-2"
-            >
-              {hostingPark.name}
-            </Link>
-          </p>
-        ) : (
-          <p><strong>No hosting park listed.</strong></p>
-        )}
+        <hr />
+        <h4 className="mt-4">Hosting Park</h4>
+        <div className="mt-3">
+          {hostingPark ? (
+            <p>
+              <Link
+                to={`/models/green_spaces/instances/${encodeURIComponent(hostingPark.name)}`}
+                className="btn btn-outline-success btn-sm ms-2"
+              >
+                {hostingPark.name}
+              </Link>
+            </p>
+          ) : (
+            <p><strong>Park:</strong> Not linked</p>
+          )}
+        </div>
 
         <h4 className="mt-4">Visitor Centers</h4>
         {visitorCenters.length > 0 ? (

@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request
 from .models import GreenSpace, VisitorCenter, ActivityEvent
 from sqlalchemy import or_, and_
-import json, re
+import json, re, ast
 
 api_bp = Blueprint("api", __name__)
 
@@ -86,6 +86,62 @@ def _has_digit(col):
     return or_(*[col.ilike(f"%{d}%") for d in "0123456789"])
 
 
+def format_hours(hours):
+    """
+    Reformat operating hours into a vertical list by day.
+    """
+    # 1) Parse input into a dict safely
+    if isinstance(hours, dict):
+        data = hours
+    elif isinstance(hours, str):
+        s = hours.strip()
+        # Try JSON first
+        try:
+            data = json.loads(s)
+        except json.JSONDecodeError:
+            # Fall back to Python-literal dict (e.g., with single quotes)
+            try:
+                data = ast.literal_eval(s)
+            except Exception:
+                # Last resort: return the original string
+                data = {}
+    else:
+        data = {}
+
+    # 2) Normalize keys and define display order
+    day_order = [
+        ("monday", "Mon"),
+        ("tuesday", "Tue"),
+        ("wednesday", "Wed"),
+        ("thursday", "Thu"),
+        ("friday", "Fri"),
+        ("saturday", "Sat"),
+        ("sunday", "Sun"),
+    ]
+
+    def get_val(key):
+        # Accept variants like "Mon", "mon", etc.
+        # Prefer exact lowercase full day; else look for startswith match.
+        val = None
+        if isinstance(data, dict):
+            # direct
+            val = data.get(key)
+            if val is None:
+                # try any key that starts with the same prefix (e.g., "mon", "monday")
+                for k, v in data.items():
+                    if isinstance(k, str) and k.lower().startswith(key[:3]):
+                        val = v
+                        break
+        # Clean up
+        val = (val or "").strip()
+        return val if val else "Closed"
+
+    items = [(abbr, get_val(full)) for full, abbr in day_order]
+
+    # 3) Render
+    return "\n".join(f"{abbr}: {val}" for abbr, val in items)
+    
+
 # ---------- GREEN SPACES ----------
 @api_bp.route("/green-spaces", methods=["GET"])
 def get_green_spaces():
@@ -119,7 +175,7 @@ def get_green_spaces():
             "contactemail": gs.contactemail,
             "phone": gs.contactphone,
             "email": gs.contactemail,
-            "hours": gs.hours,
+            "hours": format_hours(gs.hours),
             "description": gs.description,
             # IMPORTANT: use normalized property
             "images": _images_out(gs.images),
@@ -198,7 +254,7 @@ def get_green_spaces():
             "contactemail": gs.contactemail,
             "phone": gs.contactphone,
             "email": gs.contactemail,
-            "hours": gs.hours,
+            "hours": format_hours(gs.hours),
             "description": gs.description,
             # IMPORTANT: use normalized property here too
             "images": _images_out(gs.images),
@@ -247,7 +303,7 @@ def get_visitor_centers():
             "directionsurl": vc.directionsurl,
             "coordinates": vc.coordinates,
             "address": vc.address,
-            "hours": vc.hours,
+            "hours": format_hours(vc.hours),
             "url": vc.url,
             "contactphone": vc.contactphone,
             "contactemail": vc.contactemail,
@@ -305,7 +361,7 @@ def get_visitor_centers():
             "directionsurl": vc.directionsurl,
             "coordinates": vc.coordinates,
             "address": vc.address,
-            "hours": vc.hours,
+            "hours": format_hours(vc.hours),
             "url": vc.url,
             "contactphone": vc.contactphone,
             "contactemail": vc.contactemail,

@@ -5,6 +5,7 @@ import Footer from "../../components/Footer";
 import Media from "../../components/Media";
 import { VisitorCentersContext } from "../../../App";
 import { firstImageFrom } from "../../utils/images";
+import { parseLatLon } from "../../utils/coords";
 
 const API_BASE =
   process.env.NODE_ENV === "production"
@@ -134,6 +135,13 @@ function Centers_Instance() {
   const phone = vc.contactphone && vc.contactphone !== "N/A" ? vc.contactphone : null;
   const email = vc.contactemail && vc.contactemail !== "N/A" ? vc.contactemail : null;
   const state = vc.state ? vc.state : null;
+  const amenities = vc.amenities.split(',').map(x => x.trim()).filter(Boolean);
+  const { lat, lon } = parseLatLon(vc.coordinates || null);
+  const mapSrc =
+    lat != null && lon != null
+      ? `https://www.google.com/maps?q=${lat},${lon}&z=14&output=embed`
+      : null;
+  const showMapSection = !!mapSrc;
 
   // `images_urls` may be a string of URLs joined by commas; handle both shapes
   const firstImage = firstImageFrom(vc.images);
@@ -145,15 +153,18 @@ function Centers_Instance() {
         <h1>{vc.name}</h1>
         <p><strong>State:</strong> {state || "N/A"}</p>
         <p><strong>Address:</strong> {vc.address || "N/A"}</p>
-        <p><strong>Hours:</strong> {vc.hours || "See website for details"}</p>
+        <p><strong>Location:</strong> {vc.location || "N/A"}</p>
+        <p><strong>Hours:</strong> 
+          <pre style={{ margin: 0 }}>{vc.hours || "See website for details"}</pre>
+        </p>
         <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
         <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
-        <p><strong>Amenities:</strong> {vc.amenities || "N/A"}</p>
 
+        <hr />
+        <h4 className="mt-4">Related Park</h4>
         <div className="mt-3">
           {hostingPark ? (
             <p>
-              <strong>Park:</strong>{" "}
               <Link
                 to={`/models/green_spaces/instances/${encodeURIComponent(hostingPark.name)}`}
                 className="btn btn-outline-success btn-sm ms-2"
@@ -185,17 +196,48 @@ function Centers_Instance() {
           <p><strong>No events found for this park.</strong></p>
         )}
 
+        <hr />
+        <h4>Description</h4>
+        <p>{vc.description}</p>
+
+        <hr />
+        <h4>Amenities</h4>
+        <ul
+          className="list-unstyled d-grid"
+          style={{
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '0.25rem 1rem'
+          }}
+        >
+          {amenities.map((item, i) => (
+            <li key={i} className="mb-1">{item}</li>
+          ))}
+        </ul>
+
+        <hr />
+        <h4>Directions</h4>
+        <p><strong>Information:</strong> {vc.directions}</p>
+        <p>
+          <strong>Link:</strong>{" "}
+          {vc.directionsurl
+            ? <a href={vc.directionsurl} target="_blank" rel="noreferrer">{vc.directionsurl}</a>
+            : "N/A"}
+        </p>
+
+        <hr />
         <br />
 
         {firstImage ? (
           <Media
-            showImg={{ display: "block" }}
-            showMap={{ display: "none" }}
-            imgSrc={firstImage}
-            mapSrc=""
+            showImg={{ display: firstImage ? "block" : "none" }}
+            showMap={{ display: showMapSection ? "block" : "none" }}
+            imgSrc={firstImage ? firstImage : ""}
+            mapSrc={showMapSection ? mapSrc : ""}
           />
         ) : (
-          <div className="alert alert-info">No image available for this visitor center.</div>
+          <div className="alert alert-info">
+            <p>No image available for this green space.</p>
+          </div>
         )}
       </div>
 

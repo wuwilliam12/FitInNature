@@ -2,7 +2,7 @@ from . import create_app, db
 from .models import GreenSpace, VisitorCenter, ActivityEvent
 import requests
 from datetime import datetime, date
-from sqlalchemy import select
+from sqlalchemy import select, or_, func, case
 import json, re, html
 
 app = create_app()
@@ -123,6 +123,42 @@ def strip_html(s: str) -> str:
 
     # Collapse whitespace
     return re.sub(r"[ \t]+\n", "\n", re.sub(r"\s+", " ", s)).strip()
+
+def cleanup_incomplete_visitor_centers(threshold: int = 2) -> int:
+    """
+    Delete VisitorCenter rows that are missing more than `threshold-1` of:
+      state, address, contactphone, contactemail.
+    Default: delete rows missing >= 2 of these fields.
+
+    Returns the number of rows deleted.
+    """
+    # values we consider "missing" beyond NULL / empty
+    missing_sentinels = tuple(s.lower() for s in ("N/A", "Unknown"))
+
+    def is_missing(col):
+        # TRIM + LOWER for robust comparison
+        trimmed = func.trim(col)
+        lowered = func.lower(trimmed)
+        return or_(
+            col.is_(None),
+            trimmed == "",
+            lowered.in_(missing_sentinels),
+        )
+
+    # CASE -> 1 if missing else 0, then sum across target columns
+    miss_state   = case((is_missing(VisitorCenter.state), 1), else_=0)
+    miss_address = case((is_missing(VisitorCenter.address), 1), else_=0)
+    miss_phone   = case((is_missing(VisitorCenter.contactphone), 1), else_=0)
+    miss_email   = case((is_missing(VisitorCenter.contactemail), 1), else_=0)
+
+    missing_count = miss_state + miss_address + miss_phone + miss_email
+
+    q = db.session.query(VisitorCenter).filter(missing_count >= threshold)
+    deleted = q.delete(synchronize_session=False)
+    db.session.commit()
+
+    print(f"[cleanup_incomplete_visitor_centers] deleted VC={deleted} (threshold={threshold})")
+    return deleted
 
 def cleanup_orphans_strict():
     # 1) compute intersection: parkcodes that appear in ALL THREE
@@ -369,5 +405,6 @@ if __name__ == '__main__':
         seed_green_spaces()
         seed_visitor_centers()
         seed_activities_events()
+        cleanup_incomplete_visitor_centers()
         cleanup_orphans_strict()
         print("All seeding complete!")

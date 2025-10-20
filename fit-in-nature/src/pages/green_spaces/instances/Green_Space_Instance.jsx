@@ -48,6 +48,12 @@ async function fetchAllPages(route, perPage = 50, maxPages = 50) {
   return all;
 }
 
+const textOrNA = (v) => (v && v !== "Unknown" ? v : "N/A");
+const safeUrl = (u) => {
+  if (!u || u === "Unknown") return null;
+  return /^https?:\/\//i.test(u) ? u : `https://${u}`;
+};
+
 function Green_Space_Instance() {
   const { spaces, loading } = useContext(GreenSpacesContext);
   const { parkName } = useParams();
@@ -230,18 +236,41 @@ function Green_Space_Instance() {
     );
   }
   
+  const activities = textOrNA(model?.activities).split(',').map(x => x.trim()).filter(Boolean);
+  const topics = textOrNA(model?.topics).split(',').map(x => x.trim()).filter(Boolean);
+
   return (
     <>
       <Navigation />
       <div className="container py-5">
-        <h1>{space.name}</h1>
-        <p><strong>Address:</strong> {space.address || "N/A"}</p>
-        <p><strong>States:</strong> {space.state || "N/A"}</p>
-        <p><strong>Cost:</strong> {space.cost}</p>
-        <p><strong>Hours of Operation:</strong> {space.hours}</p>
-        <p><strong>Phone Number: </strong>{space.phone ? <a href={`tel:${space.phone}`}>{space.phone}</a> : "N/A"}</p>
-        <p><strong>Email Address: </strong>{space.email ? <a href={`mailto:${space.email}`}>{space.email}</a> : "N/A"}</p>
-        <p><strong>Website:</strong> {space.url || "N/A"}</p>
+        <h1>{model?.name}</h1>
+        <p><strong>Address:</strong> {textOrNA(model?.address)}</p>
+        <p><strong>States:</strong> {textOrNA(model?.state)}</p>
+        <p><strong>Cost:</strong> {textOrNA(model?.entrance_fees)}</p>
+        <p><strong>Hours of Operation:</strong> 
+          <pre style={{ margin: 0 }}>{textOrNA(model?.hours) || "See website for details"}</pre>
+        </p>
+
+        <p>
+          <strong>Phone Number: </strong>
+          {model?.contactphone && model.contactphone !== "N/A"
+            ? <a href={`tel:${model.contactphone}`}>{model.contactphone}</a>
+            : "N/A"}
+        </p>
+
+        <p>
+          <strong>Email Address: </strong>
+          {model?.contactemail && model.contactemail !== "N/A"
+            ? <a href={`mailto:${model.contactemail}`}>{model.contactemail}</a>
+            : "N/A"}
+        </p>
+
+        <p>
+          <strong>Website:</strong>{" "}
+          {safeUrl(model?.url)
+            ? <a href={safeUrl(model.url)} target="_blank" rel="noreferrer">{model.url}</a>
+            : "N/A"}
+        </p>
 
         <hr />
         <h4 className="mt-4">Events at this Park</h4>
@@ -286,6 +315,7 @@ function Green_Space_Instance() {
           <p><strong>No visitor centers listed for this park.</strong></p>
         )}
 
+        <hr />
         {coordsForForecast ? (
           <ForecastCard location={coordsForForecast} />
         ) : (
@@ -294,23 +324,50 @@ function Green_Space_Instance() {
           </div>
         )}
 
+        
         <hr />
         <h4>Description</h4>
-        <p>{space.description}</p>
+        <p>{textOrNA(model?.description)}</p>
 
         <hr />
         <h4>Activities</h4>
-        <p>{space.activities || "N/A"}</p>
+        <ul
+          className="list-unstyled d-grid"
+          style={{
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '0.25rem 1rem'
+          }}
+        >
+          {activities.map((item, i) => (
+            <li key={i} className="mb-1">{item}</li>
+          ))}
+        </ul>
 
         <hr />
         <h4>Topics</h4>
-        <p>{space.topics || "N/A"}</p>
+        <ul
+          className="list-unstyled d-grid"
+          style={{
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '0.25rem 1rem'
+          }}
+        >
+          {topics.map((item, i) => (
+            <li key={i} className="mb-1">{item}</li>
+          ))}
+        </ul>
 
         <hr />
         <h4>Directions</h4>
-        <p><strong>Information:</strong> {space.directions || "N/A"}</p>
-        <p><strong>Link:</strong> {space.directionsurl || "N/A"}</p>
+        <p><strong>Information:</strong> {textOrNA(model?.directions)}</p>
+        <p>
+          <strong>Link:</strong>{" "}
+          {safeUrl(model?.directionsurl)
+            ? <a href={safeUrl(model.directionsurl)} target="_blank" rel="noreferrer">{model.directionsurl}</a>
+            : "N/A"}
+        </p>
 
+        <hr />
         <br />
 
         {firstImage ? (
