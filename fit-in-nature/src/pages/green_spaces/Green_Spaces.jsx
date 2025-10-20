@@ -194,7 +194,7 @@ function Green_Spaces() {
                       </div>
 
                       <div className="card-footer text-center">
-                        <Link to={`/models/green_spaces/instances/${parkSlug}`} className="btn btn-primary">
+                        <Link to={`/models/green_spaces/instances/${p.id}`} className="btn btn-primary">
                           View {p.name}
                         </Link>
                       </div>

@@ -162,7 +162,7 @@ function Events() {
                       </div>
                       <div className="card-footer text-center">
                         <Link
-                          to={`/models/activities_events/instances/${eventSlug}`}
+                          to={`/models/activities_events/instances/${ev.id}`}
                           className="btn btn-primary"
                         >
                           View {ev.name}

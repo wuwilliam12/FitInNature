@@ -1,12 +1,10 @@
-import React, { useContext, useMemo, useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
-import { EventsContext } from "../../../App";
 import Reviews from "../../components/Reviews";
 import { BookmarksIcons } from "../../ProfilePage";
 import Media from "../../components/Media";
-import { firstImageFrom } from "../../utils/images";
 
 const API_BASE =
   process.env.NODE_ENV === "production"
@@ -14,100 +12,80 @@ const API_BASE =
     : "http://localhost:8080";
 
 const norm = (v) => (v ?? "").toString().trim().toLowerCase();
+const isNumeric = (s) => /^\d+$/.test(String(s || ""));
 
-async function fetchEnrichedEventById(id) {
-  const url = `${API_BASE}/api/activities-events?id=${encodeURIComponent(id)}&include_related=1`;
+async function fetchEventById(id) {
+  const url = `${API_BASE}/api/activities-events?id=${encodeURIComponent(
+    id
+  )}&include_related=1`;
   const res = await fetch(url);
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
-function Event_Instance() {
-  const { events, loading } = useContext(EventsContext);
-  const { eventName } = useParams();
-  const decoded = decodeURIComponent(eventName || "");
+// Fallback resolver for legacy name/slug URLs
+async function resolveEventIdFromNameOrSlug(raw) {
+  const target = norm(decodeURIComponent(raw || ""));
+  const makeSlug = (e) =>
+    `${(e.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${e.date || "na"}`;
 
-  // Find by ID or by name/slug in context
-  const eventFromCtx = useMemo(() => {
-    const byId = events.find((e) => String(e.id) === decoded);
-    if (byId) return byId;
-    const byExactName = events.find((e) => String(e.name) === decoded);
-    if (byExactName) return byExactName;
-    const bySlug = events.find(
-      (e) =>
-        `${(e.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${e.date || "na"}` ===
-        decoded
-    );
-    return bySlug || null;
-  }, [events, decoded]);
+  for (let page = 1; page <= 50; page += 1) {
+    const res = await fetch(`${API_BASE}/api/activities-events?page=${page}&per_page=50`);
+    if (!res.ok) break;
+    const json = await res.json();
+    const items = Array.isArray(json?.items) ? json.items : [];
+    if (!items.length) break;
 
-  // Resolve the event id: use ctx match if present; otherwise try to fetch all pages once
-  const [resolvedId, setResolvedId] = useState(eventFromCtx?.id || null);
+    const hit =
+      items.find((e) => norm(e.name) === target) ||
+      items.find((e) => makeSlug(e) === target);
+    if (hit?.id) return hit.id;
 
+    if (json.page >= json.total_pages) break;
+  }
+  return null;
+}
+
+function normalizeImages(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.filter(Boolean).map(String);
+  if (typeof val === "string") return val.split(",").map((s) => s.trim()).filter(Boolean);
+  if (Array.isArray(val?.data)) return normalizeImages(val.data);
+  if (typeof val === "object" && val.url) return [val.url];
+  return [];
+}
+
+export default function Event_Instance() {
+  const { eventName } = useParams(); // may be id (new) or name/slug (legacy)
+  const [event, setEvent] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Resolve -> fetch enriched single item
   useEffect(() => {
     let cancelled = false;
 
-    async function ensureId() {
-      if (eventFromCtx?.id) {
-        setResolvedId(eventFromCtx.id);
-        return;
+    (async () => {
+      setLoading(true);
+      try {
+        const id = isNumeric(eventName)
+          ? eventName
+          : await resolveEventIdFromNameOrSlug(eventName);
+        if (!id) throw new Error("not found");
+        const data = await fetchEventById(id);
+        if (!cancelled) setEvent(data);
+      } catch {
+        if (!cancelled) setEvent(null);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      // If the URL contained a numeric id, use it directly
-      if (/^\d+$/.test(decoded)) {
-        setResolvedId(decoded);
-        return;
-      }
-      // As a fallback: fetch pages and find by name/slug
-      const all = [];
-      for (let page = 1; page <= 50; page += 1) {
-        const res = await fetch(`${API_BASE}/api/activities-events?page=${page}&per_page=50`);
-        if (!res.ok) break;
-        const json = await res.json();
-        const items = Array.isArray(json?.items) ? json.items : [];
-        if (!items.length) break;
-        all.push(...items);
-        if (json.page >= json.total_pages) break;
-      }
-      const byName = all.find((e) => String(e.name) === decoded);
-      const bySlug = all.find(
-        (e) =>
-          `${(e.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${e.date || "na"}` ===
-          decoded
-      );
-      const found = byName || bySlug || null;
-      if (!cancelled) setResolvedId(found?.id || null);
-    }
+    })();
 
-    ensureId();
-    return () => { cancelled = true; };
-  }, [decoded, eventFromCtx]);
+    return () => {
+      cancelled = true;
+    };
+  }, [eventName]);
 
-  // Enriched event from backend (includes relationships)
-  const [enriched, setEnriched] = useState(null);
-  const [loadingEnriched, setLoadingEnriched] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadEnriched() {
-      if (!resolvedId) {
-        setEnriched(null);
-        setLoadingEnriched(false);
-        return;
-      }
-      setLoadingEnriched(true);
-      const data = await fetchEnrichedEventById(resolvedId);
-      if (!cancelled) {
-        setEnriched(data);
-        setLoadingEnriched(false);
-      }
-    }
-
-    loadEnriched();
-    return () => { cancelled = true; };
-  }, [resolvedId]);
-
-  if (loading || loadingEnriched) {
+  if (loading) {
     return (
       <>
         <Navigation />
@@ -116,9 +94,6 @@ function Event_Instance() {
       </>
     );
   }
-
-  // Fall back to context event if enrichment somehow failed
-  const event = enriched || eventFromCtx;
 
   if (!event) {
     return (
@@ -130,40 +105,23 @@ function Event_Instance() {
     );
   }
 
-  // pull relationships from enriched payload if present
-  const hostingPark = enriched?.related?.green_space || null;
-  const visitorCenters = enriched?.related?.visitor_centers || [];
+  // Relationships (present when include_related=1)
+  const hostingPark = event?.related?.green_space || null;
+  const visitorCenters = event?.related?.visitor_centers || [];
 
-  // Note: your API already sets `location` to GS name when known
-  const displayLocation = enriched?.location || event.location;
-
-  const phone = event.contactphone && event.contactphone !== "N/A" ? event.contactphone : null;
-  const email = event.contactemail && event.contactemail !== "N/A" ? event.contactemail : null;
-
-  // `images_urls` may be a string of URLs joined by commas; handle both shapes
-  function normalizeImages(val) {
-    if (!val) return [];
-    if (Array.isArray(val)) return val.filter(Boolean).map(String);
-    if (typeof val === "string")
-      return val.split(",").map(s => s.trim()).filter(Boolean);
-    // sometimes APIs hand back [{url: "..."}]
-    if (Array.isArray(val?.data)) return normalizeImages(val.data);
-    if (typeof val === "object" && val.url) return [val.url];
-    return [];
-  }
-
-  const images =
-    normalizeImages(enriched?.images)         // preferred (single-item API)
-    || normalizeImages(eventFromCtx?.images)  // fallback (list API in context)
-    || normalizeImages(enriched?.images_urls) // super-safe fallback
-    || normalizeImages(eventFromCtx?.images_urls);
-
-  let firstImage = images?.[0] ?? null;
+  // Images (handle different shapes)
+  const imgs =
+    normalizeImages(event?.images) ||
+    normalizeImages(event?.images_urls);
+  let firstImage = imgs?.[0] ?? null;
   if (firstImage && firstImage.startsWith("/common")) {
     firstImage = "https://www.nps.gov" + firstImage;
   }
 
-  console.log("[Event images]", enriched?.images, eventFromCtx?.images);
+  const phone =
+    event.contactphone && event.contactphone !== "N/A" ? event.contactphone : null;
+  const email =
+    event.contactemail && event.contactemail !== "N/A" ? event.contactemail : null;
 
   return (
     <>
@@ -174,11 +132,10 @@ function Event_Instance() {
           <div className="col-3 d-flex justify-content-end"><BookmarksIcons /></div>
         </div>
 
-
-        <p><strong>Category:</strong> {event.category || event.type}</p>
+        <p><strong>Category:</strong> {event.category || event.type || "N/A"}</p>
         <p><strong>Date:</strong> {event.date || "TBD"}</p>
         <p><strong>Time:</strong> {event.time || "TBD"}</p>
-        <p><strong>Location:</strong> {event.location || event.type}</p>
+        <p><strong>Location:</strong> {event.location || hostingPark?.name || "N/A"}</p>
         <p><strong>Cost:</strong> {event.priceLabel || event.cost || "N/A"}</p>
         <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
         <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
@@ -221,7 +178,7 @@ function Event_Instance() {
 
         <hr />
         <h4>Description</h4>
-        <p>{event.description}</p>
+        <p>{event.description || "N/A"}</p>
 
         <br />
         {firstImage ? (
@@ -239,14 +196,18 @@ function Event_Instance() {
       <Reviews />
 
       <div className="mt-4">
-        <Link to="/models/activities_events" className="btn btn-secondary me-2">← Back to Activities & Events</Link>
-        <Link to="/models/green_spaces" className="btn btn-info">View Green Spaces</Link>
-        <Link to="/models/visitor_centers" className="btn btn-success ms-2">View Visitor Centers</Link>
+        <Link to="/models/activities_events" className="btn btn-secondary me-2">
+          ← Back to Activities & Events
+        </Link>
+        <Link to="/models/green_spaces" className="btn btn-info">
+          View Green Spaces
+        </Link>
+        <Link to="/models/visitor_centers" className="btn btn-success ms-2">
+          View Visitor Centers
+        </Link>
       </div>
 
       <Footer />
     </>
   );
 }
-
-export default Event_Instance;
