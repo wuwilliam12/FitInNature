@@ -4,21 +4,40 @@ variables:
   AWS_PAGER: ""
   REACT_APP_API_KEY: $API_KEY
 
+cache:
+  key:
+    files:
+      - fit-in-nature/package-lock.json
+  paths:
+    - fit-in-nature/.npm/
+  policy: pull-push
+
 # ---------- FRONTEND ----------
 build:
   stage: build
-  image: node:18-alpine
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/node:18-alpine
+  variables:
+    PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
+    PATH: "$PNPM_HOME:$PATH"
+  cache:
+    key:
+      files:
+        - fit-in-nature/pnpm-lock.yaml
+    paths:
+      - fit-in-nature/.pnpm-store/
   before_script:
     - cd fit-in-nature
-    - npm ci
+    - corepack enable
+    - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
   script:
-    - CI=false npm run build
-    - echo "OUT_DIR=build" > ../build.env
+    - pnpm install --frozen-lockfile
+    - CI=false pnpm build
   artifacts:
     reports: { dotenv: build.env }
     paths:
       - fit-in-nature/build
     expire_in: 1 week
+  
 
 deploy_frontend:
   stage: deploy
