@@ -122,24 +122,6 @@ function Centers() {
               ))}
             </div>
 
-            <div className="d-flex justify-content-center align-items-center mt-4">
-              <button
-                className="btn btn-outline-secondary me-3"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                Prev
-              </button>
-              <span>Page <strong>{page}</strong> of <strong>{totalPages}</strong></span>
-              <button
-                className="btn btn-outline-secondary ms-3"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </button>
-            </div>
-
             <div className="d-flex justify-content-center align-items-center mt-4 gap-2">
               <button
                 className="btn btn-outline-secondary"

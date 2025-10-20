@@ -64,90 +64,54 @@ backend_deploy:
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
   script:
     - |
-      REMOTE_DIR="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
+      REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
 
-      echo "[CI] Remote disk usage BEFORE cleanup:"
-      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" 'df -h; echo; sudo docker system df || true'
-
-      # --- Pre-flight cleanup on EC2 (only if low on space) ---
-      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_CLEAN'
+      echo "[CI] Pre-flight ownership & cleanup (remote)…"
+      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_FIX'
       set -euo pipefail
+      REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
+      mkdir -p "$REMOTE_ROOT"
+      # make sure ubuntu owns the tree so rsync can delete/replace files
+      sudo chown -R ubuntu:ubuntu "$REMOTE_ROOT" || true
+      # optional: remove root-owned __pycache__ created by previous runs
+      sudo find "$REMOTE_ROOT" -type d -name "__pycache__" -prune -exec rm -rf {} + || true
+      REMOTE_FIX
 
-      # % used on root filesystem
-      USED_PCT=$(df -P / | awk 'NR==2{gsub("%","",$5); print $5}')
-      THRESHOLD=${LOW_SPACE_THRESHOLD:-85}
-
-      echo "[EC2] Root used: ${USED_PCT}% (threshold ${THRESHOLD}%)"
-      if [ "$USED_PCT" -ge "$THRESHOLD" ]; then
-        echo "[EC2] Low space detected → running cleanup"
-
-        # Docker: reclaim images/volumes/build cache not in use
-        if command -v docker >/dev/null 2>&1; then
-          echo "[EC2] Docker prune…"
-          sudo docker system prune -af --volumes || true
-        fi
-
-        # Trim disabled snap revisions (if snap exists)
-        if command -v snap >/dev/null 2>&1; then
-          echo "[EC2] Removing disabled snap revisions…"
-          snap list --all | awk '/disabled/{print $1" "$3}' | while read name rev; do
-            sudo snap remove "$name" --revision="$rev" || true
-          done
-          sudo snap set system refresh.retain=2 || true
-        fi
-
-        # Journald: cap & vacuum
-        echo "[EC2] Vacuuming journals…"
-        sudo journalctl --vacuum-size=150M || true
-
-        # apt caches
-        echo "[EC2] Cleaning apt caches…"
-        sudo apt-get clean -y || true
-        sudo rm -rf /var/cache/apt/archives/* || true
-      else
-        echo "[EC2] Space OK, skipping cleanup."
-      fi
-
-      echo "[EC2] Disk usage AFTER cleanup:"
-      df -h
-      echo
-      if command -v docker >/dev/null 2>&1; then
-        sudo docker system df || true
-      fi
-      REMOTE_CLEAN
-
-      # --- Rsync code to server (exclude local DB, venv, node_modules, git) ---
+      echo "[CI] Rsync repo → server (exclude state & caches)…"
+      # sync the WHOLE repo to REMOTE_ROOT (avoid backend/backend nesting)
       rsync -az --delete \
-        --exclude 'backend/instance/*.db' \
+        --exclude '.git/' \
         --exclude 'backend/.venv/' \
         --exclude 'frontend/node_modules/' \
-        --exclude '.git/' \
+        --exclude '**/__pycache__/**' \
+        --exclude 'backend/instance/**' \
         -e "ssh -i ~/.ssh/id_ec2" \
-        ./ "$EC2_HOST:$REMOTE_DIR/"
+        ./ "$EC2_HOST:$REMOTE_ROOT/"
 
-      # --- Build & run on EC2 ---
+      echo "[CI] Build & run on EC2…"
       ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_CMDS'
       set -euo pipefail
-      APP_DIR="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
-      cd "$APP_DIR"
+      ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
+      APP="$ROOT/backend"
+      cd "$APP"
 
       if ! command -v docker >/dev/null 2>&1; then
         sudo apt-get update -y && sudo apt-get install -y docker.io
         sudo systemctl enable --now docker
       fi
 
-      echo "[EC2] Stop old container (if any)"
+      echo "[EC2] Stop old container"
       sudo docker rm -f backend || true
 
       echo "[EC2] Build image"
-      sudo docker build --no-cache -t backend .
+      sudo docker build --no-cache -t backend "$APP"
 
-      echo "[EC2] Run DB migrations"
+      echo "[EC2] Migrate"
       sudo docker run --rm --network=host \
         -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
         backend python3 recreate.py
 
-      echo "[EC2] Seed database"
+      echo "[EC2] Seed"
       sudo docker run --rm --network=host \
         -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
         backend python3 -m app.seed
