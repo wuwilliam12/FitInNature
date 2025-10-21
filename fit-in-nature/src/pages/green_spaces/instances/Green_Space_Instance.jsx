@@ -264,6 +264,39 @@ export default function Green_Space_Instance() {
         )}
 
         <hr />
+        {mapSrc ? (
+          <ForecastCard location={model.coordinates} />
+        ) : (
+          <div className="alert alert-warning mt-3">No map coordinates available for this green space.</div>
+        )}
+
+        <hr />
+        <h4>Description</h4>
+        <p>{textOrNA(model.description)}</p>
+
+        <hr />
+        <h4>Activities</h4>
+        <ul className="list-unstyled d-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.25rem 1rem" }}>
+          {activities.map((item, i) => <li key={i} className="mb-1">{item}</li>)}
+        </ul>
+
+        <hr />
+        <h4>Topics</h4>
+        <ul className="list-unstyled d-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.25rem 1rem" }}>
+          {topics.map((item, i) => <li key={i} className="mb-1">{item}</li>)}
+        </ul>
+
+        <hr />
+        <h4>Directions</h4>
+        <p><strong>Information:</strong> {textOrNA(model.directions)}</p>
+        <p>
+          <strong>Link:</strong>{" "}
+          {safeUrl(model.directionsurl)
+            ? <a href={safeUrl(model.directionsurl)} target="_blank" rel="noreferrer">{model.directionsurl}</a>
+            : "N/A"}
+        </p>
+
+        <hr />
         <h4 className="mt-4">Nearby Transit Routes</h4>
         {loadingTransit ? (
           <p>Loading transit routes…</p>
@@ -298,39 +331,6 @@ export default function Green_Space_Instance() {
         ) : (
           <p><strong>No transit routes found within 1km of this location.</strong></p>
         )}
-
-        <hr />
-        {mapSrc ? (
-          <ForecastCard location={model.coordinates} />
-        ) : (
-          <div className="alert alert-warning mt-3">No map coordinates available for this green space.</div>
-        )}
-
-        <hr />
-        <h4>Description</h4>
-        <p>{textOrNA(model.description)}</p>
-
-        <hr />
-        <h4>Activities</h4>
-        <ul className="list-unstyled d-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.25rem 1rem" }}>
-          {activities.map((item, i) => <li key={i} className="mb-1">{item}</li>)}
-        </ul>
-
-        <hr />
-        <h4>Topics</h4>
-        <ul className="list-unstyled d-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.25rem 1rem" }}>
-          {topics.map((item, i) => <li key={i} className="mb-1">{item}</li>)}
-        </ul>
-
-        <hr />
-        <h4>Directions</h4>
-        <p><strong>Information:</strong> {textOrNA(model.directions)}</p>
-        <p>
-          <strong>Link:</strong>{" "}
-          {safeUrl(model.directionsurl)
-            ? <a href={safeUrl(model.directionsurl)} target="_blank" rel="noreferrer">{model.directionsurl}</a>
-            : "N/A"}
-        </p>
 
         <hr />
         <br />
