@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useUser } from "../../contexts/UserContext";
 
 function EventForm() {
   // State for form inputs

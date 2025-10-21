@@ -51,7 +51,7 @@ push:
 	git status
 
 # Auto pushes all tracked changes (BE CAREFUL)
-# It also asks for commit message 
+# It also asks for commit message
 fancypush:
 	@echo "Pushing all tracked changes"
 	git add -A

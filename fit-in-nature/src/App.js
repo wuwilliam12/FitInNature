@@ -138,7 +138,7 @@ function App() {
   }
 
   return (
-    <UserProvider> {/* User context to make universeral */}
+    <UserProvider> {/* User context to make universal */}
       <GreenSpacesContext.Provider value={{ spaces, loading: spacesLoading }}>
         <EventsContext.Provider value={{ events, loading: eventsLoading }}>
           <VisitorCentersContext.Provider value={{ visitorCenters, loading: visitorCentersLoading }}>

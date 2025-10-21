@@ -8,6 +8,14 @@ export function UserProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const logout = () => {
+    // Remove stored JWT tokens to logout
+    localStorage.removeItem("jwt");
+    sessionStorage.removeItem("jwt");
+    // Update global user state
+    setUser(null);
+  }
+
   // Fetch current user when app starts
   useEffect(() => {
     const loadUser = async () => {
@@ -41,7 +49,7 @@ export function UserProvider({ children }) {
   }, []);
 
   return (
-    <UserContext.Provider value={{ user, setUser, loading }}>
+    <UserContext.Provider value={{ user, setUser, loading, logout }}>
       {children}
     </UserContext.Provider>
   );

@@ -10,9 +10,9 @@ auth_bp = Blueprint("auth", __name__)
 # Sign In API
 @auth_bp.route("/signup", methods=["POST"])
 def signup():
-    user = request.get_json()
-    username = user.get("username")
-    password = user.get("password")
+    data = request.get_json()
+    username = data.get("username")
+    password = data.get("password")
 
     # Validation checks
     if not username :
@@ -43,10 +43,10 @@ def signup():
 # API for logging in
 @auth_bp.route("/login", methods=["POST"])
 def login():
-    user = request.get_json()
-    username = user.get("usernameInput")
-    password = user.get("passwordInput")
-    remember = user.get("remember", False)
+    data = request.get_json()
+    username = data.get("usernameInput")
+    password = data.get("passwordInput")
+    remember = data.get("remember", False)
 
     # Validation checks
     if not username or not password:
@@ -71,6 +71,34 @@ def login():
     else:
         return jsonify({"error": "Invalid username or password"}), 401
 
+# Change password API (use for forgot password and change password)
+@auth_bp.route("/change_password", methods=["PUT"])
+def change_password():
+    data = request.get_json()
+    username = data.get("username")
+    newPassword = data.get("newPassword")
+
+    # Validation checks
+    if not newPassword:
+        return jsonify({"error": "Password is required"}), 400
+    if len(newPassword) > 128:
+        return jsonify({"error": "Password too long"}), 400
+    if len(newPassword) < 8:
+        return jsonify({"error": "Password must be at least 8 characters"}), 400
+
+    # Update password
+    user = User.query.filter_by(username=username).first()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    user.set_password(newPassword)
+    db.session.commit()
+
+    return jsonify({
+        "message": "Password updated successfully",
+        "user": {"id": user.id, "username": user.username},
+    }), 200
+
 # PROTECTED API ROUTES -----------------------------------------------------------
 
 # API call for current user information
@@ -87,3 +115,27 @@ def get_current_user():
         "username": user.username,
         "created_at": user.created_at.isoformat() if user.created_at else None,
     }), 200
+
+#API call for event submissions by current user
+@auth_bp.route("/submit_event", methods=["PUT"])
+@jwt_required()
+def submit_event():
+    user_id = get_jwt_identity()  # Gets identity from JWT
+    user = User.query.get(int(user_id)) # Direct query
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    data = request.get_json()
+    event_data = data.get("event_data")
+
+    if not event_data:
+        return jsonify({"error": "Event data is required"}), 400
+
+    # Process event_data
+    new_event = Event(data=event_data)
+    new_event.user_id = user.id
+    
+    db.session.add(new_event)
+    db.session.commit()
+
+    return jsonify({"message": "Event submitted successfully"}), 200
