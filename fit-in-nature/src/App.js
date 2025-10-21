@@ -146,7 +146,7 @@ function App() {
           <VisitorCentersContext.Provider value={{ visitorCenters, loading: visitorCentersLoading }}>
             <Router>
               <div className="app-shell">
-                {/* pinned to bottom via flex */}
+                
                 <div className="app-navigation">
                   <Navigation />
                 </div>
@@ -183,10 +183,10 @@ function App() {
 
                 </main>
 
-                {/* pinned to bottom via flex */}
                 <div className="app-footer">
                   <Footer />
                 </div>
+
               </div>
             </Router>
           </VisitorCentersContext.Provider>
