@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { fetchWithAuth } from "../../api/getWithToken";
+import toast from "react-hot-toast";
+import 'bootstrap/dist/css/bootstrap.min.css';
 
 function EventForm() {
   // State for form inputs
@@ -11,14 +13,15 @@ function EventForm() {
   const [eventPictures, setEventPictures] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const closeBtnRef = useRef(null);
 
   // Handle event form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     // SUBMIT EVENT - CALL BACKEND HERE:
     console.log("Event submitted:", { eventName, eventDate, eventLocation, eventPrice, eventText, eventPictures });
-
     setLoading(true);
+
     // Call backend API to submit event
     try {
 			const baseUrl =
@@ -38,28 +41,32 @@ function EventForm() {
         }),
 			});
 			const json = await res.json();
-			if (!res.ok) throw new Error(json.error || "Submit event failed");
+			if (!res.ok) {
+        toast.error(`Error submitting event: ${json.error || res.statusText}`);
+        throw new Error(json.error || "Submit event failed");
+      }
+
+      toast.success("Event submitted successfully!");
+      // close modal
+      if (closeBtnRef.current) {
+        closeBtnRef.current.click();
+      }
+
+      // Reset form fields
+      setEventName("");
+      setEventDate("");
+      setEventLocation("");
+      setEventPrice("");
+      setEventText("");
+      setEventPictures("");
     } catch (err) {
       console.error("Error submitting event", err);
     } finally {
       setLoading(false);
     }
-
-    // Close modal after submission
-    // const modal = document.getElementById("eventModal");
-    // const modalInstance = window.bootstrap.Modal.getInstance(modal);
-    // modalInstance.hide();
-
-    // Reset form fields
-    /*
-    setEventName("");
-    setEventDate("");
-    setEventLocation("");
-    setEventPrice("");
-    setEventText("");
-    setEventPictures("");
-    */
   };
+
+  //if (loading) return <LoadingIndicator text="Submitting event..." />;
 
 	return (
 		<>
@@ -92,6 +99,7 @@ function EventForm() {
                 className="btn-close"
                 data-bs-dismiss="modal"
                 aria-label="Close"
+                ref={closeBtnRef}
               ></button>
             </div>
             <div className="modal-body">
@@ -99,103 +107,118 @@ function EventForm() {
                 <div className="row justify-content-center">
                   <div className="card shadow border-0 rounded-2">
                     <div className="card-body p-4">
-                      <h2 className="text-center p-2">Enter In Event Details</h2>
-                      <form onSubmit={handleSubmit}>
-												{/* Event name input */}
-                        <div className="mb-3">
-                          <label htmlFor="eventName" className="form-label">
-                            Event Name:
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control"
-                            id="eventName"
-                            value={eventName}
-                            onChange={(e) => setEventName(e.target.value)}
-                            placeholder="Enter event name"
-                          />
+                      {loading ? (
+                        <div className="text-center">
+                          <div
+                            className="spinner-border text-primary"
+                            role="status"
+                            style={{ width: "3rem", height: "3rem" }}
+                          >
+                            <span className="visually-hidden">Loading...</span>
+                          </div>
+                          <p>Submitting event...</p>
                         </div>
+                      ) : (
+                        <>
+                          <h2 className="text-center p-2">Enter In Event Details</h2>
+                          <form onSubmit={handleSubmit}>
+                            {/* Event name input */}
+                            <div className="mb-3">
+                              <label htmlFor="eventName" className="form-label">
+                                Event Name:
+                              </label>
+                              <input
+                                type="text"
+                                className="form-control"
+                                id="eventName"
+                                value={eventName}
+                                onChange={(e) => setEventName(e.target.value)}
+                                placeholder="Enter event name"
+                              />
+                            </div>
 
-                        {/* Event date input */}
-                        <div className="mb-3">
-                          <label htmlFor="eventDate" className="form-label">
-                            Date:
-                          </label>
-                          <input
-                            type="date"
-                            className="form-control"
-                            id="eventDate"
-                            value={eventDate}
-                            onChange={(e) => setEventDate(e.target.value)}
-                          />
-                        </div>
+                            {/* Event date input */}
+                            <div className="mb-3">
+                              <label htmlFor="eventDate" className="form-label">
+                                Date:
+                              </label>
+                              <input
+                                type="date"
+                                className="form-control"
+                                id="eventDate"
+                                value={eventDate}
+                                onChange={(e) => setEventDate(e.target.value)}
+                              />
+                            </div>
 
-                        {/* Event location input */}
-                        <div className="mb-3">
-                          <label htmlFor="eventLocation" className="form-label">
-                            Location:
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control"
-                            id="eventLocation"
-                            value={eventLocation}
-                            onChange={(e) => setEventLocation(e.target.value)}
-                            placeholder="Enter the location"
-                          />
-                        </div>
+                            {/* Event location input */}
+                            <div className="mb-3">
+                              <label htmlFor="eventLocation" className="form-label">
+                                Location:
+                              </label>
+                              <input
+                                type="text"
+                                className="form-control"
+                                id="eventLocation"
+                                value={eventLocation}
+                                onChange={(e) => setEventLocation(e.target.value)}
+                                placeholder="Enter the location"
+                              />
+                            </div>
 
-												{/* Event price input */}
-                        <div className="mb-3">
-                          <label htmlFor="eventPrice" className="form-label">
-                            Price:
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control"
-                            id="eventPrice"
-                            value={eventPrice}
-                            onChange={(e) => setEventPrice(e.target.value)}
-                            placeholder="Enter price"
-                          />
-                        </div>
+                            {/* Event price input */}
+                            <div className="mb-3">
+                              <label htmlFor="eventPrice" className="form-label">
+                                Price:
+                              </label>
+                              <input
+                                type="text"
+                                className="form-control"
+                                id="eventPrice"
+                                value={eventPrice}
+                                onChange={(e) => setEventPrice(e.target.value)}
+                                placeholder="Enter price"
+                              />
+                            </div>
 
-                        {/* Description text */}
-                        <div className="mb-4">
-                          <label htmlFor="eventText" className="form-label">
-                            Description:
-                          </label>
-                          <textarea
-                            className="form-control"
-                            id="eventText"
-                            value={eventText}
-                            onChange={(e) => setEventText(e.target.value)}
-                            placeholder="Describe the event..."
-                            rows="4"
-                          ></textarea>
-                        </div>
+                            {/* Description text */}
+                            <div className="mb-4">
+                              <label htmlFor="eventText" className="form-label">
+                                Description:
+                              </label>
+                              <textarea
+                                className="form-control"
+                                id="eventText"
+                                value={eventText}
+                                onChange={(e) => setEventText(e.target.value)}
+                                placeholder="Describe the event..."
+                                rows="4"
+                              ></textarea>
+                            </div>
 
-                        {/* Media upload (optional) */}
-                        <div className="mb-4">
-                          <label htmlFor="eventPictures" className="form-label">
-                            Upload Picture URLs (separate multiple URLs with commas):
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control"
-                            id="eventPictures"
-                            value={eventPictures}
-                            onChange={(e) => setEventPictures(e.target.value)}
-                          />
-                        </div>
+                            {/* Media upload (optional) */}
+                            <div className="mb-4">
+                              <label htmlFor="eventPictures" className="form-label">
+                                Upload Picture URLs (separate multiple URLs with commas):
+                              </label>
+                              <input
+                                type="text"
+                                className="form-control"
+                                id="eventPictures"
+                                value={eventPictures}
+                                onChange={(e) => setEventPictures(e.target.value)}
+                              />
+                            </div>
 
-                        {/* Submit button */}
-                        <div className="d-grid">
-                          <button type="submit" className="btn btn-primary btn-lg rounded-pill">
-                            Submit Event
-                          </button>
-                        </div>
-                      </form>
+                            {/* Submit button */}
+                            <div className="d-grid">
+                              <button type="submit" className="btn btn-primary btn-lg rounded-pill">
+                                Submit Event
+                              </button>
+                            </div>
+                          </form>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>

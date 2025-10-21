@@ -1,11 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { fetchWithAuth } from "../../api/getWithToken";
-
-
+import toast from "react-hot-toast";
 
 function Reviews({ targetType, targetId }) {
   const [reviews, setReviews] = useState([]);
-
 
   useEffect(() => {
     async function getReviews() {
@@ -48,9 +46,13 @@ function Reviews({ targetType, targetId }) {
     setRating(index);
   }
 
+  const closeBtnRef = useRef(null);
+  const [loading, setLoading] = useState(false);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     console.log("Submitting review:", { rating, reviewText, targetType, targetId });
+    setLoading(true);
 
     try {
 			const baseUrl =
@@ -71,13 +73,25 @@ function Reviews({ targetType, targetId }) {
       });
 
       if (!res.ok) {
+        toast.error("Error submitting review");
         throw new Error("Failed to submit review");
       }
 
       const result = await res.json();
+      toast.success("Review submitted successfully!");
       console.log("Review submitted successfully:", result);
+
+      if (closeBtnRef.current) {
+        closeBtnRef.current.click();
+      }
+
+      // Clear form
+      setRating(0);
+      setReviewText("");
     } catch (error) {
       console.error("Error submitting review:", error);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -166,6 +180,7 @@ function Reviews({ targetType, targetId }) {
                 className="btn-close"
                 data-bs-dismiss="modal"
                 aria-label="Close"
+                ref={closeBtnRef}
               ></button>
             </div>
             <div className="modal-body">
@@ -174,51 +189,66 @@ function Reviews({ targetType, targetId }) {
                 <div className="row justify-content-center">
                   <div className="card shadow border-0 rounded-2">
                     <div className="card-body p-4">
-                      <h2 className="text-center p-2">Tell us about your experience!</h2>
-                      <form onSubmit={handleSubmit}>
-                        {/* Star rating */}
-                        <div className="mb-3">
-                          <label htmlFor="rating" className="form-label">
-                            Rating:
-                          </label>
-                          <div className="fs-4">
-                            {Array.from({ length: 5 }, (_, i) => (
-                              <span
-                                key={i + 1}
-                                className={`me-1 ${
-                                  i + 1 <= rating
-                                    ? "fa-solid fa-star text-warning"
-                                    : "fa-regular fa-star text-warning"
-                                }`}
-                                style={{ cursor: "pointer" }}
-                                onClick={() => handleClick(i + 1)}
-                              ></span>
-                            ))}
+                      {loading ? (
+                        <div className="text-center">
+                          <div
+                            className="spinner-border text-primary"
+                            role="status"
+                            style={{ width: "3rem", height: "3rem" }}
+                          >
+                            <span className="visually-hidden">Loading...</span>
                           </div>
+                          <p>Submitting event...</p>
                         </div>
+                      ) : (
+                        <>
+                          <h2 className="text-center p-2">Tell us about your experience!</h2>
+                          <form onSubmit={handleSubmit}>
+                            {/* Star rating */}
+                            <div className="mb-3">
+                              <label htmlFor="rating" className="form-label">
+                                Rating:
+                              </label>
+                              <div className="fs-4">
+                                {Array.from({ length: 5 }, (_, i) => (
+                                  <span
+                                    key={i + 1}
+                                    className={`me-1 ${
+                                      i + 1 <= rating
+                                        ? "fa-solid fa-star text-warning"
+                                        : "fa-regular fa-star text-warning"
+                                    }`}
+                                    style={{ cursor: "pointer" }}
+                                    onClick={() => handleClick(i + 1)}
+                                  ></span>
+                                ))}
+                              </div>
+                            </div>
 
-                        {/* Review text */}
-                        <div className="mb-4">
-                          <label htmlFor="reviewText" className="form-label">
-                            Your Review:
-                          </label>
-                          <textarea
-                            className="form-control"
-                            id="reviewText"
-                            value={reviewText}
-                            onChange={(e) => setReviewText(e.target.value)}
-                            placeholder="Share your experience..."
-                            rows="3"
-                          ></textarea>
-                        </div>
+                            {/* Review text */}
+                            <div className="mb-4">
+                              <label htmlFor="reviewText" className="form-label">
+                                Your Review:
+                              </label>
+                              <textarea
+                                className="form-control"
+                                id="reviewText"
+                                value={reviewText}
+                                onChange={(e) => setReviewText(e.target.value)}
+                                placeholder="Share your experience..."
+                                rows="3"
+                              ></textarea>
+                            </div>
 
-                        {/* Submit button */}
-                        <div className="d-grid">
-                          <button type="submit" className="btn btn-primary btn-lg rounded-pill">
-                            Submit Review
-                          </button>
-                        </div>
-                      </form>
+                            {/* Submit button */}
+                            <div className="d-grid">
+                              <button type="submit" className="btn btn-primary btn-lg rounded-pill">
+                                Submit Review
+                              </button>
+                            </div>
+                          </form>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
