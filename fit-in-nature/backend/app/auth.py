@@ -1,11 +1,12 @@
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
-from datetime import timedelta
-from .models import db, User
+from datetime import timedelta, datetime
+from .models import db, User, ActivityEvent
+import re, uuid
 
 auth_bp = Blueprint("auth", __name__)
 
-# UNPROTECTED ROUTES--------------------------------------------
+### UNPROTECTED ROUTES--------------------------------------------
 
 # Sign In API
 @auth_bp.route("/signup", methods=["POST"])
@@ -99,7 +100,7 @@ def change_password():
         "user": {"id": user.id, "username": user.username},
     }), 200
 
-# PROTECTED API ROUTES -----------------------------------------------------------
+### PROTECTED API ROUTES -----------------------------------------------------------
 
 # API call for current user information
 @auth_bp.route("/me", methods=["GET"])
@@ -116,26 +117,69 @@ def get_current_user():
         "created_at": user.created_at.isoformat() if user.created_at else None,
     }), 200
 
-#API call for event submissions by current user
-@auth_bp.route("/submit_event", methods=["PUT"])
+# API call for event submissions by current user
+@auth_bp.route("/submit_event", methods=["POST"])
 @jwt_required()
 def submit_event():
-    user_id = get_jwt_identity()  # Gets identity from JWT
-    user = User.query.get(int(user_id)) # Direct query
-    if not user:
-        return jsonify({"error": "User not found"}), 404
-
+    user_id = get_jwt_identity()
     data = request.get_json()
-    event_data = data.get("event_data")
 
-    if not event_data:
-        return jsonify({"error": "Event data is required"}), 400
+    # Extract fields from request for validation and creation
+    event_name = data.get("eventName")
+    event_date_str = data.get("eventDate")
+    event_text = data.get("eventText")
+    event_location = data.get("eventOrg")
+    event_price = data.get("eventPrice")
+    images = data.get("images", [])
+    num = data.get("num")
 
-    # Process event_data
-    new_event = Event(data=event_data)
-    new_event.user_id = user.id
-    
+    # Validate required fields
+    if not event_name or not event_date_str:
+        return jsonify({"error": "Event name and date are required"}), 400
+
+    # Convert string to Python date
+    try:
+        event_date = datetime.strptime(event_date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return jsonify({"error": "Invalid date format. Expected YYYY-MM-DD"}), 400
+
+    # Generate a unique id for the event using userid and event name
+    slug=re.sub(r"[^a-z0-9]+", "-", event_name.strip().lower()).strip("-")
+    unique_id=f"user{user_id}-{slug}"
+
+    # Create the event
+    new_event = ActivityEvent(
+        name=event_name,
+        date=event_date,
+        description=event_text,
+        location=event_location,
+        cost=event_price,
+        images=images,
+
+        eventid=unique_id
+    )
+
     db.session.add(new_event)
     db.session.commit()
 
     return jsonify({"message": "Event submitted successfully"}), 200
+
+# Saved/Bookmarked Events Routes
+
+# API call for saved events by current user
+@auth_bp.route("/saved_events", methods=["GET"])
+@jwt_required()
+def get_saved_events():
+    return jsonify({"saved_events": []}), 200
+
+# API call to save an event for the current user
+@auth_bp.route("/save_event", methods=["POST"])
+@jwt_required()
+def save_event():
+    return jsonify({"saved_events": []}), 200
+
+# API call to unsave an event for the current user
+@auth_bp.route("/unsave_event", methods=["POST"])
+@jwt_required()
+def unsave_event():
+    return jsonify({"message": "Event unsaved successfully"}), 200

@@ -1,19 +1,64 @@
 import { useState } from "react";
-import { useUser } from "../../contexts/UserContext";
+import { fetchWithAuth } from "../../api/getWithToken";
 
 function EventForm() {
   // State for form inputs
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState("");
-  const [eventOrg, setEventOrg] = useState("");
+  const [eventLocation, setEventLocation] = useState("");
   const [eventPrice, setEventPrice] = useState("");
   const [eventText, setEventText] = useState("");
-  const [eventMedia, setEventMedia] = useState(null);
+  const [eventPictures, setEventPictures] = useState("");
 
-  const handleSubmit = (e) => {
+  const [loading, setLoading] = useState(false);
+
+  // Handle event form submission
+  const handleSubmit = async (e) => {
     e.preventDefault();
     // SUBMIT EVENT - CALL BACKEND HERE:
-    console.log("Event submitted:", { eventName, eventDate, eventOrg, eventPrice, eventText, eventMedia });
+    console.log("Event submitted:", { eventName, eventDate, eventLocation, eventPrice, eventText, eventPictures });
+
+    setLoading(true);
+    // Call backend API to submit event
+    try {
+			const baseUrl =
+				process.env.NODE_ENV === "production"
+					? "https://cs373-backend.fitinnature.me"
+					: "http://localhost:8080";
+			const res = await fetchWithAuth(`${baseUrl}/auth/submit_event`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+  			body: JSON.stringify({
+          eventName,
+          eventDate,
+          eventLocation,
+          eventPrice,
+          eventText,
+          images: eventPictures.split(",").map(s => s.trim()),
+        }),
+			});
+			const json = await res.json();
+			if (!res.ok) throw new Error(json.error || "Submit event failed");
+    } catch (err) {
+      console.error("Error submitting event", err);
+    } finally {
+      setLoading(false);
+    }
+
+    // Close modal after submission
+    // const modal = document.getElementById("eventModal");
+    // const modalInstance = window.bootstrap.Modal.getInstance(modal);
+    // modalInstance.hide();
+
+    // Reset form fields
+    /*
+    setEventName("");
+    setEventDate("");
+    setEventLocation("");
+    setEventPrice("");
+    setEventText("");
+    setEventPictures("");
+    */
   };
 
 	return (
@@ -36,6 +81,7 @@ function EventForm() {
       <div
         className="modal fade"
         id="eventModal"
+        tabIndex="-1"
         aria-hidden="true"
       >
         <div className="modal-dialog modal-xl">
@@ -84,18 +130,18 @@ function EventForm() {
                           />
                         </div>
 
-												{/* Event organization/contact input */}
+                        {/* Event location input */}
                         <div className="mb-3">
-                          <label htmlFor="eventOrg" className="form-label">
-                            Organization/Contact:
+                          <label htmlFor="eventLocation" className="form-label">
+                            Location:
                           </label>
                           <input
                             type="text"
                             className="form-control"
-                            id="eventOrg"
-                            value={eventOrg}
-                            onChange={(e) => setEventOrg(e.target.value)}
-                            placeholder="Enter organization/contact"
+                            id="eventLocation"
+                            value={eventLocation}
+                            onChange={(e) => setEventLocation(e.target.value)}
+                            placeholder="Enter the location"
                           />
                         </div>
 
@@ -131,14 +177,15 @@ function EventForm() {
 
                         {/* Media upload (optional) */}
                         <div className="mb-4">
-                          <label htmlFor="eventMedia" className="form-label">
-                            Upload Media:
+                          <label htmlFor="eventPictures" className="form-label">
+                            Upload Picture URLs (separate multiple URLs with commas):
                           </label>
                           <input
-                            type="file"
+                            type="text"
                             className="form-control"
-                            id="eventMedia"
-                            onChange={(e) => setEventMedia(e.target.files[0])}
+                            id="eventPictures"
+                            value={eventPictures}
+                            onChange={(e) => setEventPictures(e.target.value)}
                           />
                         </div>
 

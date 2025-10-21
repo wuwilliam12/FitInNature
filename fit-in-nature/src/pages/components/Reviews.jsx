@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useUser } from "../../contexts/UserContext";
 
 // Placeholder reviews
 const testreviews = [
@@ -74,7 +75,7 @@ function Reviews({ reviews }) {
   const averageRating = reviews.length ? total / reviews.length : 0;
 
   // handle review form inputs
-  const [reviewer, setReviewer] = useState("");
+  const reviewer = useUser().user;
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
 
@@ -87,6 +88,8 @@ function Reviews({ reviews }) {
     e.preventDefault();
     // SUBMIT REVIEW - CALL BACKEND HERE:
     console.log("Review submitted:", { reviewer, rating, reviewText });
+
+
   }
 
   return (
@@ -163,6 +166,7 @@ function Reviews({ reviews }) {
       <div
         className="modal fade"
         id="reviewModal"
+        tabIndex="-1"
         aria-hidden="true"
       >
         <div className="modal-dialog">
@@ -183,21 +187,6 @@ function Reviews({ reviews }) {
                     <div className="card-body p-4">
                       <h2 className="text-center p-2">Tell us about your experience!</h2>
                       <form onSubmit={handleSubmit}>
-                        {/* Name input */}
-                        <div className="mb-3">
-                          <label htmlFor="reviewer" className="form-label">
-                            Your Name:
-                          </label>
-                          <input
-                            className="form-control"
-                            type="text"
-                            id="reviewer"
-                            value={reviewer}
-                            onChange={(e) => setReviewer(e.target.value)}
-                            placeholder="Enter your name"
-                          />
-                        </div>
-
                         {/* Star rating */}
                         <div className="mb-3">
                           <label htmlFor="starRating" className="form-label">
