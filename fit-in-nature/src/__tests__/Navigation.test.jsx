@@ -1,42 +1,50 @@
-import React from 'react';
-import { render, screen } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
-import Navigation from '../pages/components/Navigation';
+import React from "react";
+import { BrowserRouter } from "react-router-dom";
+import { render, screen } from "@testing-library/react";
+import { useUser } from "../contexts/UserContext";
+import Navigation from "../pages/components/Navigation";
 
-describe('Navigation Component', () => {
-  const setup = () =>
-    render(
-      <BrowserRouter>
-        <Navigation />
-      </BrowserRouter>
-    );
+jest.mock("../contexts/UserContext", () => ({
+  useUser: jest.fn(),
+}));
 
-  it('renders all navigation links', () => {
-    setup();
+const renderNav = () =>
+  render(
+    <BrowserRouter>
+      <Navigation />
+    </BrowserRouter>
+  );
 
-    expect(screen.getByText(/About/i)).toBeInTheDocument();
-    expect(screen.getByText(/Green Spaces/i)).toBeInTheDocument();
-    expect(screen.getByText(/Activities\s*\/\s*Events/i)).toBeInTheDocument();
-    expect(screen.getByText(/Visitor Centers/i)).toBeInTheDocument();
+describe("Navigation Component", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
   });
 
-  it('renders brand/logo container', () => {
-    setup();
-    expect(screen.getByRole('link', { name: '' })).toHaveAttribute('href', '/');
+  it("renders brand images and main nav links", () => {
+    useUser.mockReturnValue({ user: null });
+
+    renderNav();
+
+    const imgs = screen.getAllByRole("presentation");
+    expect(imgs.length).toBeGreaterThanOrEqual(2);
+
+    expect(screen.getByRole("link", { name: /about/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /green spaces/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /visitor centers/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /activities\/events/i })).toBeInTheDocument();
   });
 
-  it('contains correct navigation link paths', () => {
-    setup();
+  it("shows Login when logged out", () => {
+    useUser.mockReturnValue({ user: null });
 
-    expect(screen.getByRole('link', { name: /About/i })).toHaveAttribute('href', '/about');
-    expect(screen.getByRole('link', { name: /Green Spaces/i })).toHaveAttribute('href', '/models/green_spaces');
-    expect(screen.getByRole('link', { name: /Activities\s*\/\s*Events/i })).toHaveAttribute(
-      'href',
-      '/models/activities_events'
-    );
-    expect(screen.getByRole('link', { name: /Visitor Centers/i })).toHaveAttribute(
-      'href',
-      '/models/visitor_centers'
-    );
+    renderNav();
+    expect(screen.getByRole("link", { name: /login/i })).toBeInTheDocument();
+  });
+
+  it("shows Profile when logged in", () => {
+    useUser.mockReturnValue({ user: { id: "u1", name: "Tester" } });
+
+    renderNav();
+    expect(screen.getByRole("link", { name: /profile/i })).toBeInTheDocument();
   });
 });

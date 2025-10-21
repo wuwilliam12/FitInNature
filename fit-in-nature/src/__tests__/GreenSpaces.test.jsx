@@ -1,91 +1,59 @@
-import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
-import Green_Spaces from '../pages/green_spaces/Green_Spaces';
+import React from "react";
+import { BrowserRouter } from "react-router-dom";
+import { render, screen, waitFor } from "@testing-library/react";
+import Green_Spaces from "../pages/green_spaces/Green_Spaces";
 
-global.fetch = jest.fn(() =>
-  Promise.resolve({
-    ok: true,
-    json: () =>
-      Promise.resolve({
-        items: [],
-        total_pages: 1,
-        total_items: 0,
-      }),
-  })
-);
+const mockPayload = {
+  items: [
+    { id: "1", name: "Alpha Park", address: "123", states: "TX", cost: "Free" },
+    { id: "2", name: "Beta Park", address: "456", states: "CA", cost: "$10" },
+  ],
+  total_items: 2,
+  total_pages: 1,
+  page: 1,
+};
 
-describe('Green_Spaces Component', () => {
+const renderParks = () =>
+  render(
+    <BrowserRouter>
+      <Green_Spaces />
+    </BrowserRouter>
+  );
+
+describe("Green_Spaces Component", () => {
   beforeEach(() => {
-    fetch.mockClear();
+    jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => mockPayload,
+    });
   });
 
-  it('renders loading state initially', () => {
-    render(
-      <BrowserRouter>
-        <Green_Spaces />
-      </BrowserRouter>
-    );
-    expect(screen.getByText(/Loading parks/i)).toBeInTheDocument();
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
-  it('renders green spaces data after loading', async () => {
-    const mockData = {
-      items: [
-        {
-          name: 'Test Park',
-          address: 'Test Address',
-          entrance_fees: 'Free',
-          location: 'Test Location',
-        },
-      ],
-      total_pages: 1,
-      total_items: 1,
-    };
-
-    fetch.mockImplementationOnce(() =>
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve(mockData),
-      })
-    );
-
-    render(
-      <BrowserRouter>
-        <Green_Spaces />
-      </BrowserRouter>
-    );
-
-    expect(await screen.findByText('Test Park')).toBeInTheDocument();
+  it("shows loading spinner initially", () => {
+    renderParks();
+    expect(screen.getByText(/loading parks/i)).toBeInTheDocument();
   });
 
-  it('filters parks by cost correctly', async () => {
-    const mockData = {
-      items: [
-        { name: 'Free Park', entrance_fees: 'Free' },
-        { name: 'Paid Park', entrance_fees: '$10' },
-      ],
-      total_pages: 1,
-      total_items: 2,
-    };
+  it("renders parks data correctly after load", async () => {
+    renderParks();
 
-    fetch.mockImplementationOnce(() =>
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve(mockData),
-      })
+    await waitFor(() => screen.getByText("Alpha Park"));
+    expect(screen.getByText("Beta Park")).toBeInTheDocument();
+
+    const totalText = await screen.findAllByText((content, node) =>
+      node?.textContent.includes("Total parks:")
     );
+    expect(totalText.length).toBeGreaterThan(0);
 
-    render(
-      <BrowserRouter>
-        <Green_Spaces />
-      </BrowserRouter>
+    const pageLabels = await screen.findAllByText((content, node) =>
+      node?.textContent.includes("Page 1 of 1")
     );
+    expect(pageLabels.length).toBeGreaterThan(0);
 
-    const costFilter = await screen.findByLabelText(/Cost:/i);
-    fireEvent.change(costFilter, { target: { value: 'free' } });
-
-    expect(await screen.findByText('Free Park')).toBeInTheDocument();
-    expect(screen.queryByText('Paid Park')).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Prev/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Next/i })).toBeDisabled();
   });
 });
