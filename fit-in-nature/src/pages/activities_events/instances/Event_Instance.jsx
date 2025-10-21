@@ -185,7 +185,7 @@ export default function Event_Instance() {
       <div className="container py-5">
         <div className="row">
           <div className="col-9"><h1>{event.name}</h1></div>
-          <div className="col-3 d-flex justify-content-end"><BookmarksIcons /></div>
+          <div className="col-3 d-flex justify-content-end"><BookmarksIcons eventId={event.id}/></div>
         </div>
 
         <p><strong>Type:</strong> {event.type || "N/A"}</p>

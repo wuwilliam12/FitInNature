@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from datetime import timedelta, datetime
-from .models import db, User, ActivityEvent, Review
+from .models import db, User, ActivityEvent, Review, Bookmark, Attendance
 import re, uuid
 
 auth_bp = Blueprint("auth", __name__)
@@ -204,39 +204,122 @@ def submit_review():
 
     return jsonify({"message": "Review submitted successfully"}), 200
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# Saved/Bookmarked Events API Routes
-
-# API call for saved events by current user
-@auth_bp.route("/saved_events", methods=["GET"])
+# Get User reviews API
+@auth_bp.route("/me/reviews", methods=["GET"])
 @jwt_required()
-def get_saved_events():
-    return jsonify({"saved_events": []}), 200
+def get_user_reviews():
+    user_id = get_jwt_identity()
+    reviews = Review.query.filter_by(user_id=user_id).all()
+    result = [{
+        "id": r.id,
+        "target_type": r.target_type,
+        "target_id": r.target_id,
+        "rating": r.rating,
+        "review_text": r.review_text,
+        "created_at": r.created_at.isoformat() if r.created_at else None
+    } for r in reviews]
+    return jsonify({"reviews": result}), 200
 
-# API call to save an event for the current user
-@auth_bp.route("/save_event", methods=["POST"])
+# Bookmarked Events API Routes
+# API call for bookmarked events by current user
+@auth_bp.route("/me/bookmarked_events", methods=["GET"])
 @jwt_required()
-def save_event():
-    return jsonify({"saved_events": []}), 200
+def get_bookmarked_events():
+    user_id = get_jwt_identity()
+    bookmarks = db.session.query(Bookmark, ActivityEvent).join(ActivityEvent, Bookmark.event_id == ActivityEvent.id).filter(Bookmark.user_id == user_id).all()
 
-# API call to unsave an event for the current user
-@auth_bp.route("/unsave_event", methods=["POST"])
+    result = [
+        {
+            "bookmark_id": b.Bookmark.id,
+            "event_id": b.ActivityEvent.id,
+            "name": b.ActivityEvent.name,
+            "type": b.ActivityEvent.type,
+            "date": b.ActivityEvent.date.strftime("%Y-%m-%d %H:%M:%S")
+                    if b.ActivityEvent.date else None,
+            "location": b.ActivityEvent.location,
+            "cost": b.ActivityEvent.cost,
+        }
+        for b in bookmarks
+    ]
+
+    return jsonify({"bookmarked_events": result}), 200
+
+# API call to bookmark an event for the current user
+@auth_bp.route("/me/activities_events/<int:event_id>/bookmark", methods=["POST"])
 @jwt_required()
-def unsave_event():
-    return jsonify({"message": "Event unsaved successfully"}), 200
+def bookmark_event(event_id):
+    user_id = get_jwt_identity()
+    existing = Bookmark.query.filter_by(user_id=user_id, event_id=event_id).first()
+    if existing:
+        return jsonify({"message": "Event already bookmarked"}), 400
+
+    bookmark = Bookmark(user_id=user_id, event_id=event_id)
+    db.session.add(bookmark)
+    db.session.commit()
+    return jsonify({"message": "Event bookmarked successfully"}), 200
+
+# API call to unbookmark an event for the current user
+@auth_bp.route("/me/activities_events/<int:event_id>/bookmark", methods=["DELETE"])
+@jwt_required()
+def unbookmark_event(event_id):
+    user_id = get_jwt_identity()
+    bookmark = Bookmark.query.filter_by(user_id=user_id, event_id=event_id).first()
+    if not bookmark:
+        return jsonify({"message": "Bookmark not found"}), 404
+
+    db.session.delete(bookmark)
+    db.session.commit()
+    return jsonify({"message": "Bookmark removed successfully"}), 200
+
+# Attended Events API Routes
+# API call for attended events by current user
+@auth_bp.route("/me/attended_events", methods=["GET"])
+@jwt_required()
+def get_attended_events():
+    user_id = get_jwt_identity()
+    attended = db.session.query(Attendance, ActivityEvent).join(ActivityEvent, Attendance.event_id == ActivityEvent.id).filter(Attendance.user_id == user_id).all()
+
+    result = [
+        {
+            "attendance_id": a.Attendance.id,
+            "event_id": a.ActivityEvent.id,
+            "name": a.ActivityEvent.name,
+            "type": a.ActivityEvent.type,
+            "date": a.ActivityEvent.date.strftime("%Y-%m-%d %H:%M:%S")
+                    if a.ActivityEvent.date else None,
+            "location": a.ActivityEvent.location,
+            "cost": a.ActivityEvent.cost,
+        }
+        for a in attended
+    ]
+
+    return jsonify({"attended_events": result}), 200
+
+# API call to mark event as attended for the current user
+@auth_bp.route("/me/activities_events/<int:event_id>/attend", methods=["POST"])
+@jwt_required()
+def attend_event(event_id):
+    user_id = get_jwt_identity()
+
+    existing = Attendance.query.filter_by(user_id=user_id, event_id=event_id).first()
+    if existing:
+        return jsonify({"message": "Event already attended"}), 400
+
+    attendance = Attendance(user_id=user_id, event_id=event_id)
+    db.session.add(attendance)
+    db.session.commit()
+    return jsonify({"Event attended successfully": []}), 200
+
+# API call to unmark an event as attended for the current user
+@auth_bp.route("/me/activities_events/<int:event_id>/attend", methods=["DELETE"])
+@jwt_required()
+def unattend_event(event_id):
+    user_id = get_jwt_identity()
+
+    attendance = Attendance.query.filter_by(user_id=user_id, event_id=event_id).first()
+    if not attendance:
+        return jsonify({"message": "Attendance not found"}), 404
+
+    db.session.delete(attendance)
+    db.session.commit()
+    return jsonify({"message": "Attendance removed successfully"}), 200

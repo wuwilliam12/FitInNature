@@ -45,7 +45,7 @@ def create_app():
 
     with app.app_context():
         print("Database initialized (tables should already exist)")
-        #db.create_all()  # Commented out - tables should already exist in production
+        db.create_all()  # create tables for non-seeded models
         print("Database initialization complete")
 
     print("Flask app created successfully!")
