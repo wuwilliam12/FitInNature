@@ -236,7 +236,7 @@ export default function Event_Instance() {
         <hr />
         <h4>Description</h4>
         {/* Removes html elements */}
-        <div dangerouslySetInnerHTML={{ __html: event.description || "N/A" }} /> 
+        <div dangerouslySetInnerHTML={{ __html: event.description || "N/A" }} />
 
         <hr />
         <h4>Additional Links</h4>
@@ -252,7 +252,7 @@ export default function Event_Instance() {
             ? <a href={event.regresurl} target="_blank" rel="noreferrer">{event.regresurl}</a>
             : "N/A"}
         </p>
-        
+
         <hr />
         <h4 className="mt-4">Nearby Transit Routes</h4>
         {loadingTransit ? (
@@ -305,7 +305,10 @@ export default function Event_Instance() {
         )}
       </div>
 
-      <Reviews />
+      <Reviews
+        targetType="event"
+        targetId={event.id}
+      />
 
       <div className="mt-4">
         <Link to="/models/activities_events" className="btn btn-secondary me-2">

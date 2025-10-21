@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, request
-from .models import GreenSpace, VisitorCenter, ActivityEvent
+from .models import GreenSpace, VisitorCenter, ActivityEvent, Review
 from sqlalchemy import or_, and_, case
 import json, re, ast
 
@@ -515,3 +515,21 @@ def get_activities_events():
         "total_pages": pagination.pages,
         "total_items": pagination.total,
     }), 200
+
+
+# ---------- REVIEWS ----------
+# API call to get all reviews for an target (event or green space)
+@api_bp.route("/reviews", methods=["GET"])
+def get_reviews():
+    target_type = request.args.get("targetType")
+    target_id = request.args.get("targetId", type=int)
+
+    if not target_type or not target_id:
+        return jsonify({"error": "targetType and targetId are required"}), 400
+
+    try:
+        reviews = Review.query.filter_by(target_type=target_type, target_id=target_id).all()
+        return jsonify({"reviews": [r.to_dict() for r in reviews]}), 200
+    except Exception as e:
+        print("❌ Error fetching reviews:", e)
+        return jsonify({"error": str(e)}), 500
