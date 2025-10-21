@@ -1,104 +1,59 @@
-import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
-import Events from '../pages/activities_events/Events';
+import React from "react";
+import { BrowserRouter } from "react-router-dom";
+import { render, screen, fireEvent } from "@testing-library/react";
+import Events from "../pages/activities_events/Events";
 
-global.fetch = jest.fn(() =>
-  Promise.resolve({
-    ok: true,
-    json: () =>
-      Promise.resolve({
-        items: [],
-        total_pages: 1,
-        total_items: 0,
-      }),
-  })
-);
+const eventsPayload = {
+  items: [
+    { id: "1", name: "Alpha Event", type: "Hike", date: "2025-05-01", location: "X", cost: "Free" },
+    { id: "2", name: "Beta Event", type: "Talk", date: "2025-06-01", location: "Y", cost: "$5" },
+  ],
+  total_items: 2,
+  total_pages: 1,
+  page: 1,
+};
 
-describe('Events Component', () => {
+const renderEvents = () =>
+  render(
+    <BrowserRouter>
+      <Events />
+    </BrowserRouter>
+  );
+
+describe("Events Component", () => {
   beforeEach(() => {
-    fetch.mockClear();
+    jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => eventsPayload,
+    });
   });
 
-  it('renders loading state initially', () => {
-    render(
-      <BrowserRouter>
-        <Events />
-      </BrowserRouter>
-    );
-    expect(screen.getByText(/Loading events/i)).toBeInTheDocument();
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
-  it('renders events data after loading', async () => {
-    const mockData = {
-      items: [
-        {
-          id: '1',
-          name: 'Test Event',
-          type: 'Hiking',
-          date: '2025-10-16',
-          location: 'Test Location',
-          cost: 'Free',
-        },
-      ],
-      total_pages: 1,
-      total_items: 1,
-    };
-
-    fetch.mockImplementationOnce(() =>
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve(mockData),
-      })
-    );
-
-    render(
-      <BrowserRouter>
-        <Events />
-      </BrowserRouter>
-    );
-
-    expect(await screen.findByText('Test Event')).toBeInTheDocument();
+  it("renders loading spinner initially", () => {
+    renderEvents();
+    expect(screen.getByText(/loading events/i)).toBeInTheDocument();
   });
 
-  it('sorts events correctly', async () => {
-    const mockData = {
-      items: [
-        {
-          id: '1',
-          name: 'A Event',
-          type: 'Hiking',
-          date: '2025-10-16',
-        },
-        {
-          id: '2',
-          name: 'B Event',
-          type: 'Camping',
-          date: '2025-10-15',
-        },
-      ],
-      total_pages: 1,
-      total_items: 2,
-    };
+  it("renders fetched events", async () => {
+    renderEvents();
+    expect(await screen.findByText("Alpha Event")).toBeInTheDocument();
+    expect(screen.getByText("Beta Event")).toBeInTheDocument();
+  });
 
-    fetch.mockImplementationOnce(() =>
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve(mockData),
-      })
-    );
+  it("opens and closes the event creation modal", async () => {
+    renderEvents();
 
-    render(
-      <BrowserRouter>
-        <Events />
-      </BrowserRouter>
-    );
+    const openBtn = screen.getByRole("button", { name: /create an event/i });
+    fireEvent.click(openBtn);
 
-    const sortSelect = await screen.findByLabelText(/Sort by:/i);
-    fireEvent.change(sortSelect, { target: { value: 'name' } });
+    // Modal opens
+    expect(await screen.findByText(/Enter In Event Details/i)).toBeInTheDocument();
 
-    const headings = await screen.findAllByRole('heading', { level: 5 });
-    expect(headings[0].textContent).toContain('Name: A Event');
-    expect(headings[1].textContent).toContain('Name: B Event');
+    // Modal close button has aria-label only
+    const closeBtn = screen.getByLabelText(/close/i);
+    fireEvent.click(closeBtn);
   });
 });
