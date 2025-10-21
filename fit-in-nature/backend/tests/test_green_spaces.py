@@ -62,8 +62,8 @@ def test_green_space_single_with_related(client):
     rel = j["related"]
     assert "events" in rel and len(rel["events"]) >= 1
     assert "visitor_centers" in rel and len(rel["visitor_centers"]) >= 1
-    # coordinates_pair present when parsable
-    cp = j.get("coordinates_pair")
+    # coordinates present when parsable
+    cp = j.get("coordinates")
     if cp:
         lat, lng = cp.split(",")
         float(lat); float(lng)

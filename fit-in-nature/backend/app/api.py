@@ -25,6 +25,7 @@ def _gs_min(gs):
         "id": gs.id,
         "name": gs.name,
         "parkcode": gs.parkcode,
+        "address": gs.address, 
         "frontend_url": f"/models/green_spaces/instances/{gs.id}",
     }
 
@@ -33,6 +34,7 @@ def _vc_min(vc):
         "id": vc.id,
         "name": vc.name,
         "parkcode": vc.parkcode,
+        "address": vc.address, 
         "frontend_url": f"/models/visitor_centers/instances/{vc.id}",
     }
 
@@ -164,7 +166,6 @@ def get_green_spaces():
     # ---- SINGLE ITEM (FIXED) ----
     if item_id is not None:
         gs = GreenSpace.query.get_or_404(item_id)
-        lat, lng = _parse_latlong(gs.coordinates)
 
         item = {
             "id": gs.id,
@@ -172,9 +173,6 @@ def get_green_spaces():
             "type": gs.type,
             "parkcode": gs.parkcode,
             "coordinates": gs.coordinates,
-            "lat": lat,
-            "lng": lng,
-            "coordinates_pair": (f"{lat},{lng}" if lat is not None and lng is not None else None),
             "address": gs.address,
             "state": gs.state,
             "directions": gs.directions,
@@ -239,16 +237,12 @@ def get_green_spaces():
 
     items = []
     for gs in green_spaces:
-        lat, lng = _parse_latlong(gs.coordinates)
         obj = {
             "id": gs.id,
             "name": gs.name,
             "type": gs.type,
             "parkcode": gs.parkcode,
             "coordinates": gs.coordinates,
-            "lat": lat,
-            "lng": lng,
-            "coordinates_pair": (f"{lat},{lng}" if lat is not None and lng is not None else None),
             "address": gs.address,
             "state": gs.state,
             "directions": gs.directions,
@@ -406,6 +400,7 @@ def get_activities_events():
             "eventid": ae.eventid,
             "parkcode": ae.parkcode,
             "name": ae.name,
+            "coordinates": ae.coordinates,
             "location": location_value,
             "time": ae.time,
             "date": ae.date.isoformat() if ae.date else None,
@@ -414,6 +409,8 @@ def get_activities_events():
             "type": ae.type,
             "category": ae.category,
             "cost": ae.cost,
+            "infourl": ae.infourl,
+            "regresurl": ae.regresurl,
             "description": ae.description,
             # IMPORTANT: normalized images
             "images": _images_out(ae.images),
@@ -485,6 +482,7 @@ def get_activities_events():
             "eventid": ae.eventid,
             "parkcode": ae.parkcode,
             "name": ae.name,
+            "coordinates": ae.coordinates,
             "location": location_name,
             "time": ae.time,
             "date": ae.date.isoformat() if ae.date else None,
@@ -493,6 +491,8 @@ def get_activities_events():
             "type": ae.type,
             "category": ae.category,
             "cost": ae.cost,
+            "infourl": ae.infourl,
+            "regresurl": ae.regresurl,
             "description": ae.description,
             # IMPORTANT: normalized images
             "images": _images_out(ae.images),

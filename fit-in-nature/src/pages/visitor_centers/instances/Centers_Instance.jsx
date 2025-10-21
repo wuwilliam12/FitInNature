@@ -160,6 +160,13 @@ function Centers_Instance() {
         <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
         <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
 
+        <p>
+          <strong>Website:</strong>{" "}
+          {vc.url
+            ? <a href={vc.url} target="_blank" rel="noreferrer">{vc.url}</a>
+            : "N/A"}
+        </p>
+
         <hr />
         <h4 className="mt-4">Related Park</h4>
         <div className="mt-3">
@@ -227,7 +234,7 @@ function Centers_Instance() {
         <hr />
         <br />
 
-        {firstImage ? (
+        {firstImage || showMapSection ? (
           <Media
             showImg={{ display: firstImage ? "block" : "none" }}
             showMap={{ display: showMapSection ? "block" : "none" }}

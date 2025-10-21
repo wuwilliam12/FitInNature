@@ -147,7 +147,7 @@ function Centers() {
                         <h5 className="card-title"><strong>Name:</strong> {vc.name}</h5>
                         <ul className="list-unstyled">
                           <li><strong>State:</strong> {vc.state || "N/A"}</li>
-                          <li><strong>Location:</strong> {vc.address || "N/A"}</li>
+                          <li><strong>Address:</strong> {vc.address || "N/A"}</li>
                           <li><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</li>
                           <li><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</li>
                         </ul>

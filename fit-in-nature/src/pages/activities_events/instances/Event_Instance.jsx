@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import Navigation from "../../components/Navigation";
 import Footer from "../../components/Footer";
 import Reviews from "../../components/Reviews";
 import { BookmarksIcons } from "../../ProfilePage";
 import Media from "../../components/Media";
+import { parseLatLon } from "../../utils/coords";
 
 const API_BASE =
   process.env.NODE_ENV === "production"
@@ -122,6 +123,12 @@ export default function Event_Instance() {
     event.contactphone && event.contactphone !== "N/A" ? event.contactphone : null;
   const email =
     event.contactemail && event.contactemail !== "N/A" ? event.contactemail : null;
+  const { lat, lon } = parseLatLon(event.coordinates || null);
+  const mapSrc =
+    lat != null && lon != null
+      ? `https://www.google.com/maps?q=${lat},${lon}&z=14&output=embed`
+      : null;
+  const showMapSection = !!mapSrc;
 
   return (
     <>
@@ -132,7 +139,7 @@ export default function Event_Instance() {
           <div className="col-3 d-flex justify-content-end"><BookmarksIcons /></div>
         </div>
 
-        <p><strong>Category:</strong> {event.category || event.type || "N/A"}</p>
+        <p><strong>Type:</strong> {event.type || "N/A"}</p>
         <p><strong>Date:</strong> {event.date || "TBD"}</p>
         <p><strong>Time:</strong> {event.time || "TBD"}</p>
         <p><strong>Location:</strong> {event.location || hostingPark?.name || "N/A"}</p>
@@ -151,6 +158,7 @@ export default function Event_Instance() {
               >
                 {hostingPark.name}
               </Link>
+              {hostingPark.address ? <span className="ms-2 text-muted">{hostingPark.address}</span> : "No address"}
             </p>
           ) : (
             <p><strong>Park:</strong> Not linked</p>
@@ -168,7 +176,7 @@ export default function Event_Instance() {
                 >
                   {vc.name}
                 </Link>
-                {vc.address ? <span className="ms-2 text-muted">{vc.address}</span> : null}
+                {vc.address ? <span className="ms-2 text-muted">{vc.address}</span> : "No address"}
               </li>
             ))}
           </ul>
@@ -178,18 +186,37 @@ export default function Event_Instance() {
 
         <hr />
         <h4>Description</h4>
-        <p>{event.description || "N/A"}</p>
+        {/* Removes html elements */}
+        <div dangerouslySetInnerHTML={{ __html: event.description || "N/A" }} /> 
 
+        <hr />
+        <h4>Additional Links</h4>
+        <p>
+          <strong>More info:</strong>{" "}
+          {event.infourl
+            ? <a href={event.infourl} target="_blank" rel="noreferrer">{event.infourl}</a>
+            : "N/A"}
+        </p>
+        <p>
+          <strong>Registration:</strong>{" "}
+          {event.regresurl
+            ? <a href={event.regresurl} target="_blank" rel="noreferrer">{event.regresurl}</a>
+            : "N/A"}
+        </p>
+        
+        <hr />
         <br />
-        {firstImage ? (
+        {firstImage || showMapSection ? (
           <Media
-            showImg={{ display: "block" }}
-            showMap={{ display: "none" }}
-            imgSrc={firstImage}
-            mapSrc=""
+            showImg={{ display: firstImage ? "block" : "none" }}
+            showMap={{ display: showMapSection ? "block" : "none" }}
+            imgSrc={firstImage ? firstImage : ""}
+            mapSrc={showMapSection ? mapSrc : ""}
           />
         ) : (
-          <div className="alert alert-info">No image available for this event.</div>
+          <div className="alert alert-info">
+            <p>No image available for this event.</p>
+          </div>
         )}
       </div>
 

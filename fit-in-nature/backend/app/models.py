@@ -102,8 +102,6 @@ class GreenSpace(db.Model, TimestampMixin, _ImagesMixin):
 
     type: Mapped[str | None] = mapped_column(String(64), index=True)
     coordinates: Mapped[str | None] = mapped_column(Text)
-    lat: Mapped[str | None] = mapped_column(Text)
-    lng: Mapped[str | None] = mapped_column(Text)
     address: Mapped[str | None] = mapped_column(Text)
     state: Mapped[str | None] = mapped_column(String(64), index=True)
     directions: Mapped[str | None] = mapped_column(Text)
@@ -178,6 +176,7 @@ class ActivityEvent(db.Model, TimestampMixin, _ImagesMixin):
     )
 
     eventid: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
+    coordinates: Mapped[str | None] = mapped_column(Text)
     location: Mapped[str | None] = mapped_column(Text)
     time: Mapped[str | None] = mapped_column(String(64))
     date: Mapped[datetime | None] = mapped_column(Date)
@@ -186,6 +185,8 @@ class ActivityEvent(db.Model, TimestampMixin, _ImagesMixin):
     type: Mapped[str | None] = mapped_column(String(64), index=True)
     category: Mapped[str | None] = mapped_column(String(64), index=True)
     cost: Mapped[str | None] = mapped_column(String(255))
+    infourl: Mapped[str | None] = mapped_column(String(255))
+    regresurl: Mapped[str | None] = mapped_column(String(255))
     description: Mapped[str] = mapped_column(Text)
 
     # # Relationships
