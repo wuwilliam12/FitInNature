@@ -662,12 +662,16 @@ export function SignUpPage() {
 
 // Returns bookmark/attended events icons
 export function BookmarksIcons({ eventId }) {
+  const { user } = useUser();
+
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [isAttended, setIsAttended] = useState(false);
 
   // Get Bookmarked/attended status from backend here
   useEffect(() => {
     const fetchStatus = async () => {
+      if (!user) return; //only run if logged in
+
       const baseUrl =
           process.env.NODE_ENV === "production"
             ? "https://cs373-backend.fitinnature.me"
