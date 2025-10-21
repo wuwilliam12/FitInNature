@@ -222,7 +222,7 @@ export default function Green_Space_Instance() {
         <p>
           <strong>Website:</strong>{" "}
           {safeUrl(model.url)
-            ? <a href={safeUrl(model.url)} target="_blank" rel="noreferrer">{model.url}</a>
+            ? <a href={safeUrl(model.url)} target="_blank" rel="noreferrer">Click here</a>
             : "N/A"}
         </p>
 
@@ -292,7 +292,7 @@ export default function Green_Space_Instance() {
         <p>
           <strong>Link:</strong>{" "}
           {safeUrl(model.directionsurl)
-            ? <a href={safeUrl(model.directionsurl)} target="_blank" rel="noreferrer">{model.directionsurl}</a>
+            ? <a href={safeUrl(model.directionsurl)} target="_blank" rel="noreferrer">Click here</a>
             : "N/A"}
         </p>
 

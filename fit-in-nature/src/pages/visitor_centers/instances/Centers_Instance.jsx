@@ -212,7 +212,7 @@ function Centers_Instance() {
         <p>
           <strong>Website:</strong>{" "}
           {vc.url
-            ? <a href={vc.url} target="_blank" rel="noreferrer">{vc.url}</a>
+            ? <a href={vc.url} target="_blank" rel="noreferrer">Click here</a>
             : "N/A"}
         </p>
 
@@ -283,7 +283,7 @@ function Centers_Instance() {
         <p>
           <strong>Link:</strong>{" "}
           {vc.directionsurl
-            ? <a href={vc.directionsurl} target="_blank" rel="noreferrer">{vc.directionsurl}</a>
+            ? <a href={vc.directionsurl} target="_blank" rel="noreferrer">Click here</a>
             : "N/A"}
         </p>
 

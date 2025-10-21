@@ -255,13 +255,13 @@ export default function Event_Instance() {
         <p>
           <strong>More info:</strong>{" "}
           {event.infourl
-            ? <a href={event.infourl} target="_blank" rel="noreferrer">{event.infourl}</a>
+            ? <a href={event.infourl} target="_blank" rel="noreferrer">Click here</a>
             : "N/A"}
         </p>
         <p>
           <strong>Registration:</strong>{" "}
           {event.regresurl
-            ? <a href={event.regresurl} target="_blank" rel="noreferrer">{event.regresurl}</a>
+            ? <a href={event.regresurl} target="_blank" rel="noreferrer">Click here</a>
             : "N/A"}
         </p>
 
