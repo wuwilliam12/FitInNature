@@ -1,7 +1,5 @@
 import React, { useContext, useMemo, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import Navigation from "../../components/Navigation";
-import Footer from "../../components/Footer";
 import Media from "../../components/Media";
 import { VisitorCentersContext } from "../../../App";
 import { firstImageFrom } from "../../utils/images";
@@ -103,12 +101,10 @@ function Centers_Instance() {
   if (loading || loadingEnriched) {
     return (
       <>
-        <Navigation />
         <div className="container py-5 text-center">
           <div className="spinner-border" role="status" />
           <p>Loading visitor center…</p>
         </div>
-        <Footer />
       </>
     );
   }
@@ -116,14 +112,12 @@ function Centers_Instance() {
   if (!enriched) {
     return (
       <>
-        <Navigation />
         <div className="container py-5 text-center">
           <h1>Visitor Center Not Found</h1>
           <Link to="/models/visitor_centers" className="btn btn-primary">
             Back to Visitor Centers
           </Link>
         </div>
-        <Footer />
       </>
     );
   }
@@ -148,7 +142,6 @@ function Centers_Instance() {
 
   return (
     <>
-      <Navigation />
       <div className="container py-5">
         <h1>{vc.name}</h1>
         <p><strong>State:</strong> {state || "N/A"}</p>
@@ -259,8 +252,6 @@ function Centers_Instance() {
           View Activities & Events
         </Link>
       </div>
-
-      <Footer />
     </>
   );
 }

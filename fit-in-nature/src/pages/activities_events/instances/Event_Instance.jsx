@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import Navigation from "../../components/Navigation";
-import Footer from "../../components/Footer";
 import Reviews from "../../components/Reviews";
 import { BookmarksIcons } from "../../ProfilePage";
 import Media from "../../components/Media";
@@ -89,9 +87,7 @@ export default function Event_Instance() {
   if (loading) {
     return (
       <>
-        <Navigation />
         <div className="container py-5 text-center"><p>Loading…</p></div>
-        <Footer />
       </>
     );
   }
@@ -99,9 +95,7 @@ export default function Event_Instance() {
   if (!event) {
     return (
       <>
-        <Navigation />
         <div className="container py-5"><p>No event found.</p></div>
-        <Footer />
       </>
     );
   }
@@ -132,7 +126,6 @@ export default function Event_Instance() {
 
   return (
     <>
-      <Navigation />
       <div className="container py-5">
         <div className="row">
           <div className="col-9"><h1>{event.name}</h1></div>
@@ -233,8 +226,6 @@ export default function Event_Instance() {
           View Visitor Centers
         </Link>
       </div>
-
-      <Footer />
     </>
   );
 }

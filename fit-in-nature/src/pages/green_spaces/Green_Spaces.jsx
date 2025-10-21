@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import Navigation from "../components/Navigation";
-import Footer from "../components/Footer";
 import WeatherBadge from "../components/weatherBits";
 
 function Green_Spaces() {
@@ -120,7 +118,6 @@ function Green_Spaces() {
 
   return (
     <>
-      <Navigation />
       <div className="container py-5">
         <h1>Green Spaces</h1>
 
@@ -168,7 +165,6 @@ function Green_Spaces() {
             {/* grid */}
             <div className="row">
               {spaces.map((p) => {
-                const parkSlug = encodeURIComponent(p.name);
                 const phone = p.contactphone && p.contactphone !== "N/A" ? p.contactphone : null;
                 const email = p.contactemail && p.contactemail !== "N/A" ? p.contactemail : null;
 
@@ -223,7 +219,6 @@ function Green_Spaces() {
           </>
         )}
       </div>
-      <Footer />
     </>
   );
 }

@@ -3,9 +3,6 @@ import { fetchMemberStats, getIssuesAuthored, getIssuesClosed,
   getIssuesAssigned, getIssuesClosedAssigned } from "../api/gitlabStats";
 import TEAM from "../data/teamData";
 
-import Navigation from "./components/Navigation";
-import Footer from "./components/Footer";
-
 function norm(s) {
   return (s || "").toLowerCase().trim();
 }
@@ -135,9 +132,7 @@ function About() {
 
   return (
     <>
-      <Navigation />
-
-      <div className="container my-5">
+      <div className="container py-5">
         {/* Project Overview */}
         <h1 className="mb-4 text-center">Project Overview</h1>
         <p>
@@ -413,8 +408,6 @@ function About() {
           })}
         </div>
       </div>
-
-      <Footer />
     </>
   );
 }

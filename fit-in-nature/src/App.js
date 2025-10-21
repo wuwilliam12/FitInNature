@@ -2,6 +2,7 @@ import "./App.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { useEffect, useState, createContext } from "react";
 import { Navigate } from "react-router-dom";
+import Navigation from "./pages/components/Navigation";
 
 import Splash from "./pages/Splash";
 import About from "./pages/About";
@@ -12,6 +13,7 @@ import Green_Space_Instance from "./pages/green_spaces/instances/Green_Space_Ins
 import Events from "./pages/activities_events/Events";
 import Event_Instance from "./pages/activities_events/instances/Event_Instance";
 import ProfilePage, {ForgotPassword, LoginPage, SignUpPage} from "./pages/ProfilePage";
+import Footer from "./pages/components/Footer";
 import Centers_Instance from "./pages/visitor_centers/instances/Centers_Instance";
 
 import { UserProvider } from "./contexts/UserContext";
@@ -143,34 +145,49 @@ function App() {
         <EventsContext.Provider value={{ events, loading: eventsLoading }}>
           <VisitorCentersContext.Provider value={{ visitorCenters, loading: visitorCentersLoading }}>
             <Router>
-              <Routes>
-                <Route path="/" element={<Splash />} />
-                <Route path="/about" element={<About />} />
+              <div className="app-shell">
+                {/* pinned to bottom via flex */}
+                <div className="app-navigation">
+                  <Navigation />
+                </div>
 
-                <Route path="/models/visitor_centers" element={<Centers />} />
-                <Route path="/models/visitor_centers/instances/:visitorCenterName" element={<Centers_Instance />} />
+                <main className="app-main">
+                  <Routes>
+                    <Route path="/" element={<Splash />} />
+                    <Route path="/about" element={<About />} />
 
-                <Route path="/models/green_spaces" element={<Green_Spaces />} />
-                <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />
+                    <Route path="/models/visitor_centers" element={<Centers />} />
+                    <Route path="/models/visitor_centers/instances/:visitorCenterName" element={<Centers_Instance />} />
 
-                <Route path="/models/activities_events" element={<Events />} />
-                <Route path="/models/activities_events/instances/:eventName" element={<Event_Instance />} />
+                    <Route path="/models/green_spaces" element={<Green_Spaces />} />
+                    <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />
 
-                {/* Protected routes */}
-                <Route
-                  path="/profile"
-                  element={
-                    <ProtectedRoute>
-                      <ProfilePage />
-                    </ProtectedRoute>
-                  }
-                />
+                    <Route path="/models/activities_events" element={<Events />} />
+                    <Route path="/models/activities_events/instances/:eventName" element={<Event_Instance />} />
 
-                {/* Unprotected routes */}
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/signup" element={<SignUpPage />} />
-                <Route path="/forgot_password" element={<ForgotPassword />} />
-              </Routes>
+                    {/* Protected routes */}
+                    <Route
+                      path="/profile"
+                      element={
+                        <ProtectedRoute>
+                          <ProfilePage />
+                        </ProtectedRoute>
+                      }
+                    />
+
+                    {/* Unprotected routes */}
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/signup" element={<SignUpPage />} />
+                    <Route path="/forgot_password" element={<ForgotPassword />} />
+                  </Routes>
+
+                </main>
+
+                {/* pinned to bottom via flex */}
+                <div className="app-footer">
+                  <Footer />
+                </div>
+              </div>
             </Router>
           </VisitorCentersContext.Provider>
         </EventsContext.Provider>

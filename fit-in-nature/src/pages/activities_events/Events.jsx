@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import Navigation from "../components/Navigation";
-import Footer from "../components/Footer";
 import EventForm from "../components/EventForm";
 import { BookmarksIcons } from "../ProfilePage";
 
@@ -101,7 +99,6 @@ function Events() {
 
   return (
     <>
-      <Navigation />
       <div className="container py-5">
         <div className="row">
           <div className="col-6"><h1>Activities / Events</h1></div>
@@ -204,7 +201,6 @@ function Events() {
           </>
         )}
       </div>
-      <Footer />
     </>
   );
 }

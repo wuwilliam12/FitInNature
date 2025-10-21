@@ -1,9 +1,6 @@
 import './Universal.css';
 import './Splash.css';
 
-import Navigation from "./components/Navigation";
-import Footer from "./components/Footer";
-
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 
@@ -11,8 +8,6 @@ function Splash() {
 
   return (
     <>
-      < Navigation/>
-
       <div className="">
         <div className="container-fluid">
           <div className="row mt-3 g-4 pb-5">
@@ -138,8 +133,6 @@ function Splash() {
           </div>
         </div>
       </div>
-
-      < Footer/>
     </>
   );
 }

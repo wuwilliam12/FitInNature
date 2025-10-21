@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../contexts/UserContext";
 import Navigation from "./components/Navigation";
-import Footer from "./components/Footer";
 
 // Return a user profile component
 function ProfilePage() {
@@ -232,8 +231,6 @@ function ProfilePage() {
 						</div>
 					</div>
 				</div>
-
-				<Footer />
 			</div>
 		</>
 	);

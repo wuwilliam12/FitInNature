@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import Navigation from "../components/Navigation";
-import Footer from "../components/Footer";
 
 function Centers() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -102,7 +100,6 @@ function Centers() {
 
   return (
     <>
-      <Navigation />
       <div className="container py-5">
         <h1>Visitor Centers</h1>
 
@@ -197,7 +194,6 @@ function Centers() {
           </>
         )}
       </div>
-      <Footer />
     </>
   );
 }

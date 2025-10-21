@@ -6,14 +6,67 @@
   --color-earth-brown: rgb(102, 73, 43);     /* Accent 2 */
 
   /* Backgrounds & Text */
-  --color-soft-moss: rgb(214, 231, 219);     /* Background Light */
+  --color-soft-moss: rgb(181, 202, 187);     /* Background Light */
   --color-deep-charcoal: rgb(51, 51, 51);    /* Text Dark */
   --color-off-white: rgb(250, 250, 248);     /* Text Light / Light BG */
 
   font-family: 'Segoe UI', Arial, sans-serif;
+
+  /* Site Background */
+  --site-bg: #d6e7db;
+
+  /* Link Colors */
+  --bs-link-color: #0b6a4b;        /* normal */
+  --bs-link-hover-color: #094e38;  /* hover/focus */
 }
 
 .no-spacing {
   margin: 0 !important;
   padding: 0 !important;
+}
+
+/* 2) paint the viewport itself */
+html, body, #root {
+  min-height: 100%;
+  background-color: var(--site-bg) !important; /* beats Bootstrap’s body rule */
+}
+
+/* 3) if any global "white" utilities are used on the outer shell, neuter them */
+.bg-white, .bg-body, .bg-light {
+  background-color: transparent !important;
+}
+
+/* Cards can stay white if you like; remove this rule if you want colored cards too */
+.card { background-color: #fff; }
+
+
+/* Make sure the theme color is set (used by .btn-primary defaults) */
+:root {
+  --bs-primary: var(--color-leaf-green);
+  --bs-primary-rgb: 34,139,78;
+}
+
+
+/* make the viewport stretch */
+html, body, #root { height: 100%; }
+
+/* app-level flex layout */
+.app-shell {
+  min-height: 100vh;          /* full screen */
+  display: flex;
+  flex-direction: column;     /* stack: header/main/footer */
+}
+
+/* main grows to fill leftover space */
+.app-main {
+  flex: 1 0 auto;
+}
+
+/* footer is pushed to bottom by main's flex growth */
+.app-navigation {
+  margin-top: auto;
+}
+
+.app-footer {
+  margin-top: auto;
 }

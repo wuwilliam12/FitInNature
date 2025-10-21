@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import Navigation from "../../components/Navigation";
-import Footer from "../../components/Footer";
 import Reviews from "../../components/Reviews";
 import ForecastCard from "../../components/ForecastCard";
 import Media from "../../components/Media";
@@ -185,9 +183,7 @@ export default function Green_Space_Instance() {
   if (loading) {
     return (
       <>
-        <Navigation />
         <div className="container py-5 text-center"><p>Loading…</p></div>
-        <Footer />
       </>
     );
   }
@@ -195,9 +191,7 @@ export default function Green_Space_Instance() {
   if (!model) {
     return (
       <>
-        <Navigation />
         <div className="container py-5"><p>No park found.</p></div>
-        <Footer />
       </>
     );
   }
@@ -216,7 +210,6 @@ export default function Green_Space_Instance() {
 
   return (
     <>
-      <Navigation />
       <div className="container py-5">
         <h1>{model.name}</h1>
         <p><strong>Address:</strong> {textOrNA(model.address)}</p>
@@ -361,8 +354,6 @@ export default function Green_Space_Instance() {
         <Link to="/models/visitor_centers" className="btn btn-success me-2">View Visitor Centers</Link>
         <Link to="/models/activities_events" className="btn btn-info">View Activities & Events</Link>
       </div>
-
-      <Footer />
     </>
   );
 }

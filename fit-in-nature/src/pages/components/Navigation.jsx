@@ -35,7 +35,20 @@ function Navigation() {
                     Profile
                   </Link>
                 ) : (
-                  <Link className="btn btn-outline-primary btn-md rounded-pill ms-2" to="/login">
+                  <Link className="btn btn-outline-primary btn-md rounded-pill ms-2" to="/login"
+                    style={{
+                      // outline color + text
+                      '--bs-btn-color': 'var(--color-deep-charcoal)',
+                      '--bs-btn-border-color': 'var(--color-deep-charcoal)',
+                      // hover/active
+                      '--bs-btn-hover-color': '#000',
+                      '--bs-btn-hover-bg': 'var(--color-soft-moss)',
+                      '--bs-btn-hover-border-color': 'var(--color-soft-moss)',
+                      '--bs-btn-active-color': '#000',
+                      '--bs-btn-active-bg': 'var(--color-soft-moss)',
+                      '--bs-btn-active-border-color': 'var(--color-soft-moss)',
+                    }}
+                  >
                     Login
                   </Link>
                 )}
