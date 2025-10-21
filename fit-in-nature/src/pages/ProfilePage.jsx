@@ -42,7 +42,7 @@ function ProfilePage() {
 			const res = await fetch(`${baseUrl}/auth/change_password`, {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
-  			body: JSON.stringify({ user: user.username, newPassword }),
+  			body: JSON.stringify({ username: user.username, newPassword }),
 			});
 			const json = await res.json();
 			if (!res.ok) throw new Error(json.error || "Change password failed");
