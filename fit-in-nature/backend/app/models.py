@@ -203,9 +203,41 @@ class User(db.Model, TimestampMixin):
     username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(128), nullable=False)
 
+    reviews: Mapped[list["Review"]] = relationship(back_populates="user")
+
     # Password methods to ensure encryption/safety
     def set_password(self, password: str):
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password: str) -> bool:
         return check_password_hash(self.password_hash, password)
+
+class Review(db.Model, TimestampMixin):
+    __tablename__ = "reviews"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    rating: Mapped[int] = mapped_column(Integer, nullable=False)
+    review_text: Mapped[str | None] = mapped_column(Text)
+
+    # Polymorphic target (since multiple target types - events and green spaces)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    target_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    target_type: Mapped[str] = mapped_column(String(50), nullable=False)  # "event" or "green_space"
+
+    # ensures unique review per user per target
+    __table_args__ = (
+        db.UniqueConstraint('user_id', 'target_id', 'target_type', name='unique_user_target'),
+    )
+
+    user: Mapped["User"] = relationship(back_populates="reviews")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "rating": self.rating,
+            "review_text": self.review_text,
+            "user_id": self.user_id,
+            "username": self.user.username if self.user else None,
+            "target_id": self.target_id,
+            "target_type": self.target_type,
+            "created_at": self.created_at.isoformat() if hasattr(self, "created_at") else None,
+        }

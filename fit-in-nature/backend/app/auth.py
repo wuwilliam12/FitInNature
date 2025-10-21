@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from datetime import timedelta, datetime
-from .models import db, User, ActivityEvent
+from .models import db, User, ActivityEvent, Review
 import re, uuid
 
 auth_bp = Blueprint("auth", __name__)
@@ -124,7 +124,6 @@ def submit_event():
     user_id = get_jwt_identity()
     data = request.get_json()
 
-    # Extract fields from request for validation and creation
     event_name = data.get("eventName")
     event_date_str = data.get("eventDate")
     event_text = data.get("eventText")
@@ -147,7 +146,6 @@ def submit_event():
     slug=re.sub(r"[^a-z0-9]+", "-", event_name.strip().lower()).strip("-")
     unique_id=f"user{user_id}-{slug}"
 
-    # Create the event
     new_event = ActivityEvent(
         name=event_name,
         date=event_date,
@@ -164,7 +162,66 @@ def submit_event():
 
     return jsonify({"message": "Event submitted successfully"}), 200
 
-# Saved/Bookmarked Events Routes
+# Reviews API Routes
+
+# API call to submit a review for an event
+@auth_bp.route("/submit_review", methods=["POST"])
+@jwt_required()
+def submit_review():
+    user_id = get_jwt_identity()
+    data = request.get_json()
+
+    target_type = data.get("targetType")
+    target_id = data.get("targetId")
+    rating = data.get("rating")
+    review_text = data.get("reviewText")
+
+    existing_review = (
+        Review.query.filter_by(
+            user_id=user_id,
+            target_id=target_id,
+            target_type=target_type
+        ).first()
+    )
+
+    # Validate required fields
+    if not target_type or not target_id or not rating:
+        return jsonify({"error": "targetType, targetId, and rating are required"}), 400
+    if existing_review:
+        return jsonify({"error": "You have already reviewed this event"}), 400
+
+    # Create the review
+    new_review = Review(
+        user_id=user_id,
+        target_id=target_id,
+        target_type=target_type,
+        rating=rating,
+        review_text=review_text
+    )
+
+    db.session.add(new_review)
+    db.session.commit()
+
+    return jsonify({"message": "Review submitted successfully"}), 200
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Saved/Bookmarked Events API Routes
 
 # API call for saved events by current user
 @auth_bp.route("/saved_events", methods=["GET"])

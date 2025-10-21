@@ -1,81 +1,45 @@
-import { useState } from "react";
-import { useUser } from "../../contexts/UserContext";
+import { useState, useEffect } from "react";
+import { fetchWithAuth } from "../../api/getWithToken";
 
-// Placeholder reviews
-const testreviews = [
-  {
-    id: 1,
-    name: "Alex Johnson",
-    rating: 5,
-    text: "Fantastic experience! Everything was organized and smooth. Would definitely come again.",
-  },
-  {
-    id: 2,
-    name: "Taylor Nguyen",
-    rating: 4,
-    text: "Really fun overall. Could use a few more activities, but the staff were super friendly.",
-  },
-  {
-    id: 3,
-    name: "Jordan Lee",
-    rating: 3,
-    text: "It was okay — not bad, but not amazing either. Some areas could use a bit more attention to detail.",
-  },
-  {
-    id: 4,
-    name: "Samantha Patel",
-    rating: 5,
-    text: "Loved it! Great environment and well maintained. Highly recommend to anyone looking for a relaxing time.",
-  },
-  {
-    id: 5,
-    name: "Chris Miller",
-    rating: 2,
-    text: "A bit disappointing. Long wait times and the staff seemed overwhelmed. Hopefully it improves.",
-  },
-  {
-    id: 6,
-    name: "Maria Lopez",
-    rating: 4,
-    text: "Nice experience! The setup was clean and well-organized. I'd come back again.",
-  },
-  {
-    id: 7,
-    name: "Ethan Brown",
-    rating: 5,
-    text: "Perfect! My family and I had an amazing time. Totally worth it.",
-  },
-  {
-    id: 8,
-    name: "Lily Chen",
-    rating: 4,
-    text: "Good vibes, friendly people, and lots to do. The food could be better though.",
-  },
-  {
-    id: 9,
-    name: "Michael Smith",
-    rating: 3,
-    text: "Average experience. It wasn't bad, but I expected a bit more based on the reviews.",
-  },
-  {
-    id: 10,
-    name: "Olivia Davis",
-    rating: 5,
-    text: "Absolutely loved it! Everything was spotless and the team went above and beyond.",
-  },
-];
 
-// Use review prop - HOOK UP BACKEND CALL ON INSTANCE PAGES
-function Reviews({ reviews }) {
-  // use test reviews if none provided
-  reviews = reviews || testreviews;
+
+function Reviews({ targetType, targetId }) {
+  const [reviews, setReviews] = useState([]);
+
+
+  useEffect(() => {
+    async function getReviews() {
+      console.log("Fetching reviews for:", targetType, targetId);
+
+      try {
+        const baseUrl =
+          process.env.NODE_ENV === "production"
+            ? "https://cs373-backend.fitinnature.me"
+            : "http://localhost:8080";
+
+        const response = await fetch(
+          `${baseUrl}/api/reviews?targetType=${encodeURIComponent(targetType)}&targetId=${encodeURIComponent(targetId)}`
+        );
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch reviews (status ${response.status})`);
+        }
+
+        const data = await response.json();
+        setReviews(data.reviews || []); // store as list in state
+      } catch (err) {
+        console.error("Error fetching reviews:", err);
+      }
+    }
+
+    getReviews();
+  }, [targetType, targetId]);
 
   // calculate average rating
   const total = reviews.reduce((sum, review) => sum + review.rating, 0);
   const averageRating = reviews.length ? total / reviews.length : 0;
 
   // handle review form inputs
-  const reviewer = useUser().user;
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
 
@@ -84,12 +48,37 @@ function Reviews({ reviews }) {
     setRating(index);
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // SUBMIT REVIEW - CALL BACKEND HERE:
-    console.log("Review submitted:", { reviewer, rating, reviewText });
+    console.log("Submitting review:", { rating, reviewText, targetType, targetId });
 
+    try {
+			const baseUrl =
+				process.env.NODE_ENV === "production"
+					? "https://cs373-backend.fitinnature.me"
+					: "http://localhost:8080";
+      const res = await fetchWithAuth(`${baseUrl}/auth/submit_review`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          targetType,
+          targetId,
+          rating,
+          reviewText,
+        }),
+      });
 
+      if (!res.ok) {
+        throw new Error("Failed to submit review");
+      }
+
+      const result = await res.json();
+      console.log("Review submitted successfully:", result);
+    } catch (error) {
+      console.error("Error submitting review:", error);
+    }
   }
 
   return (
@@ -137,7 +126,7 @@ function Reviews({ reviews }) {
               <div key={review.id} className="flex-shrink-0" style={{ minWidth: "250px", maxWidth:"350px" }}>
                 <div className="card h-100 shadow-sm border-0">
                   <div className="card-body d-flex flex-column">
-                    <h5 className="card-title mb-2">{review.name}</h5>
+                    <h5 className="card-title mb-2">{review.username}</h5>
 
                     {/* Star Rating */}
                     <div className="mb-2">
@@ -153,7 +142,7 @@ function Reviews({ reviews }) {
                       ))}
                     </div>
 
-                    <p className="card-text text-muted">{review.text}</p>
+                    <p className="card-text text-muted">{review.review_text}</p>
                   </div>
                 </div>
               </div>
@@ -189,7 +178,7 @@ function Reviews({ reviews }) {
                       <form onSubmit={handleSubmit}>
                         {/* Star rating */}
                         <div className="mb-3">
-                          <label htmlFor="starRating" className="form-label">
+                          <label htmlFor="rating" className="form-label">
                             Rating:
                           </label>
                           <div className="fs-4">

@@ -347,7 +347,10 @@ export default function Green_Space_Instance() {
         )}
       </div>
 
-      <Reviews />
+      <Reviews
+        targetType="green_space"
+        targetId={model.id}
+      />
 
       <div className="mt-4">
         <Link to="/models/green_spaces" className="btn btn-secondary me-2">← Back to Green Spaces</Link>
