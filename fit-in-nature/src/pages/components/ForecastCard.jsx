@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { parseLatLon } from "../utils/coords";
-import { getDailyWeatherByLatLon } from "../../api/getForecast";
+import { getForecastByLatLon } from "../../api/getForecast";
 
 export default function ForecastCard({ location }) {
   const [state, setState] = useState({ data: null, status: "idle", err: null });
@@ -16,7 +16,7 @@ export default function ForecastCard({ location }) {
     (async () => {
         setState({ data: null, status: "loading", err: null });
         try {
-        const wx = await getDailyWeatherByLatLon(lat, lon);
+        const wx = await getForecastByLatLon(lat, lon);
         if (cancel) return;
         if (!wx) {
             setState({ data: null, status: "error", err: "No forecast for this location" });
@@ -27,6 +27,7 @@ export default function ForecastCard({ location }) {
         if (!cancel) setState({ data: null, status: "error", err: String(e) });
         }
     })();
+
     return () => { cancel = true; };
   }, [location]);
 
@@ -55,7 +56,10 @@ export default function ForecastCard({ location }) {
                 )}
                 <div>
                 <div>
-                    <strong>{data.currentF}°{data.unit}{'\u00A0•\u00A0'}{data.currentDescription}</strong>
+                    <strong>{data.currentF}°{data.unit}</strong>
+                    {data.currentDescription != null && (
+                      <strong>{'\u00A0•\u00A0'}{data.currentDescription}</strong>
+                    )}
                 </div>
                 {data.highF !== null && data.highF !== undefined && (
                     <div className="text-muted small mt-1">High: {data.highF}°{data.unit}</div>

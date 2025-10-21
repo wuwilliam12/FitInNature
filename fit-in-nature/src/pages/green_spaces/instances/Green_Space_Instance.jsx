@@ -267,7 +267,7 @@ export default function Green_Space_Instance() {
         {mapSrc ? (
           <ForecastCard location={model.coordinates} />
         ) : (
-          <div className="alert alert-warning mt-3">No map coordinates available for this green space.</div>
+          <div className="alert alert-warning mt-3">No forecast available for this green space.</div>
         )}
 
         <hr />
@@ -329,7 +329,7 @@ export default function Green_Space_Instance() {
             ))}
           </div>
         ) : (
-          <p><strong>No transit routes found within 1km of this location.</strong></p>
+          <p><strong>No transit routes found within 1km of this green space.</strong></p>
         )}
 
         <hr />

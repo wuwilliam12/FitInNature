@@ -4,6 +4,7 @@ import Media from "../../components/Media";
 import { VisitorCentersContext } from "../../../App";
 import { firstImageFrom } from "../../utils/images";
 import { parseLatLon } from "../../utils/coords";
+import ForecastCard from "../../components/ForecastCard";
 import { fetchNearbyRoutes } from "../../../api/getTransportationData";
 
 const API_BASE =
@@ -252,6 +253,13 @@ function Centers_Instance() {
         )}
 
         <hr />
+        {mapSrc ? (
+          <ForecastCard location={vc.coordinates} />
+        ) : (
+          <div className="alert alert-warning mt-3">No forecast available for this visitor center.</div>
+        )}
+
+        <hr />
         <h4>Description</h4>
         <p>{vc.description}</p>
 
@@ -312,7 +320,7 @@ function Centers_Instance() {
             ))}
           </div>
         ) : (
-          <p><strong>No transit routes found within 1km of this location.</strong></p>
+          <p><strong>No transit routes found within 1km of this visitor center.</strong></p>
         )}
 
         <hr />

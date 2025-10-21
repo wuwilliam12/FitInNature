@@ -4,6 +4,7 @@ import Reviews from "../../components/Reviews";
 import { BookmarksIcons } from "../../ProfilePage";
 import Media from "../../components/Media";
 import { parseLatLon } from "../../utils/coords";
+import ForecastCard from "../../components/ForecastCard";
 import { fetchNearbyRoutes } from "../../../api/getTransportationData";
 
 const API_BASE =
@@ -179,6 +180,7 @@ export default function Event_Instance() {
       ? `https://www.google.com/maps?q=${lat},${lon}&z=14&output=embed`
       : null;
   const showMapSection = !!mapSrc;
+  const today = new Date().toISOString().split('T')[0];;
 
   return (
     <>
@@ -233,6 +235,16 @@ export default function Event_Instance() {
           <p><strong>No visitor centers listed for this event.</strong></p>
         )}
 
+        {event.date === today && event.coordinates === today ? (<hr />) : (<p></p>)}
+        {event.date === today && event.coordinates === today ? (
+          mapSrc ? (
+            <ForecastCard location={event.coordinates} dateStr={event.date || "Today"} />
+          ) : (
+            <div className="alert alert-warning mt-3">No forecast available for this event.</div>
+          )
+        ) : (<p></p>)
+        }
+
         <hr />
         <h4>Description</h4>
         {/* Removes html elements */}
@@ -286,7 +298,7 @@ export default function Event_Instance() {
             ))}
           </div>
         ) : (
-          <p><strong>No transit routes found within 1km of this location.</strong></p>
+          <p><strong>No transit routes found within 1km of this event.</strong></p>
         )}
 
         <hr />

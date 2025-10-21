@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { parseLatLon } from "../utils/coords";
-import { getTonightForecastByLatLon } from "../../api/getForecast";
+import { getForecastByLatLon } from "../../api/getForecast";
 
 export default function WeatherBadge({ location }) {
   const [{ data, status }, setState] = useState({ data: null, status: "idle" });
@@ -16,7 +16,7 @@ export default function WeatherBadge({ location }) {
     (async () => {
       setState({ data: null, status: "loading" });
       try {
-        const wx = await getTonightForecastByLatLon(lat, lon);
+        const wx = await getForecastByLatLon(lat, lon);
         if (!cancel) setState({ data: wx, status: "success" });
       } catch {
         if (!cancel) setState({ data: null, status: "error" });
