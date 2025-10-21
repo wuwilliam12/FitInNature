@@ -17,7 +17,7 @@ export async function fetchWithAuth(url, options = {}) {
     headers,
   });
 
-  // Optional: auto logout on 401
+  // Auto logout on 401 (invalid auth)
   if (response.status === 401) {
     localStorage.removeItem("jwt");
     sessionStorage.removeItem("jwt");

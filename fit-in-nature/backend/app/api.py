@@ -140,7 +140,7 @@ def format_hours(hours):
 
     # 3) Render
     return "\n".join(f"{abbr}: {val}" for abbr, val in items)
-    
+
 def order_by_nulls_last(q, col, direction: str, id_col):
     """
     Emulate NULLS LAST in MySQL:

@@ -1,8 +1,11 @@
 import './Navigation.css';
 
 import { Link } from "react-router-dom";
+import { useUser } from "../../contexts/UserContext";
 
-function Navigation({ user }) {
+function Navigation() {
+  const { user } = useUser();
+
   return (
     <>
       {/* Navbar */}
@@ -18,7 +21,7 @@ function Navigation({ user }) {
           </button>
 
           <div className="collapse navbar-collapse" id="navbarNav">
-            <ul className="navbar-nav ms-auto mx-*">
+            <ul className="navbar-nav ms-auto align-items-center">
               {/* Links to pages */}
               <li className="nav-item"><Link className="nav-link" to="/about">About</Link></li>
               <li className="nav-item"><Link className="nav-link" to="/models/green_spaces">Green Spaces</Link></li>
@@ -28,13 +31,13 @@ function Navigation({ user }) {
               {/* Profile */}
               <li className="nav-item">
                 {user ? (
-                  <button className="btn btn-primary btn-sm rounded-pill">
-                    <Link className="nav-link" to="/profile">Profile</Link>
-                  </button>
+                  <Link className="btn btn-primary btn-md rounded-pill ms-2" to="/profile">
+                    Profile
+                  </Link>
                 ) : (
-                  <button className="btn btn-primary btn-sm rounded-pill">
-                    <Link className="nav-link" to="/login">Login</Link>
-                  </button>
+                  <Link className="btn btn-outline-primary btn-md rounded-pill ms-2" to="/login">
+                    Login
+                  </Link>
                 )}
               </li>
             </ul>

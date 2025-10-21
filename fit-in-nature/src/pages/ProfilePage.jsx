@@ -8,8 +8,9 @@ import Footer from "./components/Footer";
 function ProfilePage() {
 	const navigate = useNavigate();
 
-	// Retrieve user profile data from backend
+	// Retrieve user profile data from context
 	const { user, loading } = useUser();
+  const { logout } = useUser();
 
 	// Retrieve saved and attended events from backend
 	const savedEvents = [
@@ -22,21 +23,42 @@ function ProfilePage() {
 		{ id: 2, name: "Bird Watching at Central Park" },
 	];
 
+	const [loadingState, setLoading] = useState(false);
+
 	const [newPassword, setNewPassword] = useState("");
 
-	// HANDLE SUBMISSION OF password CHANGE HERE
-	const handleSubmit = (e) => {
+	// Handle password change submission
+	const handleSubmit = async (e) => {
 		e.preventDefault();
 
-		// Handle password update logic here
+    // Call backend API to change password
+    console.log("Changing password for user:", user.username);
 
-		// add username and newPassword for remember me functionality
-
+    try {
+			const baseUrl =
+				process.env.NODE_ENV === "production"
+					? "https://cs373-backend.fitinnature.me"
+					: "http://localhost:8080";
+			const res = await fetch(`${baseUrl}/auth/change_password`, {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+  			body: JSON.stringify({ user: user.username, newPassword }),
+			});
+			const json = await res.json();
+			if (!res.ok) throw new Error(json.error || "Change password failed");
+    } catch (err) {
+      console.error("Error changing password", err);
+    } finally {
+      setLoading(false);
+    }
 	};
 
+  // Handle user logout from profile page
 	const handleLogout = (e) => {
 		e.preventDefault();
-		// Handle logout logic here
+
+    console.log("Logging out user:", user.username);
+		logout();
 
 		navigate("/login"); // Redirect to login page after logout
 	};
@@ -261,11 +283,11 @@ export function LoginPage() {
 
 			// Redirect to profile page after login
 			navigate("/profile");
-    } catch (err) {
-			console.error("Error logging in", err);
-    } finally {
-			setLoading(false);
-    }
+		} catch (err) {
+				console.error("Error logging in", err);
+		} finally {
+				setLoading(false);
+		}
 	};
 
 	return (
@@ -383,19 +405,37 @@ export function LoginPage() {
 
 export function ForgotPassword() {
 	const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
 
 	const [username, setUsername] = useState("");
 	const [newPassword, setNewPassword] = useState("");
 
 	// Handle form submission - CALL BACKEND HERE
-	const handleSubmit = (e) => {
+	const handleSubmit = async (e) => {
 		e.preventDefault();
+
 		// Call backend API to create user profile
-		const userProfile = { username, newPassword };
-		console.log("Changing password:", userProfile);
+		console.log("Changing password:", username);
 
+    try {
+			const baseUrl =
+				process.env.NODE_ENV === "production"
+					? "https://cs373-backend.fitinnature.me"
+					: "http://localhost:8080";
+			const res = await fetch(`${baseUrl}/auth/change_password`, {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+  			body: JSON.stringify({ username, newPassword }),
+			});
+			const json = await res.json();
+			if (!res.ok) throw new Error(json.error || "Change password failed");
+    } catch (err) {
+        console.error("Error changing password", err);
+    } finally {
+        setLoading(false);
+    }
 
-		navigate("/profile"); // Redirect to profile page after changing password
+    navigate("/login"); // Redirect to login page after password change
 	}
 
 	return (
@@ -496,9 +536,9 @@ export function SignUpPage() {
 			// Redirect to login page after creation
 			navigate("/login");
     } catch (err) {
-			console.error("Error creating profile", err);
+        console.error("Error creating profile", err);
     } finally {
-			setLoading(false);
+        setLoading(false);
     }
 	};
 
