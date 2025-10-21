@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../contexts/UserContext";
 import Navigation from "./components/Navigation";
+import { fetchWithAuth } from "../api/getWithToken";
 
 // Return a user profile component
 function ProfilePage() {
@@ -12,17 +13,43 @@ function ProfilePage() {
   const { logout } = useUser();
 
 	// Retrieve saved and attended events from backend
-	const savedEvents = [
-		{ id: 1, name: "Hiking at Blue Ridge"},
-		{ id: 2, name: "Bird Watching at Central Park" },
-	];
+  // temp until backend
+  const baseUrl =
+    process.env.NODE_ENV === "production"
+      ? "https://cs373-backend.fitinnature.me"
+      : "http://localhost:8080";
 
-	const attendedEvents = [
-		{ id: 1, name: "Hiking at Blue Ridge"},
-		{ id: 2, name: "Bird Watching at Central Park" },
-	];
+	const [savedEvents, setSavedEvents] = useState([]);
+  const [attendedEvents, setAttendedEvents] = useState([]);
+  const [reviews, setReviews] = useState([]);
 
-	const [loadingState, setLoading] = useState(false);
+  useEffect(() => {
+    const fetchUserEventsReviews = async () => {
+      try {
+        const [savedRes, attendedRes, reviewsRes] = await Promise.all([
+          fetchWithAuth(`${baseUrl}/auth/me/bookmarked_events`),
+          fetchWithAuth(`${baseUrl}/auth/me/attended_events`),
+          fetchWithAuth(`${baseUrl}/auth/me/reviews`),
+        ]);
+
+        if (!savedRes.ok || !attendedRes.ok || !reviewsRes.ok) {
+          throw new Error("Failed to fetch user data");
+        }
+
+        const savedData = await savedRes.json();
+        const attendedData = await attendedRes.json();
+        const reviewsData = await reviewsRes.json();
+
+        setSavedEvents(savedData.bookmarked_events || []);
+        setAttendedEvents(attendedData.attended_events || []);
+        setReviews(reviewsData.reviews || []);
+      } catch (err) {
+        console.error("Error fetching user events:", err);
+      }
+    };
+
+    fetchUserEventsReviews();
+  }, []);
 
 	const [newPassword, setNewPassword] = useState("");
 
@@ -34,10 +61,6 @@ function ProfilePage() {
     console.log("Changing password for user:", user.username);
 
     try {
-			const baseUrl =
-				process.env.NODE_ENV === "production"
-					? "https://cs373-backend.fitinnature.me"
-					: "http://localhost:8080";
 			const res = await fetch(`${baseUrl}/auth/change_password`, {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
@@ -47,8 +70,6 @@ function ProfilePage() {
 			if (!res.ok) throw new Error(json.error || "Change password failed");
     } catch (err) {
       console.error("Error changing password", err);
-    } finally {
-      setLoading(false);
     }
 	};
 
@@ -62,15 +83,13 @@ function ProfilePage() {
 		navigate("/login"); // Redirect to login page after logout
 	};
 
-	if (loading) return <p>Loading...</p>;
+	if (loading) return <p>Loading profile...</p>;
   if (!user) return <p>You are not logged in.</p>;
 
 	return (
 		<>
 			{/* added div to prevent footer from floating */}
 			<div className="d-flex flex-column min-vh-100">
-				<Navigation user={true} />
-
 				<div className="profile-header position-relative flex-grow-1">
 					{/* Header Image */}
 					<div
@@ -165,8 +184,8 @@ function ProfilePage() {
 
 									<div className="col-lg-4">
 										<div className="card text-center shadow-sm border-0 p-3 rounded-4">
-											<h5 className="fw-bold mb-1">{/*avgRating*/}⭐</h5>
-											<p className="text-muted small mb-0">Avg Rating</p>
+											<h5 className="fw-bold mb-1">{reviews.length}</h5>
+											<p className="text-muted small mb-0">Total Reviews</p>
 										</div>
 									</div>
 
@@ -195,6 +214,50 @@ function ProfilePage() {
 							>
 								{savedEvents.map((event) => (
 									<div
+										key={event.event_id}
+										className="flex-shrink-0"
+										style={{ minWidth: "250px", maxWidth: "350px" }}
+									>
+										<div className="card h-100 shadow-sm border-0">
+											<div className="card-body d-flex flex-column">
+												<h5 className="card-title row">
+													<div className="col-9">
+														<strong>Name:</strong> {event.name}
+													</div>
+													<div className="col-3 d-flex justify-content-end">
+														<BookmarksIcons eventId={event.event_id} />
+													</div>
+												</h5>
+												<ul className="list-unstyled">
+													<li>
+														<strong>Type:</strong> {event.type || "N/A"}
+													</li>
+													<li>
+														<strong>Date:</strong> {event.date || "TBD"}
+													</li>
+													<li>
+														<strong>Location:</strong> {event.location || "N/A"}
+													</li>
+													<li>
+														<strong>Cost:</strong> {event.cost || "Free"}
+													</li>
+												</ul>
+											</div>
+										</div>
+									</div>
+								))}
+							</div>
+						</div>
+
+            			{/* Attended Events */}
+						<div className="row py-5">
+							<h4 className="mb-3">Attended Events:</h4>
+							<div
+								className="d-flex overflow-auto py-3"
+								style={{ gap: "1.5rem" }}
+							>
+								{attendedEvents.map((event) => (
+									<div
 										key={event.id}
 										className="flex-shrink-0"
 										style={{ minWidth: "250px", maxWidth: "350px" }}
@@ -206,22 +269,14 @@ function ProfilePage() {
 														<strong>Name:</strong> {event.name}
 													</div>
 													<div className="col-3 d-flex justify-content-end">
-														< BookmarksIcons/>
+														<BookmarksIcons eventId={event.event_id} />
 													</div>
 												</h5>
 												<ul className="list-unstyled">
-													<li>
-														<strong>Category:</strong> {event.type || "N/A"}
-													</li>
-													<li>
-														<strong>Date:</strong> {event.date || "TBD"}
-													</li>
-													<li>
-														<strong>Location:</strong> {event.location || "N/A"}
-													</li>
-													<li>
-														<strong>Cost:</strong> {event.cost || "Free"}
-													</li>
+													<li><strong>Type:</strong> {event.type || "N/A"}</li>
+													<li><strong>Date:</strong> {event.date || "TBD"}</li>
+													<li><strong>Location:</strong> {event.location || "N/A"}</li>
+													<li><strong>Cost:</strong> {event.cost || "Free"}</li>
 												</ul>
 											</div>
 										</div>
@@ -606,13 +661,77 @@ export function SignUpPage() {
 }
 
 // Returns bookmark/attended events icons
-export function BookmarksIcons() {
+export function BookmarksIcons({ eventId }) {
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [isAttended, setIsAttended] = useState(false);
 
+  // Get Bookmarked/attended status from backend here
+  useEffect(() => {
+    const fetchStatus = async () => {
+      const baseUrl =
+          process.env.NODE_ENV === "production"
+            ? "https://cs373-backend.fitinnature.me"
+            : "http://localhost:8080";
+
+      try {
+        const [bookmarkedRes, attendedRes] = await Promise.all([
+          fetchWithAuth(`${baseUrl}/auth/me/bookmarked_events`),
+          fetchWithAuth(`${baseUrl}/auth/me/attended_events`),
+        ]);
+
+        const bookmarkedData = await bookmarkedRes.json();
+        const attendedData = await attendedRes.json();
+
+        const bookmarks = bookmarkedData.bookmarked_events?.map(b => b.event_id) || [];
+        const attendances = attendedData.attended_events?.map(a => a.event_id) || [];
+
+        setIsBookmarked(bookmarks.includes(eventId));
+        setIsAttended(attendances.includes(eventId));
+      } catch (err) {
+        console.error("Failed to fetch user event status:", err);
+      }
+    };
+    fetchStatus();
+  }, [eventId]);
+
   // Handlers to toggle state
-  const toggleBookmarked = () => setIsBookmarked(prev => !prev);
-  const toggleAttended = () => setIsAttended(prev => !prev);
+  const toggleBookmarked = async () => {
+    const baseUrl =
+      process.env.NODE_ENV === "production"
+        ? "https://cs373-backend.fitinnature.me"
+        : "http://localhost:8080";
+
+    try {
+      const method = isBookmarked ? "DELETE" : "POST";
+      const res = await fetchWithAuth(
+        `${baseUrl}/auth/me/activities_events/${eventId}/bookmark`,
+        { method }
+      );
+      if (res.ok) setIsBookmarked(!isBookmarked);
+      else console.error("Failed to toggle bookmark:", await res.text());
+    } catch (err) {
+      console.error("Failed to toggle bookmark status:", err);
+    }
+  }
+
+  const toggleAttended = async () => {
+    const baseUrl =
+      process.env.NODE_ENV === "production"
+        ? "https://cs373-backend.fitinnature.me"
+        : "http://localhost:8080";
+
+    try {
+      const method = isAttended ? "DELETE" : "POST";
+      const res = await fetchWithAuth(
+        `${baseUrl}/auth/me/activities_events/${eventId}/attend`,
+        { method }
+      );
+      if (res.ok) setIsAttended(!isAttended);
+      else console.error("Failed to toggle attended:", await res.text());
+    } catch (err) {
+      console.error("Failed to toggle attended status:", err);
+    }
+  }
 
   return (
 		<>

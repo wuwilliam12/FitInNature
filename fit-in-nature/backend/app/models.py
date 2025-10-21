@@ -196,6 +196,9 @@ class ActivityEvent(db.Model, TimestampMixin, _ImagesMixin):
     # The GreenSpace this event belongs to
     park: Mapped["GreenSpace"] = relationship(back_populates="events")
 
+    bookmarks: Mapped[list["Bookmark"]] = relationship(back_populates="event", cascade="all, delete-orphan")
+    attendances: Mapped[list["Attendance"]] = relationship(back_populates="event", cascade="all, delete-orphan")
+
 class User(db.Model, TimestampMixin):
     __tablename__ = "users"
 
@@ -204,6 +207,8 @@ class User(db.Model, TimestampMixin):
     password_hash: Mapped[str] = mapped_column(String(128), nullable=False)
 
     reviews: Mapped[list["Review"]] = relationship(back_populates="user")
+    bookmarks: Mapped[list["Bookmark"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    attendances: Mapped[list["Attendance"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
     # Password methods to ensure encryption/safety
     def set_password(self, password: str):
@@ -241,3 +246,23 @@ class Review(db.Model, TimestampMixin):
             "target_type": self.target_type,
             "created_at": self.created_at.isoformat() if hasattr(self, "created_at") else None,
         }
+
+class Bookmark(db.Model, TimestampMixin):
+    __tablename__ = "bookmarks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("activities_events.id"), nullable=True)
+
+    user: Mapped["User"] = relationship(back_populates="bookmarks")
+    event: Mapped["ActivityEvent"] = relationship(back_populates="bookmarks")
+
+class Attendance(db.Model, TimestampMixin):
+    __tablename__ = "attendances"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("activities_events.id"), nullable=True)
+
+    user: Mapped["User"] = relationship(back_populates="attendances")
+    event: Mapped["ActivityEvent"] = relationship(back_populates="attendances")

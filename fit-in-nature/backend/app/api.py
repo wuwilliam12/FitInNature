@@ -531,5 +531,5 @@ def get_reviews():
         reviews = Review.query.filter_by(target_type=target_type, target_id=target_id).all()
         return jsonify({"reviews": [r.to_dict() for r in reviews]}), 200
     except Exception as e:
-        print("❌ Error fetching reviews:", e)
-        return jsonify({"error": str(e)}), 500
+        print("Error fetching reviews:", e)
+        return jsonify({"error": "Internal Server Error"}), 500

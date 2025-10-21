@@ -144,7 +144,7 @@ function Events() {
                       <div className="card-body">
                         <h5 className="card-title row">
                           <div className="col-9"><strong>Name:</strong> {ev.name}</div>
-                          <div className="col-3 d-flex justify-content-end"><BookmarksIcons /></div>
+                          <div className="col-3 d-flex justify-content-end"><BookmarksIcons eventId={ev.id} /></div>
                         </h5>
                         <ul className="list-unstyled">
                           <li><strong>Type:</strong> {ev.type || "N/A"}</li>
