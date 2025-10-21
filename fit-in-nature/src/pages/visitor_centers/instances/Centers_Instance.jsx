@@ -182,7 +182,7 @@ function Centers_Instance() {
           <ul className="list-unstyled">
             {relatedEvents.map((ev) => (
               <li key={ev.id} className="mb-2">
-                {ev.date ? <span className="text-muted me-2">{ev.date}</span> : null}{": \t"}
+                {ev.date ? <span className="text-muted me-2">{ev.date}{": \t"}</span> : null}
                 <Link
                   to={`/models/activities_events/instances/${encodeURIComponent(ev.name)}`}
                   className="btn btn-outline-info btn-sm"
