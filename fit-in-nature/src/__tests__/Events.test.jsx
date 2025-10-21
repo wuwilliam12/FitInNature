@@ -28,14 +28,12 @@ const eventsPayload = {
   page: 1,
 };
 
-// ✅ mock fetch
 const mockFetch = () =>
   jest.spyOn(global, "fetch").mockResolvedValue({
     ok: true,
     json: async () => eventsPayload,
   });
 
-// ✅ helper to render with context
 const renderEvents = () =>
   render(
     <BrowserRouter>
@@ -78,7 +76,6 @@ describe("Events Component", () => {
     });
     fireEvent.click(openBtn);
 
-    // modal opens
     expect(
       await screen.findByText(/Enter In Event Details/i)
     ).toBeInTheDocument();

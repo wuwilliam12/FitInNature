@@ -4,7 +4,6 @@ import { render, screen } from "@testing-library/react";
 import { useUser } from "../contexts/UserContext";
 import Navigation from "../pages/components/Navigation";
 
-// Mock the user context at the correct path
 jest.mock("../contexts/UserContext", () => ({
   useUser: jest.fn(),
 }));
@@ -26,7 +25,6 @@ describe("Navigation Component", () => {
 
     renderNav();
 
-    // Brand is two <img> tags with empty alt text
     const imgs = screen.getAllByRole("presentation");
     expect(imgs.length).toBeGreaterThanOrEqual(2);
 

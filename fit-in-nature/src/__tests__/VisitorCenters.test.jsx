@@ -43,7 +43,6 @@ describe("Centers Component", () => {
     await waitFor(() => screen.getByText("Alpha VC"));
     expect(screen.getByText("Beta VC")).toBeInTheDocument();
 
-    // Handle multiple matches safely
     const pageLabels = await screen.findAllByText((content, node) =>
       node.textContent.includes("Page 1 of 3")
     );

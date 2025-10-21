@@ -43,19 +43,16 @@ describe("Green_Spaces Component", () => {
     await waitFor(() => screen.getByText("Alpha Park"));
     expect(screen.getByText("Beta Park")).toBeInTheDocument();
 
-    // Verify total parks label exists
     const totalText = await screen.findAllByText((content, node) =>
       node?.textContent.includes("Total parks:")
     );
     expect(totalText.length).toBeGreaterThan(0);
 
-    // Verify pagination section
     const pageLabels = await screen.findAllByText((content, node) =>
       node?.textContent.includes("Page 1 of 1")
     );
     expect(pageLabels.length).toBeGreaterThan(0);
 
-    // Both pagination buttons should be disabled
     expect(screen.getByRole("button", { name: /Prev/i })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Next/i })).toBeDisabled();
   });
