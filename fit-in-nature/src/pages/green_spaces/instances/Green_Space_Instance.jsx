@@ -7,6 +7,7 @@ import ForecastCard from "../../components/ForecastCard";
 import Media from "../../components/Media";
 import { firstImageFrom } from "../../utils/images";
 import { parseLatLon } from "../../utils/coords";
+import { fetchNearbyRoutes } from "../../../api/getTransportationData";
 
 const API_BASE =
   process.env.NODE_ENV === "production"
@@ -18,6 +19,20 @@ const isNumeric = (s) => /^\d+$/.test(String(s || ""));
 
 const textOrNA = (v) => (v && v !== "Unknown" ? v : "N/A");
 const safeUrl = (u) => (!u || u === "Unknown" ? null : /^https?:\/\//i.test(u) ? u : `https://${u}`);
+
+function getRouteTypeName(routeType) {
+  const routeTypes = {
+    0: 'Tram/Light Rail',
+    1: 'Subway/Metro',
+    2: 'Rail',
+    3: 'Bus',
+    4: 'Ferry',
+    5: 'Cable Car',
+    6: 'Gondola',
+    7: 'Funicular'
+  };
+  return routeTypes[routeType] || `Type ${routeType}`;
+}
 
 async function fetchSpaceById(id) {
   const url = `${API_BASE}/api/green-spaces?id=${encodeURIComponent(id)}&include_related=1`;
@@ -48,6 +63,8 @@ export default function Green_Space_Instance() {
   const [loadingRelated, setLoadingRelated] = useState(true);
   const [relatedEvents, setRelatedEvents] = useState([]);
   const [relatedVisitorCenters, setRelatedVisitorCenters] = useState([]);
+  const [transitRoutes, setTransitRoutes] = useState([]);
+  const [loadingTransit, setLoadingTransit] = useState(false);
 
   // Resolve and fetch the item
   useEffect(() => {
@@ -124,6 +141,45 @@ export default function Green_Space_Instance() {
       cancelled = true;
     };
   }, [model?.parkcode]);
+
+  // Load transit routes when coordinates are available
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      if (!model?.coordinates) {
+        setTransitRoutes([]);
+        return;
+      }
+
+      const { lat, lon } = parseLatLon(model.coordinates);
+      if (lat == null || lon == null) {
+        setTransitRoutes([]);
+        return;
+      }
+
+      setLoadingTransit(true);
+      try {
+        const routes = await fetchNearbyRoutes(lat, lon, 1000); // 1000m radius
+        if (!cancelled) {
+          setTransitRoutes(routes);
+        }
+      } catch (error) {
+        console.error('Error loading transit routes:', error);
+        if (!cancelled) {
+          setTransitRoutes([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingTransit(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [model?.coordinates]);
 
   // ---- Render ----
   if (loading) {
@@ -212,6 +268,42 @@ export default function Green_Space_Instance() {
           </ul>
         ) : (
           <p><strong>No visitor centers listed for this park.</strong></p>
+        )}
+
+        <hr />
+        <h4 className="mt-4">Nearby Transit Routes</h4>
+        {loadingTransit ? (
+          <p>Loading transit routes…</p>
+        ) : transitRoutes.length > 0 ? (
+          <div className="row">
+            {transitRoutes.slice(0, 10).map((route) => (
+              <div key={route.id} className="col-md-6 col-lg-4 mb-3">
+                <div className="card h-100">
+                  <div className="card-body">
+                    <h6 className="card-title">
+                      {route.route_short_name && route.route_long_name
+                        ? `${route.route_short_name} - ${route.route_long_name}`
+                        : route.route_long_name || route.route_short_name || 'Unnamed Route'}
+                    </h6>
+                    <p className="card-text">
+                      <small className="text-muted">
+                        Route Type: {getRouteTypeName(route.route_type)}
+                      </small>
+                    </p>
+                    {route.agency && (
+                      <p className="card-text">
+                        <small className="text-muted">
+                          Agency: {route.agency.agency_name}
+                        </small>
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p><strong>No transit routes found within 1km of this location.</strong></p>
         )}
 
         <hr />
