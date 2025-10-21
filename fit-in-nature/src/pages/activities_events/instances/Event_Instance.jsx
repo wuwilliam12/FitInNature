@@ -235,8 +235,8 @@ export default function Event_Instance() {
           <p><strong>No visitor centers listed for this event.</strong></p>
         )}
 
-        {event.date === today && event.coordinates === today ? (<hr />) : (<p></p>)}
-        {event.date === today && event.coordinates === today ? (
+        {event.date === today && event.coordinates ? (<hr />) : (<p></p>)}
+        {event.date === today && event.coordinates ? (
           mapSrc ? (
             <ForecastCard location={event.coordinates} dateStr={event.date || "Today"} />
           ) : (
