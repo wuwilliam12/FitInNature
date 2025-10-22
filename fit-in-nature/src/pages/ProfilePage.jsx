@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../contexts/UserContext";
-import Navigation from "./components/Navigation";
 import { fetchWithAuth } from "../api/getWithToken";
+
+import LoadingIndicator from "./components/Interactions";
+import toast from "react-hot-toast";
 
 // Return a user profile component
 function ProfilePage() {
@@ -67,7 +69,12 @@ function ProfilePage() {
   			body: JSON.stringify({ username: user.username, newPassword }),
 			});
 			const json = await res.json();
-			if (!res.ok) throw new Error(json.error || "Change password failed");
+			if (!res.ok){
+        toast.error("Change password failed: " + (json.error || "Unknown error"));
+        throw new Error(json.error || "Change password failed");
+      }
+
+      toast.success("Password changed successfully!");
     } catch (err) {
       console.error("Error changing password", err);
     }
@@ -80,11 +87,16 @@ function ProfilePage() {
     console.log("Logging out user:", user.username);
 		logout();
 
+    toast.success("Logged out successfully.");
 		navigate("/login"); // Redirect to login page after logout
 	};
 
-	if (loading) return <p>Loading profile...</p>;
-  if (!user) return <p>You are not logged in.</p>;
+	if (loading) return <LoadingIndicator text="Loading user..." />;
+
+  if (!user) {
+    toast.error("You must be logged in to view your profile.");
+    navigate("/login");
+  }
 
 	return (
 		<>
@@ -321,7 +333,10 @@ export function LoginPage() {
   			body: JSON.stringify({ usernameInput, passwordInput, remember }),
 			});
 			const json = await res.json();
-			if (!res.ok) throw new Error(json.error || "Signup failed");
+			if (!res.ok) {
+        toast.error("Login failed: " + (json.error || "Unknown error"));
+        throw new Error(json.error || "Login failed");
+      }
 
 			const token = json.access_token
 
@@ -332,6 +347,7 @@ export function LoginPage() {
 			}
 
 			setUser(json.user);
+      toast.success(`Welcome back, ${json.user.username}!`);
 
 			// Redirect to profile page after login
 			navigate("/profile");
@@ -341,6 +357,8 @@ export function LoginPage() {
 				setLoading(false);
 		}
 	};
+
+  if( loading ) return <LoadingIndicator />;
 
 	return (
 		<>
@@ -465,6 +483,7 @@ export function ForgotPassword() {
 	// Handle form submission - CALL BACKEND HERE
 	const handleSubmit = async (e) => {
 		e.preventDefault();
+    setLoading(true);
 
 		// Call backend API to create user profile
 		console.log("Changing password:", username);
@@ -480,15 +499,21 @@ export function ForgotPassword() {
   			body: JSON.stringify({ username, newPassword }),
 			});
 			const json = await res.json();
-			if (!res.ok) throw new Error(json.error || "Change password failed");
+			if (!res.ok) {
+        toast.error("Change password failed: " + (json.error || "Unknown error"));
+        throw new Error(json.error || "Change password failed");
+      }
+
+      toast.success("Password changed successfully!");
+      navigate("/login"); // Redirect to login page after password change
     } catch (err) {
         console.error("Error changing password", err);
     } finally {
         setLoading(false);
     }
-
-    navigate("/login"); // Redirect to login page after password change
 	}
+
+  if( loading ) return <LoadingIndicator />;
 
 	return (
 		<>
@@ -582,10 +607,15 @@ export function SignUpPage() {
 				headers: { "Content-Type": "application/json" },
   			body: JSON.stringify({ username, password }),
 			});
+
 			const json = await res.json();
-			if (!res.ok) throw new Error(json.error || "Signup failed");
+			if (!res.ok) {
+        toast.error("Signup failed: " + (json.error || "Unknown error"));
+        throw new Error(json.error || "Signup failed");
+      }
 
 			// Redirect to login page after creation
+      toast.success("Signup successful!");
 			navigate("/login");
     } catch (err) {
         console.error("Error creating profile", err);
@@ -593,6 +623,8 @@ export function SignUpPage() {
         setLoading(false);
     }
 	};
+
+  if( loading ) return <LoadingIndicator text="Creating profile..." />;
 
 	return (
 		<>
@@ -670,7 +702,7 @@ export function BookmarksIcons({ eventId }) {
   // Get Bookmarked/attended status from backend here
   useEffect(() => {
     const fetchStatus = async () => {
-      if (!user) return; //only run if logged in
+      if (!user) return; // only run if logged in
 
       const baseUrl =
           process.env.NODE_ENV === "production"
@@ -711,8 +743,13 @@ export function BookmarksIcons({ eventId }) {
         `${baseUrl}/auth/me/activities_events/${eventId}/bookmark`,
         { method }
       );
-      if (res.ok) setIsBookmarked(!isBookmarked);
-      else console.error("Failed to toggle bookmark:", await res.text());
+      if (res.ok) {
+        toast.success(`Event ${isBookmarked ? "removed from" : "added to"} bookmarks`);
+        setIsBookmarked(!isBookmarked);
+      } else {
+        toast.error("Failed to toggle bookmark");
+        console.error("Failed to toggle bookmark:", await res.text());
+      }
     } catch (err) {
       console.error("Failed to toggle bookmark status:", err);
     }
@@ -730,8 +767,13 @@ export function BookmarksIcons({ eventId }) {
         `${baseUrl}/auth/me/activities_events/${eventId}/attend`,
         { method }
       );
-      if (res.ok) setIsAttended(!isAttended);
-      else console.error("Failed to toggle attended:", await res.text());
+      if (res.ok) {
+        toast.success(`Event marked as ${isAttended ? "not attended" : "attended"}`);
+        setIsAttended(!isAttended);
+      } else{
+        toast.error("Failed to toggle attended status");
+        console.error("Failed to toggle attended:", await res.text());
+      }
     } catch (err) {
       console.error("Failed to toggle attended status:", err);
     }
@@ -739,23 +781,25 @@ export function BookmarksIcons({ eventId }) {
 
   return (
 		<>
-			<div className="d-flex gap-3 p-2">
-				{/* Bookmark icon */}
-				<i
-					className={`fa-${isBookmarked ? "solid" : "regular"} fa-bookmark text-primary fs-5`}
-					style={{ cursor: "pointer" }}
-					title={isBookmarked ? "Remove Bookmark" : "Bookmark Event"}
-					onClick={toggleBookmarked}
-				></i>
+      {user && ( // Hide if not logged in
+        <div className="d-flex gap-3 p-2">
+          {/* Bookmark icon */}
+          <i
+            className={`fa-${isBookmarked ? "solid" : "regular"} fa-bookmark text-primary fs-5`}
+            style={{ cursor: "pointer" }}
+            title={isBookmarked ? "Remove Bookmark" : "Bookmark Event"}
+            onClick={toggleBookmarked}
+          ></i>
 
-				{/* Attended icon */}
-				<i
-					className={`fa-${isAttended ? "solid" : "regular"} fa-circle-check text-success fs-5`}
-					style={{ cursor: "pointer" }}
-					title={isAttended ? "Unmark Attended" : "Mark as Attended"}
-					onClick={toggleAttended}
-				></i>
-			</div>
+          {/* Attended icon */}
+          <i
+            className={`fa-${isAttended ? "solid" : "regular"} fa-circle-check text-success fs-5`}
+            style={{ cursor: "pointer" }}
+            title={isAttended ? "Unmark Attended" : "Mark as Attended"}
+            onClick={toggleAttended}
+          ></i>
+        </div>
+      )}
 		</>
   );
 }

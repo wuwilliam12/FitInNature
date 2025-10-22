@@ -32,11 +32,11 @@ Responsibilities:
 
 
 ### Phase 2: Project Leader
-Name: ...<br>
+Name: William Wu<br>
 Responsibilities:
-- ...
-- ...
-- ...
+- Creating and sharing documents
+- Organizing and tracking tasks
+- Familiar with fullstack (ensure seamless connections)
 
 
 ### Phase 1: Estimated/Actual Times
@@ -75,7 +75,7 @@ Responsibilities:
     - Actual completion time: ... hours
 - William R. Wu
     - Estimated completion time: 25 hours
-    - Actual completion time: ... hours
+    - Actual completion time: 45 hours
 - User Stories
     - Estimated completion time: 15 hours
     - Actual completion time: ... hours

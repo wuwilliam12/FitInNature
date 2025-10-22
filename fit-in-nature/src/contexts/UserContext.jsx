@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, useContext } from "react";
 import { fetchWithAuth } from "../api/getWithToken"; // Attaches JWT to api request
+import toast from "react-hot-toast";
 
 export const UserContext = createContext();
 export const useUser = () => useContext(UserContext);

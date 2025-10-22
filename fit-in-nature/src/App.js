@@ -2,6 +2,8 @@ import "./App.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { useEffect, useState, createContext } from "react";
 import { Navigate } from "react-router-dom";
+import { Toaster } from "react-hot-toast"
+
 import Navigation from "./pages/components/Navigation";
 
 import Splash from "./pages/Splash";
@@ -140,59 +142,62 @@ function App() {
   }
 
   return (
-    <UserProvider> {/* User context to make universal */}
-      <GreenSpacesContext.Provider value={{ spaces, loading: spacesLoading }}>
-        <EventsContext.Provider value={{ events, loading: eventsLoading }}>
-          <VisitorCentersContext.Provider value={{ visitorCenters, loading: visitorCentersLoading }}>
-            <Router>
-              <div className="app-shell">
-                
-                <div className="app-navigation">
-                  <Navigation />
+    <>
+      <Toaster position="top-right" />
+      <UserProvider> {/* User context to make universal */}
+        <GreenSpacesContext.Provider value={{ spaces, loading: spacesLoading }}>
+          <EventsContext.Provider value={{ events, loading: eventsLoading }}>
+            <VisitorCentersContext.Provider value={{ visitorCenters, loading: visitorCentersLoading }}>
+              <Router>
+                <div className="app-shell">
+
+                  <div className="app-navigation">
+                    <Navigation />
+                  </div>
+
+                  <main className="app-main">
+                    <Routes>
+                      <Route path="/" element={<Splash />} />
+                      <Route path="/about" element={<About />} />
+
+                      <Route path="/models/visitor_centers" element={<Centers />} />
+                      <Route path="/models/visitor_centers/instances/:visitorCenterName" element={<Centers_Instance />} />
+
+                      <Route path="/models/green_spaces" element={<Green_Spaces />} />
+                      <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />
+
+                      <Route path="/models/activities_events" element={<Events />} />
+                      <Route path="/models/activities_events/instances/:eventName" element={<Event_Instance />} />
+
+                      {/* Protected routes */}
+                      <Route
+                        path="/profile"
+                        element={
+                          <ProtectedRoute>
+                            <ProfilePage />
+                          </ProtectedRoute>
+                        }
+                      />
+
+                      {/* Unprotected routes */}
+                      <Route path="/login" element={<LoginPage />} />
+                      <Route path="/signup" element={<SignUpPage />} />
+                      <Route path="/forgot_password" element={<ForgotPassword />} />
+                    </Routes>
+
+                  </main>
+
+                  <div className="app-footer">
+                    <Footer />
+                  </div>
+
                 </div>
-
-                <main className="app-main">
-                  <Routes>
-                    <Route path="/" element={<Splash />} />
-                    <Route path="/about" element={<About />} />
-
-                    <Route path="/models/visitor_centers" element={<Centers />} />
-                    <Route path="/models/visitor_centers/instances/:visitorCenterName" element={<Centers_Instance />} />
-
-                    <Route path="/models/green_spaces" element={<Green_Spaces />} />
-                    <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />
-
-                    <Route path="/models/activities_events" element={<Events />} />
-                    <Route path="/models/activities_events/instances/:eventName" element={<Event_Instance />} />
-
-                    {/* Protected routes */}
-                    <Route
-                      path="/profile"
-                      element={
-                        <ProtectedRoute>
-                          <ProfilePage />
-                        </ProtectedRoute>
-                      }
-                    />
-
-                    {/* Unprotected routes */}
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/signup" element={<SignUpPage />} />
-                    <Route path="/forgot_password" element={<ForgotPassword />} />
-                  </Routes>
-
-                </main>
-
-                <div className="app-footer">
-                  <Footer />
-                </div>
-
-              </div>
-            </Router>
-          </VisitorCentersContext.Provider>
-        </EventsContext.Provider>
-      </GreenSpacesContext.Provider>
-    </UserProvider>
+              </Router>
+            </VisitorCentersContext.Provider>
+          </EventsContext.Provider>
+        </GreenSpacesContext.Provider>
+      </UserProvider>
+    </>
   );
 }
 
