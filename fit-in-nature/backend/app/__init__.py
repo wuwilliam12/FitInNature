@@ -40,7 +40,7 @@ def create_app():
     @app.route("/")
     def home():
         print("Home route called")
-        return "Home"
+        return "Hello I Am Here!"
     
     with app.app_context():
         print("Database initialized (tables should already exist)")
