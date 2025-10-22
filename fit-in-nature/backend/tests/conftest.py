@@ -1,17 +1,16 @@
+# backend/tests/conftest.py
 import os
 import pytest
 from datetime import date, datetime
 from app import create_app, db
-from app.models import GreenSpace, VisitorCenter, ActivityEvent, User
+from app.models import GreenSpace, VisitorCenter, ActivityEvent, User, Review
 
 @pytest.fixture(scope="session", autouse=True)
 def _env_for_tests():
-    # Isolate DB in memory for the whole test session
     os.environ["DATABASE_URL"] = "sqlite:///:memory:"
     os.environ["SECRET_KEY"] = "test-secret"
     os.environ["JWT_SECRET_KEY"] = "jwt-test-secret"
     yield
-
 
 @pytest.fixture()
 def app():
@@ -21,18 +20,20 @@ def app():
         SQLALCHEMY_DATABASE_URI=os.environ["DATABASE_URL"],
         JSON_SORT_KEYS=False,
     )
+
     with app.app_context():
         db.drop_all()
         db.create_all()
 
-        # --- Seed minimal but rich dataset ---
-        # Green spaces
+        # ---------- GreenSpaces ----------
         gs1 = GreenSpace(
             id=1,
             name="Zion National Park",
             type="Park",
             parkcode="zion",
-            coordinates="lat: 37.298, long: -113.026",
+            latitude=37.298,                 # was coordinates=...
+            longitude=-113.026,
+            mapurl="https://maps.example/zion",
             address="Zion, UT",
             state="UT",
             entrance_fees="Free",
@@ -41,28 +42,29 @@ def app():
             contactemail="zion@nps.gov",
             hours='{"monday":"9-5","tuesday":"9-5"}',
             description="A beautiful park.",
-            images='["https://img/z1.jpg","https://img/z2.jpg"]',
+            image="https://img/z1.jpg",      # was images=...
         )
         gs2 = GreenSpace(
             id=2,
             name="Arches",
             type="Park",
             parkcode="arch",
-            coordinates=None,
+            latitude=38.7331,
+            longitude=-109.5925,
+            mapurl="https://maps.example/arches",
             address="Moab, UT",
             state="UT",
             entrance_fees="30 USD",
             url="https://nps.gov/arch",
             contactphone="222-222-2222",
             contactemail="arch@nps.gov",
-            hours="{'mon':'9-6'}",  # single-quoted dict to exercise fallback parser
+            hours="{'mon':'9-6'}",
             description="Arches park.",
-            images='[{"url":"https://img/a1.jpg"}]',
+            image="https://img/a1.jpg",      # was images=...
         )
-        db.session.add_all([gs1, gs2])
-        db.session.flush()
+        db.session.add_all([gs1, gs2]); db.session.flush()
 
-        # Visitor centers
+        # ---------- VisitorCenters ----------
         vc1 = VisitorCenter(
             id=10,
             name="Visitor Center",
@@ -70,7 +72,9 @@ def app():
             state="UT",
             directions="Go north",
             directionsurl="https://nps.gov/zion/dir",
-            coordinates="lat: 37.3, long: -113.03",
+            latitude=37.300,                  # was coordinates=...
+            longitude=-113.030,
+            mapurl="https://maps.example/zion-vc",
             address="123 Main, Springdale",
             hours='{"wednesday":"10-4"}',
             url="https://nps.gov/zion/vc",
@@ -78,7 +82,7 @@ def app():
             contactemail="vc@zion.gov",
             amenities="parking,water",
             description="Main VC",
-            images="https://img/vc1.jpg, https://img/vc2.jpg",
+            image="https://img/vc1.jpg",      # was images=...
         )
         vc2 = VisitorCenter(
             id=11,
@@ -86,11 +90,14 @@ def app():
             parkcode="arch",
             state="UT",
             description="Arches VC",
+            latitude=38.621,
+            longitude=-109.620,
+            mapurl="https://maps.example/arches-vc",
+            image="https://img/vc2.jpg",
         )
-        db.session.add_all([vc1, vc2])
-        db.session.flush()
+        db.session.add_all([vc1, vc2]); db.session.flush()
 
-        # Activities / Events
+        # ---------- ActivityEvents ----------
         ae1 = ActivityEvent(
             id=100,
             name="Guided Hike",
@@ -105,7 +112,10 @@ def app():
             category="Outdoor",
             cost="Free",
             description="A fun hike.",
-            images='[{"url":"https://img/e1.jpg"}]',
+            latitude=37.299,
+            longitude=-113.025,
+            mapurl="https://maps.example/ae1",
+            image="https://img/e1.jpg",       # was images=...
         )
         ae2 = ActivityEvent(
             id=101,
@@ -114,12 +124,15 @@ def app():
             parkcode="arch",
             location="Arches",
             time="21:00 - 23:00",
-            date=None,  # NULL date to test NULLS LAST
+            date=None,  # NULL date for nulls-last tests
             type="Astronomy",
             category="Night",
             cost="$10",
             description="Look at stars.",
-            images='["https://img/e2.jpg"]',
+            latitude=38.734,
+            longitude=-109.590,
+            mapurl="https://maps.example/ae2",
+            image="https://img/e2.jpg",
         )
         ae3 = ActivityEvent(
             id=102,
@@ -133,20 +146,31 @@ def app():
             category="Talk",
             cost="Paid 5 USD",
             description="Talk about geology.",
-            images=None,
+            latitude=38.735,
+            longitude=-109.595,
+            mapurl="https://maps.example/ae3",
+            image="https://img/placeholder.jpg",
         )
         db.session.add_all([ae1, ae2, ae3])
 
-        # Auth user
+        # ---------- User & Review ----------
         u = User(username="alice")
         u.set_password("supersecure")
         db.session.add(u)
+
+        db.session.add(Review(
+            # id=1,              
+            user_id=1,          
+            target_type="event",
+            target_id=101,
+            rating=5,
+            review_text="Great!"
+        ))
 
         db.session.commit()
 
         yield app
 
-        # teardown
         db.session.remove()
         db.drop_all()
 

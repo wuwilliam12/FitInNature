@@ -13,10 +13,14 @@ const TEAM = [
     bio: "Junior at UT Austin.",
     responsibilities: [
       "About page",
-      "GitLab API integration"
+      "GitLab API integration",
+      "API Data Extraction",
+      "Weather API Feature Addition",
+      "SQLAchemy", 
+      "Backend Unit Tests"
     ],
     gitlab: { username: "maggy.chinta", email: "maggy.chinta@gmail.com" },
-    unitTests: 0,
+    unitTests: 18,
   },
   {
     name: "Aarish Rajwani",
@@ -35,7 +39,10 @@ const TEAM = [
     bio: "Junior at UT Austin.",
     responsibilities: [
       "Instance pages",
-      "AWS deployment"
+      "AWS deployment",
+      "Backend Hosting", 
+      "API data Implementation", 
+      "Data Cleaning"
     ],
     gitlab: {
       username: "noga.rosenberg007",
@@ -49,10 +56,15 @@ const TEAM = [
     bio: "Junior at UT Austin.",
     responsibilities: [
       "Model pages",
-      "API integration"
+      "API integration", 
+      "Postman", 
+      "CI/CD", 
+      "Frontend unit/acceptance Tests", 
+      "Model Pages", 
+      "API Data Extraction"
     ],
     gitlab: { username: "AsrithSreeram", email: "asrithsreeram@gmail.com" },
-    unitTests: 0,
+    unitTests: 17,
   },
   {
     name: "William R. Wu",
