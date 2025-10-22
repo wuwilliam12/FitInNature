@@ -16,7 +16,7 @@ const TEAM = [
       "GitLab API integration"
     ],
     gitlab: { username: "maggy.chinta", email: "maggy.chinta@gmail.com" },
-    unitTests: 0,
+    unitTests: 18,
   },
   {
     name: "Aarish Rajwani",
@@ -52,7 +52,7 @@ const TEAM = [
       "API integration"
     ],
     gitlab: { username: "AsrithSreeram", email: "asrithsreeram@gmail.com" },
-    unitTests: 0,
+    unitTests: 17,
   },
   {
     name: "William R. Wu",
