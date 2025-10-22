@@ -3,8 +3,6 @@ import { useParams, Link } from "react-router-dom";
 import Reviews from "../../components/Reviews";
 import ForecastCard from "../../components/ForecastCard";
 import Media from "../../components/Media";
-import { firstImageFrom } from "../../utils/images";
-import { parseLatLon } from "../../utils/coords";
 import { fetchNearbyRoutes } from "../../../api/getTransportationData";
 
 const API_BASE =
@@ -145,17 +143,14 @@ export default function Green_Space_Instance() {
     let cancelled = false;
 
     (async () => {
-      if (!model?.coordinates) {
+      if (!model?.latitude || !model?.longitude || model.latitude === null || model.longitude === null || 
+           model.latitude === "N/A" || model.longitude === "N/A") {
         setTransitRoutes([]);
         return;
       }
 
-      const { lat, lon } = parseLatLon(model.coordinates);
-      if (lat == null || lon == null) {
-        setTransitRoutes([]);
-        return;
-      }
-
+      const lat = model.latitude;
+      const lon = model.longitude;
       setLoadingTransit(true);
       try {
         const routes = await fetchNearbyRoutes(lat, lon, 1000); // 1000m radius
@@ -177,7 +172,7 @@ export default function Green_Space_Instance() {
     return () => {
       cancelled = true;
     };
-  }, [model?.coordinates]);
+  }, [model?.latitude, model?.longitude]);
 
   // ---- Render ----
   if (loading) {
@@ -195,15 +190,6 @@ export default function Green_Space_Instance() {
       </>
     );
   }
-
-  const firstImage = firstImageFrom(model.images);
-  const showImg = !!firstImage;
-
-  const { lat, lon } = parseLatLon(model.coordinates || null);
-  const mapSrc = lat != null && lon != null
-    ? `https://www.google.com/maps?q=${lat},${lon}&z=14&output=embed`
-    : null;
-  const showMapSection = !!mapSrc;
 
   const activities = textOrNA(model.activities).split(",").map((x) => x.trim()).filter(Boolean);
   const topics = textOrNA(model.topics).split(",").map((x) => x.trim()).filter(Boolean);
@@ -264,8 +250,8 @@ export default function Green_Space_Instance() {
         )}
 
         <hr />
-        {mapSrc ? (
-          <ForecastCard location={model.coordinates} />
+        { model.latitude && model.longitude && model.latitude !== "N/A" && model.longitude !== "N/A" ? (
+          <ForecastCard lat={model.latitude} lon={model.longitude} />
         ) : (
           <div className="alert alert-warning mt-3">No forecast available for this green space.</div>
         )}
@@ -335,15 +321,17 @@ export default function Green_Space_Instance() {
         <hr />
         <br />
 
-        {firstImage ? (
+        {(model.image && model.image !== "N/A") || (model.mapurl && model.mapurl !== "N/A") ? (
           <Media
-            showImg={{ display: showImg ? "block" : "none" }}
-            showMap={{ display: showMapSection ? "block" : "none" }}
-            imgSrc={showImg ? firstImage : ""}
-            mapSrc={showMapSection ? mapSrc : ""}
+            showImg={{ display: model.image ? "block" : "none" }}
+            showMap={{ display: model.mapurl ? "block" : "none" }}
+            imgSrc={model.image && model.image !== "N/A" ? model.image : ""}
+            mapSrc={model.mapurl && model.mapurl !== "N/A" ? model.mapurl : ""}
           />
         ) : (
-          <div className="alert alert-info"><p>No image available for this green space.</p></div>
+          <div className="alert alert-info">
+            <p>No image and/or map available for this green space.</p>
+          </div>
         )}
       </div>
 

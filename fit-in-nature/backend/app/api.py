@@ -18,7 +18,7 @@ def api_root():
         "status": "running"
     }), 200
 
-
+# TODO check code
 # ---------- HELPERS ----------
 def _gs_min(gs):
     return None if not gs else {
@@ -46,43 +46,6 @@ def _ae_min(ae, park_name=None):
         "relatedPark": park_name,
         "frontend_url": f"/models/activities_events/instances/{ae.id}",
     }
-
-def _images_out(val):
-    """Return a list[str] regardless of how images are stored (list/dicts/CSV/JSON)."""
-    if not val:
-        return []
-
-    if isinstance(val, list):
-        out = []
-        for v in val:
-            if isinstance(v, str) and v.strip():
-                out.append(v.strip())
-            elif isinstance(v, dict) and v.get("url"):
-                out.append(v["url"].strip())
-        return out
-
-    if isinstance(val, str):
-        try:
-            data = json.loads(val)
-            return _images_out(data)
-        except Exception:
-            return [s.strip() for s in val.split(",") if s.strip()]
-
-    return []
-
-_num = r"[+-]?\d+(?:\.\d+)?"
-
-def _parse_latlong(s: str | None):
-    """Return (lat, lng) if 'lat:xx, long:yy' else (None, None)."""
-    if not s or not isinstance(s, str):
-        return (None, None)
-    m = re.search(rf"lat:\s*({_num})\s*,\s*lon?g:\s*({_num})", s, re.I)
-    if not m:
-        return (None, None)
-    try:
-        return (float(m.group(1)), float(m.group(2)))
-    except Exception:
-        return (None, None)
 
 def _has_digit(col):
     return or_(*[col.ilike(f"%{d}%") for d in "0123456789"])
@@ -156,7 +119,7 @@ def order_by_nulls_last(q, col, direction: str, id_col):
     else:
         return q.order_by(is_null_key.asc(), col.asc(),  id_col.asc())
 
-
+# TODO check codev
 # ---------- GREEN SPACES ----------
 @api_bp.route("/green-spaces", methods=["GET"])
 def get_green_spaces():
@@ -172,7 +135,9 @@ def get_green_spaces():
             "name": gs.name,
             "type": gs.type,
             "parkcode": gs.parkcode,
-            "coordinates": gs.coordinates,
+            "latitude": gs.latitude, 
+            "longitude": gs.longitude, 
+            "mapurl": gs.mapurl,
             "address": gs.address,
             "state": gs.state,
             "directions": gs.directions,
@@ -188,8 +153,7 @@ def get_green_spaces():
             "email": gs.contactemail,
             "hours": format_hours(gs.hours),
             "description": gs.description,
-            # IMPORTANT: use normalized property
-            "images": _images_out(gs.images),
+            "image": gs.image,
             "created_at": gs.created_at.isoformat() if gs.created_at else None,
             "updated_at": gs.updated_at.isoformat() if gs.updated_at else None,
         }
@@ -242,7 +206,9 @@ def get_green_spaces():
             "name": gs.name,
             "type": gs.type,
             "parkcode": gs.parkcode,
-            "coordinates": gs.coordinates,
+            "latitude": gs.latitude, 
+            "longitude": gs.longitude, 
+            "mapurl": gs.mapurl,
             "address": gs.address,
             "state": gs.state,
             "directions": gs.directions,
@@ -258,8 +224,7 @@ def get_green_spaces():
             "email": gs.contactemail,
             "hours": format_hours(gs.hours),
             "description": gs.description,
-            # IMPORTANT: use normalized property here too
-            "images": _images_out(gs.images),
+            "image": gs.image,
             "created_at": gs.created_at.isoformat() if gs.created_at else None,
             "updated_at": gs.updated_at.isoformat() if gs.updated_at else None,
         }
@@ -280,7 +245,7 @@ def get_green_spaces():
         "total_items": pagination.total
     }), 200
 
-
+# TODO check code
 # ---------- VISITOR CENTERS ----------
 @api_bp.route("/visitor-centers", methods=["GET"])
 def get_visitor_centers():
@@ -303,7 +268,9 @@ def get_visitor_centers():
             "parkcode": vc.parkcode,
             "directions": vc.directions,
             "directionsurl": vc.directionsurl,
-            "coordinates": vc.coordinates,
+            "latitude": vc.latitude, 
+            "longitude": vc.longitude, 
+            "mapurl": vc.mapurl,
             "address": vc.address,
             "hours": format_hours(vc.hours),
             "url": vc.url,
@@ -311,7 +278,7 @@ def get_visitor_centers():
             "contactemail": vc.contactemail,
             "amenities": vc.amenities,
             "description": vc.description,
-            "images": _images_out(vc.images),
+            "image": vc.image,
             "created_at": vc.created_at.isoformat() if vc.created_at else None,
             "updated_at": vc.updated_at.isoformat() if vc.updated_at else None,
         }
@@ -360,7 +327,9 @@ def get_visitor_centers():
             "parkcode": vc.parkcode,
             "directions": vc.directions,
             "directionsurl": vc.directionsurl,
-            "coordinates": vc.coordinates,
+            "latitude": vc.latitude, 
+            "longitude": vc.longitude, 
+            "mapurl": vc.mapurl,
             "address": vc.address,
             "hours": format_hours(vc.hours),
             "url": vc.url,
@@ -368,7 +337,7 @@ def get_visitor_centers():
             "contactemail": vc.contactemail,
             "amenities": vc.amenities,
             "description": vc.description,
-            "images": _images_out(vc.images),
+            "image": vc.image,
             "created_at": vc.created_at.isoformat() if vc.created_at else None,
             "updated_at": vc.updated_at.isoformat() if vc.updated_at else None
         })
@@ -381,7 +350,7 @@ def get_visitor_centers():
         "total_items": pagination.total
     }), 200
 
-
+# TODO check code
 # ---------- ACTIVITIES / EVENTS ----------
 @api_bp.route("/activities-events", methods=["GET"])
 def get_activities_events():
@@ -400,7 +369,9 @@ def get_activities_events():
             "eventid": ae.eventid,
             "parkcode": ae.parkcode,
             "name": ae.name,
-            "coordinates": ae.coordinates,
+            "latitude": ae.latitude, 
+            "longitude": ae.longitude, 
+            "mapurl": ae.mapurl,
             "location": location_value,
             "time": ae.time,
             "date": ae.date.isoformat() if ae.date else None,
@@ -412,8 +383,7 @@ def get_activities_events():
             "infourl": ae.infourl,
             "regresurl": ae.regresurl,
             "description": ae.description,
-            # IMPORTANT: normalized images
-            "images": _images_out(ae.images),
+            "image": ae.image,
             "created_at": ae.created_at.isoformat() if ae.created_at else None,
             "updated_at": ae.updated_at.isoformat() if ae.updated_at else None,
         }
@@ -482,7 +452,9 @@ def get_activities_events():
             "eventid": ae.eventid,
             "parkcode": ae.parkcode,
             "name": ae.name,
-            "coordinates": ae.coordinates,
+            "latitude": ae.latitude, 
+            "longitude": ae.longitude, 
+            "mapurl": ae.mapurl,
             "location": location_name,
             "time": ae.time,
             "date": ae.date.isoformat() if ae.date else None,
@@ -494,8 +466,7 @@ def get_activities_events():
             "infourl": ae.infourl,
             "regresurl": ae.regresurl,
             "description": ae.description,
-            # IMPORTANT: normalized images
-            "images": _images_out(ae.images),
+            "image": ae.image,
             "created_at": ae.created_at.isoformat() if ae.created_at else None,
             "updated_at": ae.updated_at.isoformat() if ae.updated_at else None,
         }

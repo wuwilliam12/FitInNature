@@ -176,7 +176,7 @@ function Green_Spaces() {
 
                         {p.location && (
                           <div className="mb-2">
-                            <WeatherBadge location={p.location} />
+                            <WeatherBadge lat={p.latitude} lon={p.longitude} />
                           </div>
                         )}
 

@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { parseLatLon } from "../utils/coords";
 import { getForecastByLatLon } from "../../api/getForecast";
 
-export default function ForecastCard({ location }) {
+export default function ForecastCard({ lat, lon }) {
   const [state, setState] = useState({ data: null, status: "idle", err: null });
 
   useEffect(() => {
-    const { lat, lon } = parseLatLon(location);
     if (lat == null || lon == null || Number.isNaN(lat) || Number.isNaN(lon)) {
         setState({ data: null, status: "error", err: "No/invalid coordinates" });
         return;
@@ -29,7 +27,7 @@ export default function ForecastCard({ location }) {
     })();
 
     return () => { cancel = true; };
-  }, [location]);
+  }, [lat, lon]);
 
   const { data, status, err } = state;
 

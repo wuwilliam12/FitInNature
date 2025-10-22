@@ -3,7 +3,6 @@ import { useParams, Link } from "react-router-dom";
 import Reviews from "../../components/Reviews";
 import { BookmarksIcons } from "../../ProfilePage";
 import Media from "../../components/Media";
-import { parseLatLon } from "../../utils/coords";
 import ForecastCard from "../../components/ForecastCard";
 import { fetchNearbyRoutes } from "../../../api/getTransportationData";
 
@@ -61,15 +60,6 @@ async function resolveEventIdFromNameOrSlug(raw) {
   return null;
 }
 
-function normalizeImages(val) {
-  if (!val) return [];
-  if (Array.isArray(val)) return val.filter(Boolean).map(String);
-  if (typeof val === "string") return val.split(",").map((s) => s.trim()).filter(Boolean);
-  if (Array.isArray(val?.data)) return normalizeImages(val.data);
-  if (typeof val === "object" && val.url) return [val.url];
-  return [];
-}
-
 export default function Event_Instance() {
   const { eventName } = useParams(); // may be id (new) or name/slug (legacy)
   const [event, setEvent] = useState(null);
@@ -107,17 +97,14 @@ export default function Event_Instance() {
     let cancelled = false;
 
     (async () => {
-      if (!event?.coordinates) {
+      if (!event?.latitude || !event?.longitude || event.latitude == null || event.longitude == null || 
+           event.latitude === "N/A" || event.longitude === "N/A") {
         setTransitRoutes([]);
         return;
       }
 
-      const { lat, lon } = parseLatLon(event.coordinates);
-      if (lat == null || lon == null) {
-        setTransitRoutes([]);
-        return;
-      }
-
+      const lat = event.latitude;
+      const lon = event.longitude;
       setLoadingTransit(true);
       try {
         const routes = await fetchNearbyRoutes(lat, lon, 1000); // 1000m radius
@@ -139,7 +126,7 @@ export default function Event_Instance() {
     return () => {
       cancelled = true;
     };
-  }, [event?.coordinates]);
+  }, [event?.latitude, event?.longitude]);
 
   if (loading) {
     return (
@@ -161,25 +148,10 @@ export default function Event_Instance() {
   const hostingPark = event?.related?.green_space || null;
   const visitorCenters = event?.related?.visitor_centers || [];
 
-  // Images (handle different shapes)
-  const imgs =
-    normalizeImages(event?.images) ||
-    normalizeImages(event?.images_urls);
-  let firstImage = imgs?.[0] ?? null;
-  if (firstImage && firstImage.startsWith("/common")) {
-    firstImage = "https://www.nps.gov" + firstImage;
-  }
-
   const phone =
     event.contactphone && event.contactphone !== "N/A" ? event.contactphone : null;
   const email =
     event.contactemail && event.contactemail !== "N/A" ? event.contactemail : null;
-  const { lat, lon } = parseLatLon(event.coordinates || null);
-  const mapSrc =
-    lat != null && lon != null
-      ? `https://www.google.com/maps?q=${lat},${lon}&z=14&output=embed`
-      : null;
-  const showMapSection = !!mapSrc;
   const today = new Date().toISOString().split('T')[0];;
 
   return (
@@ -204,7 +176,7 @@ export default function Event_Instance() {
           {hostingPark ? (
             <p>
               <Link
-                to={`/models/green_spaces/instances/${encodeURIComponent(hostingPark.name)}`}
+                to={`/models/green_spaces/instances/${encodeURIComponent(hostingPark.id)}`}
                 className="btn btn-outline-success btn-sm ms-2"
               >
                 {hostingPark.name}
@@ -235,15 +207,18 @@ export default function Event_Instance() {
           <p><strong>No visitor centers listed for this event.</strong></p>
         )}
 
-        {event.date === today && event.coordinates ? (<hr />) : (<p></p>)}
-        {event.date === today && event.coordinates ? (
-          mapSrc ? (
-            <ForecastCard location={event.coordinates} dateStr={event.date || "Today"} />
-          ) : (
-            <div className="alert alert-warning mt-3">No forecast available for this event.</div>
-          )
-        ) : (<p></p>)
-        }
+        {event.date === today ? (
+          <div>
+            <hr />
+            {event.date === today && event.latitude && event.longitude && event.latitude !== "N/A" && event.longitude !== "N/A" ? (
+              <ForecastCard lat={event.latitude} lon={event.longitude} />
+            ) : (
+              <div className="alert alert-warning mt-3">No forecast available for this event.</div>
+            )}
+          </div>
+        ) : (
+          <p></p>
+        )}
 
         <hr />
         <h4>Description</h4>
@@ -303,16 +278,16 @@ export default function Event_Instance() {
 
         <hr />
         <br />
-        {firstImage || showMapSection ? (
+        {(event.image && event.image !== "N/A") || (event.mapurl && event.mapurl !== "N/A") ? (
           <Media
-            showImg={{ display: firstImage ? "block" : "none" }}
-            showMap={{ display: showMapSection ? "block" : "none" }}
-            imgSrc={firstImage ? firstImage : ""}
-            mapSrc={showMapSection ? mapSrc : ""}
+            showImg={{ display: event.image ? "block" : "none" }}
+            showMap={{ display: event.mapurl ? "block" : "none" }}
+            imgSrc={event.image && event.image !== "N/A" ? event.image : ""}
+            mapSrc={event.mapurl && event.mapurl !== "N/A" ? event.mapurl : ""}
           />
         ) : (
           <div className="alert alert-info">
-            <p>No image available for this event.</p>
+            <p>No image and/or map available for this event.</p>
           </div>
         )}
       </div>

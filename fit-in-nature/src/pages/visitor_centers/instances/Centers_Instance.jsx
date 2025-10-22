@@ -2,8 +2,6 @@ import React, { useContext, useMemo, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import Media from "../../components/Media";
 import { VisitorCentersContext } from "../../../App";
-import { firstImageFrom } from "../../utils/images";
-import { parseLatLon } from "../../utils/coords";
 import ForecastCard from "../../components/ForecastCard";
 import { fetchNearbyRoutes } from "../../../api/getTransportationData";
 
@@ -120,17 +118,14 @@ function Centers_Instance() {
     let cancelled = false;
 
     (async () => {
-      if (!enriched?.coordinates) {
+      if (!enriched?.latitude || !enriched?.longitude || enriched.latitude === null || enriched.longitude === null || 
+            enriched.latitude === "N/A" || enriched.longitude === "N/A") {
         setTransitRoutes([]);
         return;
       }
 
-      const { lat, lon } = parseLatLon(enriched.coordinates);
-      if (lat == null || lon == null) {
-        setTransitRoutes([]);
-        return;
-      }
-
+      const lat = enriched.latitude;
+      const lon = enriched.longitude;
       setLoadingTransit(true);
       try {
         const routes = await fetchNearbyRoutes(lat, lon, 1000); // 1000m radius
@@ -152,7 +147,7 @@ function Centers_Instance() {
     return () => {
       cancelled = true;
     };
-  }, [enriched?.coordinates]);
+  }, [enriched?.latitude, enriched?.longitude]);
 
   if (loading || loadingEnriched) {
     return (
@@ -186,15 +181,6 @@ function Centers_Instance() {
   const email = vc.contactemail && vc.contactemail !== "N/A" ? vc.contactemail : null;
   const state = vc.state ? vc.state : null;
   const amenities = vc.amenities.split(',').map(x => x.trim()).filter(Boolean);
-  const { lat, lon } = parseLatLon(vc.coordinates || null);
-  const mapSrc =
-    lat != null && lon != null
-      ? `https://www.google.com/maps?q=${lat},${lon}&z=14&output=embed`
-      : null;
-  const showMapSection = !!mapSrc;
-
-  // `images_urls` may be a string of URLs joined by commas; handle both shapes
-  const firstImage = firstImageFrom(vc.images);
 
   return (
     <>
@@ -222,7 +208,7 @@ function Centers_Instance() {
           {hostingPark ? (
             <p>
               <Link
-                to={`/models/green_spaces/instances/${encodeURIComponent(hostingPark.name)}`}
+                to={`/models/green_spaces/instances/${encodeURIComponent(hostingPark.id)}`}
                 className="btn btn-outline-success btn-sm ms-2"
               >
                 {hostingPark.name}
@@ -240,7 +226,7 @@ function Centers_Instance() {
               <li key={ev.id} className="mb-2">
                 {ev.date ? <span className="text-muted me-2">{ev.date}{": \t"}</span> : null}
                 <Link
-                  to={`/models/activities_events/instances/${encodeURIComponent(ev.name)}`}
+                  to={`/models/activities_events/instances/${encodeURIComponent(ev.id)}`}
                   className="btn btn-outline-info btn-sm"
                 >
                   {ev.name}
@@ -253,8 +239,8 @@ function Centers_Instance() {
         )}
 
         <hr />
-        {mapSrc ? (
-          <ForecastCard location={vc.coordinates} />
+        { vc.latitude && vc.longitude && vc.latitude !== "N/A" && vc.longitude !== "N/A" ? (
+          <ForecastCard lat={vc.latitude} lon={vc.longitude} />
         ) : (
           <div className="alert alert-warning mt-3">No forecast available for this visitor center.</div>
         )}
@@ -325,17 +311,16 @@ function Centers_Instance() {
 
         <hr />
         <br />
-
-        {firstImage || showMapSection ? (
+        {(vc.image && vc.image !== "N/A") || (vc.mapurl && vc.mapurl !== "N/A") ? (
           <Media
-            showImg={{ display: firstImage ? "block" : "none" }}
-            showMap={{ display: showMapSection ? "block" : "none" }}
-            imgSrc={firstImage ? firstImage : ""}
-            mapSrc={showMapSection ? mapSrc : ""}
+            showImg={{ display: vc.image ? "block" : "none" }}
+            showMap={{ display: vc.mapurl ? "block" : "none" }}
+            imgSrc={vc.image && vc.image !== "N/A" ? vc.image : ""}
+            mapSrc={vc.mapurl && vc.mapurl !== "N/A"  ? vc.mapurl : ""}
           />
         ) : (
           <div className="alert alert-info">
-            <p>No image available for this green space.</p>
+            <p>No image and/or map available for this green space.</p>
           </div>
         )}
       </div>

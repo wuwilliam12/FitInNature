@@ -31,34 +31,20 @@ def _codes(model):
     ).all()
     return {normalize_parkcode(r[0]) for r in rows if r[0]}
 
-def _norm_coords_from_park(park):
-    latlong = (park.get('latLong') or '').strip()
-    if latlong:
-        nums = re.findall(r'[-+]?\d+(?:\.\d+)?', latlong)
-        if len(nums) >= 2:
-            return f"{nums[0]},{nums[1]}"
-    lat = (park.get('latitude') or '').strip()
-    lon = (park.get('longitude') or '').strip()
-    if lat and lon:
-        return f"{lat},{lon}"
-    return None
-
-def extract_contacts(data, event_phone = None, event_email = None):
+def extract_contacts(contacts, event_phone = None, event_email = None):
     contactphone = contactemail = "N/A"
     if event_phone or event_email:
         if event_phone:
             contactphone = event_phone
         if event_email:
             contactemail = event_email
-    else:
-        contacts = data.get('contacts')
-        if contacts:
-            phones = contacts.get('phoneNumbers')
-            emails = contacts.get('emailAddresses')
-            if phones and len(phones) > 0:
-                contactphone = phones[0].get("phoneNumber", 'Unknown')
-            if emails and len(emails) > 0:
-                contactemail = emails[0].get("emailAddress", 'Unknown')
+    elif contacts:
+        phones = contacts.get('phoneNumbers')
+        emails = contacts.get('emailAddresses')
+        if phones and len(phones) > 0:
+            contactphone = phones[0].get("phoneNumber", 'Unknown')
+        if emails and len(emails) > 0:
+            contactemail = emails[0].get("emailAddress", 'Unknown')
 
     contactphone = re.sub(r"\D", "", contactphone)
     if len(contactphone) != 10:
@@ -67,68 +53,46 @@ def extract_contacts(data, event_phone = None, event_email = None):
         contactphone = "(" + contactphone[:3] + ") " + contactphone[3:6] + "-" + contactphone[6:]
     return contactphone, contactemail
 
+def extract_lat_lng(data):
+    lat = lng = "N/A"
+    if data.get("latitude") and data.get("longitude"):
+        lat = data.get("latitude") 
+        lng = data.get("longitude")
+    elif data.get("latLong"):
+        lat = data.get("latLong")[0][:4]
+        lng = data.get("latLong")[1][:4]
+    
+    mapurl = "N/A"
+    if lat != "N/A" and lng != "N/A":
+        mapurl = "https://www.google.com/maps?q=" + str(lat) + "," + str(lng) + "&z=14&output=embed"
+    return lat, lng, mapurl
+
+def extract_hours(operatingHours):
+    hours = []
+    if operatingHours and len(operatingHours) > 0 and operatingHours[0].get('standardHours'):
+            hours = operatingHours[0].get('standardHours', 'Unknown')
+    return hours
+
+def extract_image(imagesurls):
+    image = "N/A"
+    if imagesurls and imagesurls[0] and imagesurls[0].get("url"):
+        image = imagesurls[0].get("url")
+    if image[0] == "/":
+        image = "https://www.nps.gov" + image
+    return image
+
 def is_incomplete(data: list, threshold: int = 0) -> bool:
     missing_count = 0
-
     for d in data:
         if d:
-            if isinstance(d, (String, Text)) and (d._isnull or d == "N/A" or d == "Unknown" or len(d) < 1):
-                missing_count += 1
-            elif hasattr(d, "__iter__") and (len(d) < 1):
+            if d == None or d == "N/A" or d == "Unknown" or (hasattr(d, "__len__") and len(d) < 1):
                 missing_count += 1
         else:
             missing_count += 1
         
         if missing_count > threshold:
             return True
-        
     return False
-
-def cleanup_incomplete_visitor_centers():
-    """
-    Delete VisitorCenter rows that are missing more than 1 of:
-      state, address, contactphone, contactemail.
-    """
-    # values we consider "missing" beyond NULL / empty
-    # missing_values = tuple("N/A", "Unknown")
-
-    # def is_missing(col):
-    #     # TRIM + LOWER for robust comparison
-    #     trimmed = func.trim(col)
-    #     lowered = func.lower(trimmed)
-    #     return or_(
-    #         col.is_(None),
-    #         trimmed == "",
-    #         lowered.in_(missing_values),
-    #     )
-
-    # if [c.value for c in VisitorCenter.__table__.columns]
-
-    # # CASE -> 1 if missing else 0, then sum across target columns
-    # miss_state   = case((is_missing(VisitorCenter.state), 1), else_=0)
-    # miss_address = case((is_missing(VisitorCenter.address), 1), else_=0)
-    # miss_phone   = case((is_missing(VisitorCenter.contactphone), 1), else_=0)
-    # miss_email   = case((is_missing(VisitorCenter.contactemail), 1), else_=0)
-
-    # missing_count = miss_state + miss_address + miss_phone + miss_email
-    
-    incomplete = [or_(v == "N/A", v == "Unknown") for v in VisitorCenter.__table__.columns if isinstance(v.type, (String, Text))]
-
-    q = db.session.query(GreenSpace).filter(or_(*incomplete))
-    deleted = q.delete(synchronize_session=False)
-    db.session.commit()
-    print(f"[cleanup_incomplete] deleted GS={deleted}")
-
-    q = db.session.query(VisitorCenter).filter(or_(*incomplete))
-    deleted = q.delete(synchronize_session=False)
-    db.session.commit()
-    print(f"[cleanup_incomplete] deleted VC={deleted}")
-
-    q = db.session.query(ActivityEvent).filter(or_(*incomplete))
-    deleted = q.delete(synchronize_session=False)
-    db.session.commit()
-    print(f"[cleanup_incomplete] deleted AE={deleted}")
-
 
 def cleanup_orphans_strict():
     # 1) compute intersection: parkcodes that appear in ALL THREE
@@ -176,33 +140,32 @@ def seed_green_spaces():
             park.get('addresses', [{}])[0].get('stateCode', '')
         ])
 
-        park_hours = []
-        if park.get('operatingHours') and len(park.get('operatingHours')) > 0 and park.get('operatingHours')[0].get('standardHours'):
-            park_hours = park.get('operatingHours')[0].get('standardHours', 'Unknown')
-        
-        park_name=park.get('fullName', 'Unknown')
-        park_parkcode=normalize_parkcode(park.get('parkCode', 'Unknown'))
-        park_coordinates=_norm_coords_from_park(park)
-        park_state=park.get('states', [])
-        park_directions=park.get('directionsInfo', 'Unknown')
-        park_directionsurl=park.get('directionsUrl', 'Unknown')
-        park_url=park.get('url', 'Unknown')
-        park_phone, park_email = extract_contacts(park)
-        park_description=park.get('description', 'Unknown')
-        park_activities=', '.join([a.get('name', '') for a in park.get('activities', [])])
-        park_topics=', '.join([t.get('name', '') for t in park.get('topics', [])])
-        park_images=[img.get("url") for img in (park.get("images") or []) if img.get("url")]
+        park_name = park.get('fullName', 'Unknown')
+        park_parkcode = normalize_parkcode(park.get('parkCode', 'Unknown'))
+        park_latitude, park_longitude, park_mapurl = extract_lat_lng(park)
+        park_state = park.get('states', [])
+        park_directions = park.get('directionsInfo', 'Unknown')
+        park_directionsurl = park.get('directionsUrl', 'Unknown')
+        park_hours = extract_hours(park.get('operatingHours'))
+        park_url = park.get('url', 'Unknown')
+        park_phone, park_email = extract_contacts(park.get('contacts'))
+        park_description=  park.get('description', 'Unknown')
+        park_activities = ', '.join([a.get('name', '') for a in park.get('activities', [])])
+        park_topics = ', '.join([t.get('name', '') for t in park.get('topics', [])])
+        park_image = extract_image(park.get("images"))
 
         park_attributes = [park_name, park_parkcode, park_address, park_state, park_directions, 
                            park_description, park_activities, park_topics]
-        park_media = [park_coordinates, park_url, park_directionsurl, park_phone, park_email, park_images]
+        park_media = [park_url, park_directionsurl, park_phone, park_email, park_image, park_mapurl]
         if not is_incomplete(park_attributes) and not is_incomplete(park_media, len(park_media) - 3):
             space = GreenSpace(
                 name=park_name,
                 type='Park',
                 parkcode=park_parkcode,
 
-                coordinates=park_coordinates,
+                latitude=park_latitude, 
+                longitude=park_longitude, 
+                mapurl=park_mapurl,
                 address=park_address,
                 state=park_state,
                 directions=park_directions,
@@ -220,7 +183,7 @@ def seed_green_spaces():
                 activities=park_activities,
                 topics=park_topics,
 
-                images=park_images
+                image=park_image
             )
             db.session.add(space)
             total_seeded += 1
@@ -253,30 +216,29 @@ def seed_visitor_centers():
             vc.get('addresses', [{}])[0].get('stateCode', '')
         ]) if vc.get('addresses') else "Unknown"
 
-        vc_hours = []
-        if vc.get('operatingHours') and len(vc.get('operatingHours')) > 0 and vc.get('operatingHours')[0].get('standardHours'):
-            vc_hours = vc.get('operatingHours')[0].get('standardHours', 'Unknown')
-
         vc_name = vc.get('name', 'Unknown')
-        vc_coordinates = vc.get('latLong', 'Unknown')
-        vc_directions=vc.get('directionsInfo', 'Unknown')
-        vc_directionsurl=vc.get('directionsUrl', 'Unknown')
-        vc_state=vc.get('addresses', [{}])[0].get('stateCode') if vc.get('addresses') else "Unknown"
-        vc_url=vc.get('url', 'Unknown')
-        vc_phone, vc_email = extract_contacts(vc)
-        vc_description=vc.get('description', 'Unknown')
-        vc_amenities=', '.join(vc.get('amenities', []))
-        vc_images=[img.get("url") for img in (vc.get("images") or []) if img.get("url")]
+        vc_latitude, vc_longitude, vc_mapurl = extract_lat_lng(vc)
+        vc_directions = vc.get('directionsInfo', 'Unknown')
+        vc_directionsurl = vc.get('directionsUrl', 'Unknown')
+        vc_hours = extract_hours(vc.get('operatingHours'))
+        vc_state = vc.get('addresses', [{}])[0].get('stateCode') if vc.get('addresses') else "Unknown"
+        vc_url = vc.get('url', 'Unknown')
+        vc_phone, vc_email = extract_contacts(vc.get('contacts'))
+        vc_description = vc.get('description', 'Unknown')
+        vc_amenities = ', '.join(vc.get('amenities', []))
+        vc_image = extract_image(vc.get("images"))
 
         vc_attributes = [vc_name, vc_code, vc_address, vc_directions, vc_state, vc_hours, 
                          vc_description, vc_amenities]
-        vc_media = [vc_coordinates, vc_directionsurl, vc_phone, vc_email, vc_images]
+        vc_media = [vc_directionsurl, vc_phone, vc_email, vc_image, vc_mapurl]
         if not is_incomplete(vc_attributes) and not is_incomplete(vc_media, len(vc_media) - 3):
             center = VisitorCenter(
                 name=vc_name,
                 parkcode=vc_code,
 
-                coordinates=vc_coordinates,
+                latitude=vc_latitude, 
+                longitude=vc_longitude, 
+                mapurl=vc_mapurl,
                 address=vc_address,
                 directions=vc_directions,
                 directionsurl=vc_directionsurl,
@@ -291,7 +253,7 @@ def seed_visitor_centers():
                 description=vc_description,
                 amenities=vc_amenities,
 
-                images=vc_images
+                image=vc_image
             )
             db.session.add(center)
             total_seeded += 1
@@ -309,13 +271,6 @@ def seed_activities_events():
     total_seeded = dropped = 0
     page = 1
     today = datetime.strptime(date.today().strftime('%Y-%m-%d'), '%Y-%m-%d').date()
-
-    gs_map = {
-        normalize_parkcode(pc): name
-        for (pc, name) in db.session.query(GreenSpace.parkcode, GreenSpace.name)
-        .filter(GreenSpace.parkcode.isnot(None))
-        .all()
-    }
 
     # 1. Get events from /events endpoint
     while True:
@@ -348,28 +303,31 @@ def seed_activities_events():
                     if t.get('timestart') and t.get('timeend'):
                         event_times += [f"{t.get('timestart')} - {t.get('timeend')}"]
 
+
             event_name = event.get('title', 'Unknown')
             event_eventid = event.get('id', 'Unknown')
-            event_coordinates = event.get('latitude') + "," + event.get('longitude') if event.get('latitude') and event.get('longitude') else None
+            event_latitude, event_longitude, event_mapurl = extract_lat_lng(event)
             event_contactphone, event_contactemail = extract_contacts(event, event.get('contacttelephonenumber'), event.get('contactemailaddress'))
-            event_category=event.get('category', 'Unknown')
+            event_category = event.get('category', 'Unknown')
             event_type = event.get('types', ['Event'])[0] if event.get('types') else 'Event'
             event_infourl = event.get('infourl', 'Unknown')
             event_regresurl = event.get('regresurl', 'Unknown')
-            event_description=event.get('description', 'Unknown')
-            event_images=[img.get("url") for img in (event.get("images") or []) if img.get("url")]
+            event_description = event.get('description', 'Unknown')
+            event_image = extract_image(event.get("images"))
 
             event_attributes = [event_name, event_code, event_date, event_times, event_category]
-            event_media = [event_coordinates, event_contactphone, event_contactemail, event_infourl, 
-                           event_regresurl, event_images]
-            if (not is_incomplete(event_attributes)) and not is_incomplete(event_media, len(event_media) - 3) \
+            event_media = [event_contactphone, event_contactemail, event_infourl, event_regresurl, 
+                           event_image, event_mapurl]
+            if (not is_incomplete(event_attributes)) and not is_incomplete(event_media, len(event_media) - 2) \
                     and (event_name != "Closed") and (event_name != "Closed ") \
                     and (event_type != "Other") and (event_date >= today):
                 activity_event = ActivityEvent(
                     name=event_name,
                     eventid=event_eventid,
                     parkcode=event_code,
-                    coordinates=event_coordinates,
+                    latitude=event_latitude, 
+                    longitude=event_longitude, 
+                    mapurl=event_mapurl,
 
                     date=event_date,
                     time=', '.join(event_times),
@@ -385,7 +343,7 @@ def seed_activities_events():
                     regresurl = event_regresurl,
                     description=event_description,
 
-                    images=event_images
+                    image=event_image
                 )
                 db.session.add(activity_event)
                 total_seeded += 1
@@ -402,6 +360,5 @@ if __name__ == '__main__':
         seed_green_spaces()
         seed_visitor_centers()
         seed_activities_events()
-        # cleanup_incomplete_visitor_centers()
         cleanup_orphans_strict()
         print("All seeding complete!")

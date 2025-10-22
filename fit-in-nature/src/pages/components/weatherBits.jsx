@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { parseLatLon } from "../utils/coords";
 import { getForecastByLatLon } from "../../api/getForecast";
 
-export default function WeatherBadge({ location }) {
+export default function WeatherBadge({ lat, lon }) {
   const [{ data, status }, setState] = useState({ data: null, status: "idle" });
 
   useEffect(() => {
-    const { lat, lon } = parseLatLon(location);
     if (lat == null || lon == null) {
       setState({ data: null, status: "error" });
       return;
@@ -25,7 +23,7 @@ export default function WeatherBadge({ location }) {
     return () => {
       cancel = true;
     };
-  }, [location]);
+  }, [lat, lon]);
 
   if (status === "loading")
     return <span className="badge bg-secondary">Weather…</span>;
