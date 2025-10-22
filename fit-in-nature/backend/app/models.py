@@ -3,6 +3,7 @@ from sqlalchemy import Integer, String, Text, DateTime, Date, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from app.db import db
+from werkzeug.security import generate_password_hash, check_password_hash
 
 class TimestampMixin:
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
