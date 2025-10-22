@@ -1,155 +1,48 @@
-import React, { useContext, useMemo, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import Media from "../../components/Media";
-import { VisitorCentersContext } from "../../../App";
 import ForecastCard from "../../components/ForecastCard";
-import { fetchNearbyRoutes } from "../../../api/getTransportationData";
+import TransitRoutes from "../../components/TransitRoutes";
 
 const API_BASE =
   process.env.NODE_ENV === "production"
     ? "https://cs373-backend.fitinnature.me"
     : "http://localhost:8080";
 
-const norm = (v) => (v ?? "").toString().trim().toLowerCase();
-
-function getRouteTypeName(routeType) {
-  const routeTypes = {
-    0: 'Tram/Light Rail',
-    1: 'Subway/Metro',
-    2: 'Rail',
-    3: 'Bus',
-    4: 'Ferry',
-    5: 'Cable Car',
-    6: 'Gondola',
-    7: 'Funicular'
-  };
-  return routeTypes[routeType] || `Type ${routeType}`;
-}
-
-async function fetchEnrichedCenterById(id) {
-  const url = `${API_BASE}/api/visitor-centers?id=${encodeURIComponent(id)}&include_related=1`;
+async function fetchCenterById(id) {
+  const url = `${API_BASE}/api/visitor-centers?id=${id}&include_related=1`;
   const res = await fetch(url);
   if (!res.ok) return null;
   return res.json();
 }
 
-// walk all pages (used only for fallback id resolution)
-async function fetchAllPages(route, perPage = 50, maxPages = 50) {
-  const all = [];
-  for (let page = 1; page <= maxPages; page += 1) {
-    const res = await fetch(`${API_BASE}/api/${route}?page=${page}&per_page=${perPage}`);
-    if (!res.ok) break;
-    const json = await res.json();
-    const items = Array.isArray(json?.items) ? json.items : [];
-    if (!items.length) break;
-    all.push(...items);
-    if (json.page >= json.total_pages) break;
-  }
-  return all;
-}
-
 function Centers_Instance() {
-  const { visitorCenterName } = useParams();           // can be id or name
-  const decoded = decodeURIComponent(visitorCenterName || "");
-  const { visitorCenters, loading } = useContext(VisitorCentersContext);
-  const [transitRoutes, setTransitRoutes] = useState([]);
-  const [loadingTransit, setLoadingTransit] = useState(false);
+  const { centerId } = useParams();
+  const [center, setCenter] = useState(null);
+  const [loadingCenter, setLoadingCenter] = useState(true);
 
-  // Try to find in context (by id or by exact name)
-  const vcFromCtx = useMemo(() => {
-    const byId = (visitorCenters || []).find((vc) => String(vc.id) === decoded);
-    if (byId) return byId;
-    return (visitorCenters || []).find((vc) => String(vc.name) === decoded) || null;
-  }, [visitorCenters, decoded]);
-
-  // Resolve an id we can query the backend with
-  const [resolvedId, setResolvedId] = useState(vcFromCtx?.id || null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function ensureId() {
-      if (vcFromCtx?.id) {
-        setResolvedId(vcFromCtx.id);
-        return;
-      }
-      // If the URL param looks like a numeric id, use it directly
-      if (/^\d+$/.test(decoded)) {
-        setResolvedId(decoded);
-        return;
-      }
-      // Fallback: scan pages and match by exact name (case-insensitive)
-      const all = await fetchAllPages("visitor-centers", 50, 50);
-      const byName = all.find((x) => norm(x.name) === norm(decoded));
-      if (!cancelled) setResolvedId(byName?.id || null);
-    }
-
-    ensureId();
-    return () => { cancelled = true; };
-  }, [decoded, vcFromCtx]);
-
-  // Enriched VC with related GS + events from backend
-  const [enriched, setEnriched] = useState(null);
-  const [loadingEnriched, setLoadingEnriched] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadEnriched() {
-      if (!resolvedId) {
-        setEnriched(null);
-        setLoadingEnriched(false);
-        return;
-      }
-      setLoadingEnriched(true);
-      const data = await fetchEnrichedCenterById(resolvedId);
-      if (!cancelled) {
-        setEnriched(data);
-        setLoadingEnriched(false);
-      }
-    }
-
-    loadEnriched();
-    return () => { cancelled = true; };
-  }, [resolvedId]);
-
-  // Load transit routes when coordinates are available
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
-      if (!enriched?.latitude || !enriched?.longitude || enriched.latitude === null || enriched.longitude === null || 
-            enriched.latitude === "N/A" || enriched.longitude === "N/A") {
-        setTransitRoutes([]);
-        return;
-      }
-
-      const lat = enriched.latitude;
-      const lon = enriched.longitude;
-      setLoadingTransit(true);
+      setLoadingCenter(true);
       try {
-        const routes = await fetchNearbyRoutes(lat, lon, 1000); // 1000m radius
-        if (!cancelled) {
-          setTransitRoutes(routes);
-        }
-      } catch (error) {
-        console.error('Error loading transit routes:', error);
-        if (!cancelled) {
-          setTransitRoutes([]);
-        }
+        if (!centerId) throw new Error("not found");
+        const data = await fetchCenterById(centerId);
+        if (!cancelled) setCenter(data);
+      } catch {
+        if (!cancelled) setCenter(null);
       } finally {
-        if (!cancelled) {
-          setLoadingTransit(false);
-        }
+        if (!cancelled) setLoadingCenter(false);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [enriched?.latitude, enriched?.longitude]);
+  }, [centerId]);
 
-  if (loading || loadingEnriched) {
+  if (loadingCenter) {
     return (
       <>
         <div className="container py-5 text-center">
@@ -160,98 +53,89 @@ function Centers_Instance() {
     );
   }
 
-  if (!enriched) {
+  if (!center) {
     return (
       <>
-        <div className="container py-5 text-center">
-          <h1>Visitor Center Not Found</h1>
-          <Link to="/models/visitor_centers" className="btn btn-primary">
-            Back to Visitor Centers
-          </Link>
-        </div>
+        <div className="container py-5"><p>No visitor centers found.</p></div>
       </>
     );
   }
 
-  // Pull authoritative fields/relationships from enriched payload
-  const vc = enriched;
-  const hostingPark = enriched?.related?.green_space || null;
-  const relatedEvents = enriched?.related?.events || [];
-  const phone = vc.contactphone && vc.contactphone !== "N/A" ? vc.contactphone : null;
-  const email = vc.contactemail && vc.contactemail !== "N/A" ? vc.contactemail : null;
-  const state = vc.state ? vc.state : null;
-  const amenities = vc.amenities.split(',').map(x => x.trim()).filter(Boolean);
+  const relatedPark = center?.related?.green_space || null;
+  const relatedEvents = center?.related?.events || [];
+  const phone = center.contactphone && center.contactphone !== "N/A" ? center.contactphone : null;
+  const email = center.contactemail && center.contactemail !== "N/A" ? center.contactemail : null;
+  const amenities = (center.amenities || "").split(',').map(x => x.trim()).filter(Boolean);
 
   return (
     <>
       <div className="container py-5">
-        <h1>{vc.name}</h1>
-        <p><strong>State:</strong> {state || "N/A"}</p>
-        <p><strong>Address:</strong> {vc.address || "N/A"}</p>
-        <p><strong>Location:</strong> {vc.location || "N/A"}</p>
+        <h1>{center.name}</h1>
+        <p><strong>State:</strong> {center.state || "N/A"}</p>
+        <p><strong>Address:</strong> {center.address || "N/A"}</p>
+        <p><strong>Location:</strong> {center.location || "N/A"}</p>
         <p><strong>Hours:</strong> 
-          <pre style={{ margin: 0 }}>{vc.hours || "See website for details"}</pre>
+          <pre style={{ margin: 0 }}>{center.hours || "See website for details"}</pre>
         </p>
         <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
         <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
 
         <p>
           <strong>Website:</strong>{" "}
-          {vc.url
-            ? <a href={vc.url} target="_blank" rel="noreferrer">Click here</a>
+          {center.url
+            ? <a href={center.url} target="_blank" rel="noreferrer">Click here</a>
             : "N/A"}
         </p>
 
         <hr />
         <h4 className="mt-4">Related Park</h4>
         <div className="mt-3">
-          {hostingPark ? (
+          {relatedPark ? (
             <p>
               <Link
-                to={`/models/green_spaces/instances/${encodeURIComponent(hostingPark.id)}`}
+                to={`/models/green_spaces/instances/${relatedPark.id}`}
                 className="btn btn-outline-success btn-sm ms-2"
               >
-                {hostingPark.name}
+                {relatedPark.name}
               </Link>
+              {relatedPark.address ? <span className="ms-2 text-muted">{relatedPark.address}</span> : ""}
             </p>
           ) : (
-            <p><strong>Park:</strong> Not linked</p>
+            <p><strong>No green space listed for this visitor center.</strong></p>
           )}
         </div>
 
-        <h4 className="mt-4">Events at this Park</h4>
+        <h4 className="mt-4">Related Events</h4>
         {relatedEvents.length > 0 ? (
           <ul className="list-unstyled">
             {relatedEvents.map((ev) => (
               <li key={ev.id} className="mb-2">
-                {ev.date ? <span className="text-muted me-2">{ev.date}{": \t"}</span> : null}
-                <Link
-                  to={`/models/activities_events/instances/${encodeURIComponent(ev.id)}`}
-                  className="btn btn-outline-info btn-sm"
-                >
+                {ev.date ? <span className="ms-2 text-muted">{ev.date}</span> : null}{": "}
+                <Link to={`/models/activities_events/instances/${ev.id}`} className="btn btn-outline-primary btn-sm">
                   {ev.name}
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p><strong>No events found for this park.</strong></p>
+          <p><strong>No events listed for this visitor center.</strong></p>
         )}
 
         <hr />
-        { vc.latitude && vc.longitude && vc.latitude !== "N/A" && vc.longitude !== "N/A" ? (
-          <ForecastCard lat={vc.latitude} lon={vc.longitude} />
+        { center.latitude && center.longitude && center.latitude !== "N/A" && center.longitude !== "N/A" ? (
+          <ForecastCard lat={center.latitude} lon={center.longitude} />
         ) : (
           <div className="alert alert-warning mt-3">No forecast available for this visitor center.</div>
         )}
 
         <hr />
         <h4>Description</h4>
-        <p>{vc.description}</p>
+        <p>{center.description || "N/A"}</p>
 
         <hr />
         <h4>Amenities</h4>
-        <ul
+        {amenities.map ? (
+          <ul
           className="list-unstyled d-grid"
           style={{
             gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
@@ -262,61 +146,32 @@ function Centers_Instance() {
             <li key={i} className="mb-1">{item}</li>
           ))}
         </ul>
+        ) : (
+          <p>N/A</p>
+        )}
+        
 
         <hr />
         <h4>Directions</h4>
-        <p><strong>Information:</strong> {vc.directions}</p>
+        <p><strong>Information:</strong> {center.directions || "N/A"}</p>
         <p>
           <strong>Link:</strong>{" "}
-          {vc.directionsurl
-            ? <a href={vc.directionsurl} target="_blank" rel="noreferrer">Click here</a>
+          {center.directionsurl
+            ? <a href={center.directionsurl} target="_blank" rel="noreferrer">Click here</a>
             : "N/A"}
         </p>
 
         <hr />
-        <h4 className="mt-4">Nearby Transit Routes</h4>
-        {loadingTransit ? (
-          <p>Loading transit routes…</p>
-        ) : transitRoutes.length > 0 ? (
-          <div className="row">
-            {transitRoutes.slice(0, 10).map((route) => (
-              <div key={route.id} className="col-md-6 col-lg-4 mb-3">
-                <div className="card h-100">
-                  <div className="card-body">
-                    <h6 className="card-title">
-                      {route.route_short_name && route.route_long_name
-                        ? `${route.route_short_name} - ${route.route_long_name}`
-                        : route.route_long_name || route.route_short_name || 'Unnamed Route'}
-                    </h6>
-                    <p className="card-text">
-                      <small className="text-muted">
-                        Route Type: {getRouteTypeName(route.route_type)}
-                      </small>
-                    </p>
-                    {route.agency && (
-                      <p className="card-text">
-                        <small className="text-muted">
-                          Agency: {route.agency.agency_name}
-                        </small>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p><strong>No transit routes found within 1km of this visitor center.</strong></p>
-        )}
+        <TransitRoutes model={center} />
 
         <hr />
         <br />
-        {(vc.image && vc.image !== "N/A") || (vc.mapurl && vc.mapurl !== "N/A") ? (
+        {(center.image && center.image !== "N/A") || (center.mapurl && center.mapurl !== "N/A") ? (
           <Media
-            showImg={{ display: vc.image ? "block" : "none" }}
-            showMap={{ display: vc.mapurl ? "block" : "none" }}
-            imgSrc={vc.image && vc.image !== "N/A" ? vc.image : ""}
-            mapSrc={vc.mapurl && vc.mapurl !== "N/A"  ? vc.mapurl : ""}
+            showImg={{ display: center.image ? "block" : "none" }}
+            showMap={{ display: center.mapurl ? "block" : "none" }}
+            imgSrc={center.image && center.image !== "N/A" ? center.image : ""}
+            mapSrc={center.mapurl && center.mapurl !== "N/A"  ? center.mapurl : ""}
           />
         ) : (
           <div className="alert alert-info">

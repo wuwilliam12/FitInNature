@@ -4,134 +4,54 @@ import Reviews from "../../components/Reviews";
 import { BookmarksIcons } from "../../ProfilePage";
 import Media from "../../components/Media";
 import ForecastCard from "../../components/ForecastCard";
-import { fetchNearbyRoutes } from "../../../api/getTransportationData";
+import TransitRoutes from "../../components/TransitRoutes";
 
 const API_BASE =
   process.env.NODE_ENV === "production"
     ? "https://cs373-backend.fitinnature.me"
     : "http://localhost:8080";
 
-const norm = (v) => (v ?? "").toString().trim().toLowerCase();
-const isNumeric = (s) => /^\d+$/.test(String(s || ""));
-
-function getRouteTypeName(routeType) {
-  const routeTypes = {
-    0: 'Tram/Light Rail',
-    1: 'Subway/Metro',
-    2: 'Rail',
-    3: 'Bus',
-    4: 'Ferry',
-    5: 'Cable Car',
-    6: 'Gondola',
-    7: 'Funicular'
-  };
-  return routeTypes[routeType] || `Type ${routeType}`;
-}
-
 async function fetchEventById(id) {
-  const url = `${API_BASE}/api/activities-events?id=${encodeURIComponent(
-    id
-  )}&include_related=1`;
+  const url = `${API_BASE}/api/activities-events?id=${id}&include_related=1`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
-// Fallback resolver for legacy name/slug URLs
-async function resolveEventIdFromNameOrSlug(raw) {
-  const target = norm(decodeURIComponent(raw || ""));
-  const makeSlug = (e) =>
-    `${(e.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${e.date || "na"}`;
-
-  for (let page = 1; page <= 50; page += 1) {
-    const res = await fetch(`${API_BASE}/api/activities-events?page=${page}&per_page=50`);
-    if (!res.ok) break;
-    const json = await res.json();
-    const items = Array.isArray(json?.items) ? json.items : [];
-    if (!items.length) break;
-
-    const hit =
-      items.find((e) => norm(e.name) === target) ||
-      items.find((e) => makeSlug(e) === target);
-    if (hit?.id) return hit.id;
-
-    if (json.page >= json.total_pages) break;
-  }
-  return null;
-}
-
-export default function Event_Instance() {
-  const { eventName } = useParams(); // may be id (new) or name/slug (legacy)
+function Event_Instance() {
+  const { eventId } = useParams();
   const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [transitRoutes, setTransitRoutes] = useState([]);
-  const [loadingTransit, setLoadingTransit] = useState(false);
+  const [loadingEvent, setLoadingEvent] = useState(true);
 
-  // Resolve -> fetch enriched single item
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
-      setLoading(true);
+      setLoadingEvent(true);
       try {
-        const id = isNumeric(eventName)
-          ? eventName
-          : await resolveEventIdFromNameOrSlug(eventName);
+        const id = eventId;
         if (!id) throw new Error("not found");
         const data = await fetchEventById(id);
         if (!cancelled) setEvent(data);
       } catch {
         if (!cancelled) setEvent(null);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadingEvent(false);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [eventName]);
+  }, [eventId]);
 
-  // Load transit routes when coordinates are available
-  useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      if (!event?.latitude || !event?.longitude || event.latitude == null || event.longitude == null || 
-           event.latitude === "N/A" || event.longitude === "N/A") {
-        setTransitRoutes([]);
-        return;
-      }
-
-      const lat = event.latitude;
-      const lon = event.longitude;
-      setLoadingTransit(true);
-      try {
-        const routes = await fetchNearbyRoutes(lat, lon, 1000); // 1000m radius
-        if (!cancelled) {
-          setTransitRoutes(routes);
-        }
-      } catch (error) {
-        console.error('Error loading transit routes:', error);
-        if (!cancelled) {
-          setTransitRoutes([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingTransit(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [event?.latitude, event?.longitude]);
-
-  if (loading) {
+  if (loadingEvent) {
     return (
       <>
-        <div className="container py-5 text-center"><p>Loading…</p></div>
+        <div className="container py-5 text-center">
+          <div className="spinner-border" role="status" />
+          <p>Loading activities/events…</p>
+        </div>
       </>
     );
   }
@@ -139,15 +59,13 @@ export default function Event_Instance() {
   if (!event) {
     return (
       <>
-        <div className="container py-5"><p>No event found.</p></div>
+        <div className="container py-5"><p>No activities/event found.</p></div>
       </>
     );
   }
 
-  // Relationships (present when include_related=1)
-  const hostingPark = event?.related?.green_space || null;
-  const visitorCenters = event?.related?.visitor_centers || [];
-
+  const relatedPark = event?.related?.green_space || null;
+  const relatedCenters = event?.related?.visitor_centers || [];
   const phone =
     event.contactphone && event.contactphone !== "N/A" ? event.contactphone : null;
   const email =
@@ -165,7 +83,7 @@ export default function Event_Instance() {
         <p><strong>Type:</strong> {event.type || "N/A"}</p>
         <p><strong>Date:</strong> {event.date || "TBD"}</p>
         <p><strong>Time:</strong> {event.time || "TBD"}</p>
-        <p><strong>Location:</strong> {event.location || hostingPark?.name || "N/A"}</p>
+        <p><strong>Location:</strong> {event.location || relatedPark?.name || "N/A"}</p>
         <p><strong>Cost:</strong> {event.priceLabel || event.cost || "N/A"}</p>
         <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
         <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
@@ -173,38 +91,38 @@ export default function Event_Instance() {
         <hr />
         <h4 className="mt-4">Hosting Park</h4>
         <div className="mt-3">
-          {hostingPark ? (
+          {relatedPark ? (
             <p>
               <Link
-                to={`/models/green_spaces/instances/${encodeURIComponent(hostingPark.id)}`}
+                to={`/models/green_spaces/instances/${relatedPark.id}`}
                 className="btn btn-outline-success btn-sm ms-2"
               >
-                {hostingPark.name}
+                {relatedPark.name}
               </Link>
-              {hostingPark.address ? <span className="ms-2 text-muted">{hostingPark.address}</span> : "No address"}
+              {relatedPark.address ? <span className="ms-2 text-muted">{relatedPark.address}</span> : ""}
             </p>
           ) : (
-            <p><strong>Park:</strong> Not linked</p>
+            <p><strong>No green space listed for this activitiy/event.</strong></p>
           )}
         </div>
 
         <h4 className="mt-4">Visitor Centers</h4>
-        {visitorCenters.length > 0 ? (
+        {relatedCenters.length > 0 ? (
           <ul className="list-unstyled">
-            {visitorCenters.map((vc) => (
+            {relatedCenters.map((vc) => (
               <li key={vc.id} className="mb-2">
                 <Link
-                  to={`/models/visitor_centers/instances/${encodeURIComponent(vc.id)}`}
+                  to={`/models/visitor_centers/instances/${vc.id}`}
                   className="btn btn-outline-secondary btn-sm"
                 >
                   {vc.name}
                 </Link>
-                {vc.address ? <span className="ms-2 text-muted">{vc.address}</span> : "No address"}
+                {vc.address ? <span className="ms-2 text-muted">{vc.address}</span> : ""}
               </li>
             ))}
           </ul>
         ) : (
-          <p><strong>No visitor centers listed for this event.</strong></p>
+          <p><strong>No visitor centers listed for this activitiy/event.</strong></p>
         )}
 
         {event.date === today ? (
@@ -241,40 +159,7 @@ export default function Event_Instance() {
         </p>
 
         <hr />
-        <h4 className="mt-4">Nearby Transit Routes</h4>
-        {loadingTransit ? (
-          <p>Loading transit routes…</p>
-        ) : transitRoutes.length > 0 ? (
-          <div className="row">
-            {transitRoutes.slice(0, 10).map((route) => (
-              <div key={route.id} className="col-md-6 col-lg-4 mb-3">
-                <div className="card h-100">
-                  <div className="card-body">
-                    <h6 className="card-title">
-                      {route.route_short_name && route.route_long_name
-                        ? `${route.route_short_name} - ${route.route_long_name}`
-                        : route.route_long_name || route.route_short_name || 'Unnamed Route'}
-                    </h6>
-                    <p className="card-text">
-                      <small className="text-muted">
-                        Route Type: {getRouteTypeName(route.route_type)}
-                      </small>
-                    </p>
-                    {route.agency && (
-                      <p className="card-text">
-                        <small className="text-muted">
-                          Agency: {route.agency.agency_name}
-                        </small>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p><strong>No transit routes found within 1km of this event.</strong></p>
-        )}
+        <TransitRoutes model={event} />
 
         <hr />
         <br />
@@ -292,10 +177,7 @@ export default function Event_Instance() {
         )}
       </div>
 
-      <Reviews
-        targetType="event"
-        targetId={event.id}
-      />
+      <Reviews targetType="event" targetId={event.id} />
 
       <div className="mt-4">
         <Link to="/models/activities_events" className="btn btn-secondary me-2">
@@ -311,3 +193,5 @@ export default function Event_Instance() {
     </>
   );
 }
+
+export default Event_Instance;

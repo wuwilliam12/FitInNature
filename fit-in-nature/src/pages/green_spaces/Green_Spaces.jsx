@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import WeatherBadge from "../components/weatherBits";
 
 function Green_Spaces() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -17,30 +16,25 @@ function Green_Spaces() {
   const [page, setPage] = useState(initialPage);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  const [statusMsg, setStatusMsg] = useState(""); // optional: show what's happening
 
-  // keep URL in sync
+  // 2) Keep URL in sync when state changes
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
     next.set("page", String(page));
     next.set("sort", sortBy);
-    next.set("cost", costFilter);
-    next.set("per_page", String(perPage));
+    next.set("per_page", String(perPage)); // optional
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, sortBy, costFilter, perPage]);
+  }, [page, sortBy, perPage]);
 
+  // 3) Fetch with current page/sort (poll until data exists)
   useEffect(() => {
     let cancelled = false;
-    const ac = new AbortController();
+    let timerId;
 
-    async function sleep(ms) {
-      return new Promise((r) => setTimeout(r, ms));
-    }
-
-    async function fetchOnce() {
+    async function fetchOnce({ signal }) {
       const baseUrl =
         process.env.NODE_ENV === "production"
           ? "https://cs373-backend.fitinnature.me"
@@ -55,64 +49,54 @@ function Green_Spaces() {
         cost: costFilter,
       });
 
-      const res = await fetch(`${baseUrl}/api/green-spaces?${params}`, {
-        signal: ac.signal,
-      });
+      const res = await fetch(`${baseUrl}/api/green-spaces?${params}`, {signal});
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     }
 
-    async function loadWithPolling() {
+    async function poll(attempt = 0, delayMs = 1000) {
+      if (cancelled) return;
       setLoading(true);
-      setStatusMsg("");
 
-      // backoff schedule (in ms). You can tweak or extend
-      const delays = [1000, 2000, 4000, 8000, 12000, 15000, 15000, 15000];
-      let attempt = 0;
+      const controller = new AbortController();
+      try {
+        const json = await fetchOnce({ signal: controller.signal });
 
-      while (!cancelled) {
-        try {
-          const json = await fetchOnce();
-          const items = json?.items ?? [];
-          const count = json?.total_items ?? items.length ?? 0;
+        const items = json?.items ?? [];
+        const tp = json?.total_pages ?? 1;
+        const ti = json?.total_items ?? 0;
 
-          // if DB is seeded (or any data exists), render and stop loading
-          if (count > 0) {
-            if (cancelled) return;
-            setSpaces(items);
-            setTotalPages(json.total_pages || 1);
-            setTotalItems(count);
+        // Consider "ready" when there is any data (or pages > 1).
+        const ready = items.length > 0 || ti > 0 || tp > 1;
 
-            // if current page > new totalPages (filter change), snap back
-            if ((json.total_pages || 1) < page) {
-              setPage(Math.max(1, json.total_pages || 1));
-            }
+        if (ready) {
+          if (cancelled) return;
+          const items = json.items || [];
+          const tp = json.total_pages || 1;
+          const ti = json.total_items || 0;
 
-            setLoading(false);
-            setStatusMsg("");
-            return;
-          }
-
-          // no items yet -> keep polling
-          setStatusMsg("Preparing data on server… (waiting for seed)");
-        } catch (e) {
-          // network / 5xx / aborted → keep polling unless unmounted
-          if (cancelled || ac.signal.aborted) return;
-          setStatusMsg("Backend not ready… retrying");
+          setSpaces(items);
+          setTotalPages(tp);
+          setTotalItems(ti);
+          if (page > tp) setPage(tp);
+          setLoading(false);
+          return; // stop polling
         }
-
-        // wait with backoff
-        const wait = delays[Math.min(attempt, delays.length - 1)];
-        attempt += 1;
-        await sleep(wait);
+      } catch (e) {
+        // Network/5xx while DB warms up -> keep polling
+        // console.debug("poll error (will retry):", e);
       }
+
+      // schedule next try with backoff
+      const nextDelay = Math.min(10000, Math.floor(delayMs * 1.6)); // cap at 10s
+      timerId = setTimeout(() => poll(attempt + 1, nextDelay), nextDelay);
     }
 
-    loadWithPolling();
+    poll();
 
     return () => {
       cancelled = true;
-      ac.abort();
+      if (timerId) clearTimeout(timerId);
     };
   }, [page, perPage, sortBy, costFilter]);
 
@@ -126,7 +110,7 @@ function Green_Spaces() {
             <div className="spinner-border" role="status">
               <span className="visually-hidden">Loading...</span>
             </div>
-            <p>{statusMsg || "Loading parks..."}</p>
+            <p>Loading green spaces...</p>
           </div>
         ) : (
           <>
@@ -173,12 +157,6 @@ function Green_Spaces() {
                     <div className="card h-100 shadow-sm">
                       <div className="card-body">
                         <h5 className="card-title"><strong>Name:</strong> {p.name}</h5>
-
-                        {p.location && (
-                          <div className="mb-2">
-                            <WeatherBadge lat={p.latitude} lon={p.longitude} />
-                          </div>
-                        )}
 
                         <ul className="list-unstyled">
                           <li><strong>Address:</strong> {p.address || "N/A"}</li>

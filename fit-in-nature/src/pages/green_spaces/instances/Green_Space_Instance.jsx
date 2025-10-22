@@ -3,262 +3,138 @@ import { useParams, Link } from "react-router-dom";
 import Reviews from "../../components/Reviews";
 import ForecastCard from "../../components/ForecastCard";
 import Media from "../../components/Media";
-import { fetchNearbyRoutes } from "../../../api/getTransportationData";
+import TransitRoutes from "../../components/TransitRoutes";
 
 const API_BASE =
   process.env.NODE_ENV === "production"
     ? "https://cs373-backend.fitinnature.me"
     : "http://localhost:8080";
 
-const norm = (v) => (v ?? "").toString().trim().toLowerCase();
-const isNumeric = (s) => /^\d+$/.test(String(s || ""));
-
-const textOrNA = (v) => (v && v !== "Unknown" ? v : "N/A");
-const safeUrl = (u) => (!u || u === "Unknown" ? null : /^https?:\/\//i.test(u) ? u : `https://${u}`);
-
-function getRouteTypeName(routeType) {
-  const routeTypes = {
-    0: 'Tram/Light Rail',
-    1: 'Subway/Metro',
-    2: 'Rail',
-    3: 'Bus',
-    4: 'Ferry',
-    5: 'Cable Car',
-    6: 'Gondola',
-    7: 'Funicular'
-  };
-  return routeTypes[routeType] || `Type ${routeType}`;
-}
-
 async function fetchSpaceById(id) {
-  const url = `${API_BASE}/api/green-spaces?id=${encodeURIComponent(id)}&include_related=1`;
+  const url = `${API_BASE}/api/green-spaces?id=${id}&include_related=1`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
-// Fallback resolver for legacy name-based URLs
-async function findSpaceIdByName(name) {
-  const target = norm(decodeURIComponent(name || ""));
-  for (let page = 1; page <= 50; page += 1) {
-    const res = await fetch(`${API_BASE}/api/green-spaces?page=${page}&per_page=50`);
-    if (!res.ok) break;
-    const json = await res.json();
-    const items = Array.isArray(json?.items) ? json.items : [];
-    const hit = items.find((p) => norm(p.name) === target);
-    if (hit?.id) return hit.id;
-    if (json.page >= json.total_pages) break;
-  }
-  return null;
-}
+function Green_Space_Instance() {
+  const { spaceId } = useParams();
+  const [space, setSpace] = useState(null);
+  const [loadingSpace, setLoadingSpace] = useState(true);
 
-export default function Green_Space_Instance() {
-  const { parkName } = useParams(); // can be an id (new) or a name (legacy)
-  const [model, setModel] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadingRelated, setLoadingRelated] = useState(true);
-  const [relatedEvents, setRelatedEvents] = useState([]);
-  const [relatedVisitorCenters, setRelatedVisitorCenters] = useState([]);
-  const [transitRoutes, setTransitRoutes] = useState([]);
-  const [loadingTransit, setLoadingTransit] = useState(false);
-
-  // Resolve and fetch the item
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
-      setLoading(true);
+      setLoadingSpace(true);
       try {
-        let id = isNumeric(parkName) ? parkName : await findSpaceIdByName(parkName);
-        if (!id) throw new Error("not found");
-        const data = await fetchSpaceById(id);
-        if (!cancelled) setModel(data);
+        if (!spaceId) throw new Error("not found");
+        const data = await fetchSpaceById(spaceId);
+        if (!cancelled) setSpace(data);
       } catch {
-        if (!cancelled) setModel(null);
+        if (!cancelled) setSpace(null);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadingSpace(false);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [parkName]);
+  }, [spaceId]);
 
-  // Load related (only once we know the parkcode)
-  useEffect(() => {
-    let cancelled = false;
-
-    async function fetchAll(route, perPage = 50, maxPages = 50) {
-      const all = [];
-      for (let page = 1; page <= maxPages; page += 1) {
-        const res = await fetch(`${API_BASE}/api/${route}?page=${page}&per_page=${perPage}`);
-        if (!res.ok) break;
-        const json = await res.json();
-        const items = Array.isArray(json?.items) ? json.items : [];
-        if (!items.length) break;
-        all.push(...items);
-        if (json.page >= json.total_pages) break;
-      }
-      return all;
-    }
-
-    (async () => {
-      if (!model?.parkcode) {
-        setRelatedEvents([]);
-        setRelatedVisitorCenters([]);
-        setLoadingRelated(false);
-        return;
-      }
-
-      setLoadingRelated(true);
-      const [evAll, vcAll] = await Promise.all([
-        fetchAll("activities-events"),
-        fetchAll("visitor-centers"),
-      ]);
-
-      const code = (model.parkcode || "").toString().trim().toLowerCase();
-      const eventsForPark = evAll
-        .filter((ev) => (ev.parkcode || "").toString().trim().toLowerCase() === code)
-        .sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
-
-      const vcsForPark = vcAll
-        .filter((vc) => (vc.parkcode || "").toString().trim().toLowerCase() === code)
-        .sort((a, b) => (a?.name || "").localeCompare(b?.name || ""));
-
-      if (!cancelled) {
-        setRelatedEvents(eventsForPark);
-        setRelatedVisitorCenters(vcsForPark);
-        setLoadingRelated(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [model?.parkcode]);
-
-  // Load transit routes when coordinates are available
-  useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      if (!model?.latitude || !model?.longitude || model.latitude === null || model.longitude === null || 
-           model.latitude === "N/A" || model.longitude === "N/A") {
-        setTransitRoutes([]);
-        return;
-      }
-
-      const lat = model.latitude;
-      const lon = model.longitude;
-      setLoadingTransit(true);
-      try {
-        const routes = await fetchNearbyRoutes(lat, lon, 1000); // 1000m radius
-        if (!cancelled) {
-          setTransitRoutes(routes);
-        }
-      } catch (error) {
-        console.error('Error loading transit routes:', error);
-        if (!cancelled) {
-          setTransitRoutes([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingTransit(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [model?.latitude, model?.longitude]);
-
-  // ---- Render ----
-  if (loading) {
+  if (loadingSpace) {
     return (
       <>
-        <div className="container py-5 text-center"><p>Loading…</p></div>
+        <div className="container py-5 text-center">
+          <div className="spinner-border" role="status" />
+          <p>Loading green spaces…</p>
+        </div>
       </>
     );
   }
 
-  if (!model) {
+  if (!space) {
     return (
       <>
-        <div className="container py-5"><p>No park found.</p></div>
+        <div className="container py-5"><p>No green spaces found.</p></div>
       </>
     );
   }
 
-  const activities = textOrNA(model.activities).split(",").map((x) => x.trim()).filter(Boolean);
-  const topics = textOrNA(model.topics).split(",").map((x) => x.trim()).filter(Boolean);
+  const relatedCenters = space?.related?.visitor_centers || [];
+  const relatedEvents = space?.related?.events || [];
+  const phone =
+    space.contactphone && space.contactphone !== "N/A" ? space.contactphone : null;
+  const email =
+    space.contactemail && space.contactemail !== "N/A" ? space.contactemail : null;
+  const activities = (space.activities || "").split(",").map((x) => x.trim()).filter(Boolean) || "N/A";
+  const topics = (space.topics || "").split(",").map((x) => x.trim()).filter(Boolean) || "N/A";
 
   return (
     <>
       <div className="container py-5">
-        <h1>{model.name}</h1>
-        <p><strong>Address:</strong> {textOrNA(model.address)}</p>
-        <p><strong>States:</strong> {textOrNA(model.state)}</p>
-        <p><strong>Cost:</strong> {textOrNA(model.entrance_fees)}</p>
-        <p><strong>Hours of Operation:</strong> <pre style={{ margin: 0 }}>{textOrNA(model.hours) || "See website for details"}</pre></p>
-        <p><strong>Phone Number: </strong>{model.contactphone ? <a href={`tel:${model.contactphone}`}>{model.contactphone}</a> : "N/A"}</p>
-        <p><strong>Email Address: </strong>{model.contactemail ? <a href={`mailto:${model.contactemail}`}>{model.contactemail}</a> : "N/A"}</p>
+        <h1>{space.name}</h1>
+        <p><strong>Address:</strong> {space.address || "N/A"}</p>
+        <p><strong>States:</strong> {space.state || "N/A"}</p>
+        <p><strong>Cost:</strong> {space.entrance_fees  || "N/A"}</p>
+        <p><strong>Hours of Operation:</strong> <pre style={{ margin: 0 }}>{space.hours || "See website for details"}</pre></p>
+        <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
+        <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
 
         <p>
           <strong>Website:</strong>{" "}
-          {safeUrl(model.url)
-            ? <a href={safeUrl(model.url)} target="_blank" rel="noreferrer">Click here</a>
+          {space.url
+            ? <a href={space.url} target="_blank" rel="noreferrer">Click here</a>
             : "N/A"}
         </p>
 
         <hr />
         <h4 className="mt-4">Events at this Park</h4>
-        {loadingRelated ? (
-          <p>Loading related events…</p>
-        ) : relatedEvents.length > 0 ? (
+        {relatedEvents.length > 0 ? (
           <ul className="list-unstyled">
             {relatedEvents.map((ev) => (
               <li key={ev.id} className="mb-2">
                 {ev.date ? <span className="ms-2 text-muted">{ev.date}</span> : null}{": "}
-                <Link to={`/models/activities_events/instances/${encodeURIComponent(ev.id)}`} className="btn btn-outline-primary btn-sm">
+                <Link to={`/models/activities_events/instances/${ev.id}`} className="btn btn-outline-primary btn-sm">
                   {ev.name}
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p><strong>No events listed for this park.</strong></p>
+          <p><strong>No events listed for this green space.</strong></p>
         )}
 
         <h4 className="mt-4">Visitor Centers</h4>
-        {loadingRelated ? (
-          <p>Loading visitor centers…</p>
-        ) : relatedVisitorCenters.length > 0 ? (
+        {relatedCenters.length > 0 ? (
           <ul className="list-unstyled">
-            {relatedVisitorCenters.map((vc) => (
+            {relatedCenters.map((vc) => (
               <li key={vc.id} className="mb-2">
-                <Link to={`/models/visitor_centers/instances/${encodeURIComponent(vc.id)}`} className="btn btn-outline-secondary btn-sm">
+                <Link
+                  to={`/models/visitor_centers/instances/${vc.id}`}
+                  className="btn btn-outline-secondary btn-sm"
+                >
                   {vc.name}
                 </Link>
-                {vc.address ? <span className="ms-2 text-muted">{vc.address}</span> : null}
+                {vc.address ? <span className="ms-2 text-muted">{vc.address}</span> : ""}
               </li>
             ))}
           </ul>
         ) : (
-          <p><strong>No visitor centers listed for this park.</strong></p>
+          <p><strong>No visitor centers listed for this green space.</strong></p>
         )}
 
         <hr />
-        { model.latitude && model.longitude && model.latitude !== "N/A" && model.longitude !== "N/A" ? (
-          <ForecastCard lat={model.latitude} lon={model.longitude} />
+        { space.latitude && space.longitude && space.latitude !== "N/A" && space.longitude !== "N/A" ? (
+          <ForecastCard lat={space.latitude} lon={space.longitude} />
         ) : (
           <div className="alert alert-warning mt-3">No forecast available for this green space.</div>
         )}
 
         <hr />
         <h4>Description</h4>
-        <p>{textOrNA(model.description)}</p>
+        <p>{space.description  || "N/A"}</p>
 
         <hr />
         <h4>Activities</h4>
@@ -274,59 +150,26 @@ export default function Green_Space_Instance() {
 
         <hr />
         <h4>Directions</h4>
-        <p><strong>Information:</strong> {textOrNA(model.directions)}</p>
+        <p><strong>Information:</strong> {space.directions || "N/A"}</p>
         <p>
           <strong>Link:</strong>{" "}
-          {safeUrl(model.directionsurl)
-            ? <a href={safeUrl(model.directionsurl)} target="_blank" rel="noreferrer">Click here</a>
+          {space.directionsurl
+            ? <a href={space.directionsurl} target="_blank" rel="noreferrer">Click here</a>
             : "N/A"}
         </p>
 
         <hr />
-        <h4 className="mt-4">Nearby Transit Routes</h4>
-        {loadingTransit ? (
-          <p>Loading transit routes…</p>
-        ) : transitRoutes.length > 0 ? (
-          <div className="row">
-            {transitRoutes.slice(0, 10).map((route) => (
-              <div key={route.id} className="col-md-6 col-lg-4 mb-3">
-                <div className="card h-100">
-                  <div className="card-body">
-                    <h6 className="card-title">
-                      {route.route_short_name && route.route_long_name
-                        ? `${route.route_short_name} - ${route.route_long_name}`
-                        : route.route_long_name || route.route_short_name || 'Unnamed Route'}
-                    </h6>
-                    <p className="card-text">
-                      <small className="text-muted">
-                        Route Type: {getRouteTypeName(route.route_type)}
-                      </small>
-                    </p>
-                    {route.agency && (
-                      <p className="card-text">
-                        <small className="text-muted">
-                          Agency: {route.agency.agency_name}
-                        </small>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p><strong>No transit routes found within 1km of this green space.</strong></p>
-        )}
+        <TransitRoutes model={space} />
 
         <hr />
         <br />
 
-        {(model.image && model.image !== "N/A") || (model.mapurl && model.mapurl !== "N/A") ? (
+        {(space.image && space.image !== "N/A") || (space.mapurl && space.mapurl !== "N/A") ? (
           <Media
-            showImg={{ display: model.image ? "block" : "none" }}
-            showMap={{ display: model.mapurl ? "block" : "none" }}
-            imgSrc={model.image && model.image !== "N/A" ? model.image : ""}
-            mapSrc={model.mapurl && model.mapurl !== "N/A" ? model.mapurl : ""}
+            showImg={{ display: space.image ? "block" : "none" }}
+            showMap={{ display: space.mapurl ? "block" : "none" }}
+            imgSrc={space.image && space.image !== "N/A" ? space.image : ""}
+            mapSrc={space.mapurl && space.mapurl !== "N/A" ? space.mapurl : ""}
           />
         ) : (
           <div className="alert alert-info">
@@ -335,10 +178,7 @@ export default function Green_Space_Instance() {
         )}
       </div>
 
-      <Reviews
-        targetType="green_space"
-        targetId={model.id}
-      />
+      <Reviews targetType="green_space" targetId={space.id} />
 
       <div className="mt-4">
         <Link to="/models/green_spaces" className="btn btn-secondary me-2">← Back to Green Spaces</Link>
@@ -348,3 +188,5 @@ export default function Green_Space_Instance() {
     </>
   );
 }
+
+export default Green_Space_Instance;

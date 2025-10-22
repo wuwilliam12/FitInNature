@@ -6,6 +6,9 @@ from .db import db
 from .api import api_bp
 from .auth import auth_bp
 import logging
+from flask_migrate import Migrate
+
+migrate = Migrate()
 
 # Enable logging
 logging.basicConfig(level=logging.DEBUG)
@@ -22,6 +25,7 @@ def create_app():
     print("Initializing database...")
     db.init_app(app)
     CORS(app)
+    migrate.init_app(app, db)
 
     print("Registering API blueprint...")
     app.register_blueprint(api_bp, url_prefix='/api')
@@ -36,13 +40,8 @@ def create_app():
     @app.route("/")
     def home():
         print("Home route called")
-        return "Hello I Am Here!"
-
-    @app.route("/whois/<name>")
-    def whois(name):
-        print(f"WhoIs route called with name: {name}")
-        return "Hello, " + name + ", that is your name!"
-
+        return "Home"
+    
     with app.app_context():
         print("Database initialized (tables should already exist)")
         db.create_all()  # create tables for non-seeded models

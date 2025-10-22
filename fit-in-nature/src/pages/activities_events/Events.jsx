@@ -8,7 +8,6 @@ function Events() {
 
   const perPage = 15;
 
-  // 1) Initialize from URL (fallbacks)
   const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
   const initialSort = searchParams.get("sort") || "date a-z";
 
@@ -72,15 +71,19 @@ function Events() {
 
         if (ready) {
           if (cancelled) return;
+          const items = json.items || [];
+          const tp = json.total_pages || 1;
+          const ti = json.total_items || 0;
+
           setEvents(items);
-          setTotalPages(tp || 1);
-          setTotalItems(ti || 0);
-          if (page > (tp || 1)) setPage(tp || 1);
+          setTotalPages(tp);
+          setTotalItems(ti);
+          if (page > tp) setPage(tp);
           setLoading(false);
           return; // stop polling
         }
       } catch (e) {
-        // Network/5xx while DB warms up: keep polling
+        // Network/5xx while DB warms up -> keep polling
         // console.debug("poll error (will retry):", e);
       }
 
@@ -110,7 +113,7 @@ function Events() {
             <div className="spinner-border" role="status">
               <span className="visually-hidden">Loading...</span>
             </div>
-            <p>Loading events...</p>
+            <p>Loading activities/events...</p>
           </div>
         ) : (
           <>

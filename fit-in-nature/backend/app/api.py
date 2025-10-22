@@ -1,7 +1,8 @@
 from flask import Blueprint, jsonify, request
 from .models import GreenSpace, VisitorCenter, ActivityEvent, Review
-from sqlalchemy import or_, and_, case
-import json, re, ast
+from sqlalchemy import or_, and_
+import json, ast
+from sqlalchemy.orm import selectinload
 
 api_bp = Blueprint("api", __name__)
 
@@ -20,7 +21,9 @@ def api_root():
 
 # TODO check code
 # ---------- HELPERS ----------
-def _gs_min(gs):
+def get_gs(gs):
+    if not gs:
+        return None
     return None if not gs else {
         "id": gs.id,
         "name": gs.name,
@@ -29,7 +32,9 @@ def _gs_min(gs):
         "frontend_url": f"/models/green_spaces/instances/{gs.id}",
     }
 
-def _vc_min(vc):
+def get_vc(vc):
+    if not vc:
+        return None
     return {
         "id": vc.id,
         "name": vc.name,
@@ -38,18 +43,19 @@ def _vc_min(vc):
         "frontend_url": f"/models/visitor_centers/instances/{vc.id}",
     }
 
-def _ae_min(ae, park_name=None):
+def get_ae(ae):
+    if not ae:
+        return None
     return {
         "id": ae.id,
         "name": ae.name,
         "parkcode": ae.parkcode,
-        "relatedPark": park_name,
+        "date": ae.date.isoformat() if ae.date else None,
         "frontend_url": f"/models/activities_events/instances/{ae.id}",
     }
 
-def _has_digit(col):
+def has_digit(col):
     return or_(*[col.ilike(f"%{d}%") for d in "0123456789"])
-
 
 def format_hours(hours):
     """
@@ -119,24 +125,29 @@ def order_by_nulls_last(q, col, direction: str, id_col):
     else:
         return q.order_by(is_null_key.asc(), col.asc(),  id_col.asc())
 
-# TODO check codev
+# TODO check code
 # ---------- GREEN SPACES ----------
 @api_bp.route("/green-spaces", methods=["GET"])
 def get_green_spaces():
     item_id = request.args.get("id", type=int)
     include_related = request.args.get("include_related", "0") in ("1", "true", "True")
 
-    # ---- SINGLE ITEM (FIXED) ----
     if item_id is not None:
-        gs = GreenSpace.query.get_or_404(item_id)
+        q = GreenSpace.query
+        if include_related:
+            q = q.options(
+                selectinload(GreenSpace.activities_events),
+                selectinload(GreenSpace.visitor_centers),
+            )
+        gs = q.get_or_404(item_id)
 
         item = {
             "id": gs.id,
             "name": gs.name,
             "type": gs.type,
             "parkcode": gs.parkcode,
-            "latitude": gs.latitude, 
-            "longitude": gs.longitude, 
+            "latitude": gs.latitude,
+            "longitude": gs.longitude,
             "mapurl": gs.mapurl,
             "address": gs.address,
             "state": gs.state,
@@ -159,11 +170,11 @@ def get_green_spaces():
         }
 
         if include_related:
-            evs = ActivityEvent.query.filter(ActivityEvent.parkcode == gs.parkcode).all()
-            vcs = VisitorCenter.query.filter(VisitorCenter.parkcode == gs.parkcode).all()
+            evs = gs.activities_events or []
+            vcs = gs.visitor_centers or []
             item["related"] = {
-                "events": [_ae_min(e, park_name=gs.name) for e in evs],
-                "visitor_centers": [_vc_min(vc) for vc in vcs],
+                "events": [get_ae(e) for e in evs if e],
+                "visitor_centers": [get_vc(vc) for vc in vcs if vc],
             }
 
         return jsonify(item), 200
@@ -189,7 +200,7 @@ def get_green_spaces():
         q = q.filter(
             and_(
                 ~GreenSpace.entrance_fees.ilike("%free%"),
-                _has_digit(GreenSpace.entrance_fees),
+                has_digit(GreenSpace.entrance_fees),
             )
         )
 
@@ -229,11 +240,11 @@ def get_green_spaces():
             "updated_at": gs.updated_at.isoformat() if gs.updated_at else None,
         }
         if include_related:
-            evs = ActivityEvent.query.filter(ActivityEvent.parkcode == gs.parkcode).all()
-            vcs = VisitorCenter.query.filter(VisitorCenter.parkcode == gs.parkcode).all()
+            evs = gs.activities_events or []
+            vcs = gs.visitor_centers or []
             obj["related"] = {
-                "events": [_ae_min(e, park_name=gs.name) for e in evs],
-                "visitor_centers": [_vc_min(vc) for vc in vcs],
+                "events": [get_ae(e) for e in evs if e],
+                "visitor_centers": [get_vc(vc) for vc in vcs if vc],
             }
         items.append(obj)
 
@@ -245,6 +256,7 @@ def get_green_spaces():
         "total_items": pagination.total
     }), 200
 
+
 # TODO check code
 # ---------- VISITOR CENTERS ----------
 @api_bp.route("/visitor-centers", methods=["GET"])
@@ -253,23 +265,29 @@ def get_visitor_centers():
     include_related = request.args.get("include_related", "0") in ("1", "true", "True")
 
     if item_id is not None:
-        vc = VisitorCenter.query.get_or_404(item_id)
-        gs = GreenSpace.query.filter(GreenSpace.parkcode == vc.parkcode).first()
+        q = VisitorCenter.query
+        if include_related:
+            q = q.options(
+                selectinload(VisitorCenter.green_spaces),
+                selectinload(VisitorCenter.activities_events),
+            )
+        vc = q.get_or_404(item_id)
 
         name = vc.name
-        if (name == "Visitor Center" and gs):
-            name = f"{gs.name} Visitor Center"
+        park = (vc.green_spaces or [None])[0]
+        if name == "Visitor Center" and park:
+            name = f"{park.name} Visitor Center"
 
         item = {
             "id": vc.id,
             "name": name,
-            "location": gs.name if gs else name,
+            "location": park.name if park else vc.location or name,
             "state": vc.state,
             "parkcode": vc.parkcode,
             "directions": vc.directions,
             "directionsurl": vc.directionsurl,
-            "latitude": vc.latitude, 
-            "longitude": vc.longitude, 
+            "latitude": vc.latitude,
+            "longitude": vc.longitude,
             "mapurl": vc.mapurl,
             "address": vc.address,
             "hours": format_hours(vc.hours),
@@ -284,18 +302,10 @@ def get_visitor_centers():
         }
 
         if include_related:
-            evs = ActivityEvent.query.filter(ActivityEvent.parkcode == vc.parkcode).all()
+            evs = vc.activities_events or []
             item["related"] = {
-                "green_space": _gs_min(gs) if gs else None,
-                "events": [
-                    {
-                        "id": e.id,
-                        "name": e.name,
-                        "date": e.date.isoformat() if e.date else None,
-                        "parkcode": e.parkcode,
-                        "frontend_url": f"/models/activities_events/instances/{e.id}",
-                    } for e in evs
-                ],
+                "green_space": get_gs(park) if park else None,
+                "events": [get_ae(e) for e in evs if e]
             }
 
         return jsonify(item), 200
@@ -357,22 +367,27 @@ def get_activities_events():
     item_id = request.args.get("id", type=int)
     include_related = request.args.get("include_related", "0") in ("1", "true", "True")
 
-    # single item
     if item_id is not None:
-        ae = ActivityEvent.query.get_or_404(item_id)
-        gs = GreenSpace.query.filter(GreenSpace.parkcode == ae.parkcode).first()
-        vcs = VisitorCenter.query.filter(VisitorCenter.parkcode == ae.parkcode).all()
-        location_value = gs.name if gs else ae.location
+        q = ActivityEvent.query
+        if include_related:
+            q = q.options(
+                selectinload(ActivityEvent.green_spaces),
+                selectinload(ActivityEvent.visitor_centers),
+            )
+        ae = q.get_or_404(item_id)
+
+        park = (ae.green_spaces or [None])[0]
+        location = park.name if park else (ae.location or None)
 
         item = {
             "id": ae.id,
             "eventid": ae.eventid,
             "parkcode": ae.parkcode,
             "name": ae.name,
-            "latitude": ae.latitude, 
-            "longitude": ae.longitude, 
+            "latitude": ae.latitude,
+            "longitude": ae.longitude,
             "mapurl": ae.mapurl,
-            "location": location_value,
+            "location": location,
             "time": ae.time,
             "date": ae.date.isoformat() if ae.date else None,
             "contactphone": ae.contactphone,
@@ -387,12 +402,14 @@ def get_activities_events():
             "created_at": ae.created_at.isoformat() if ae.created_at else None,
             "updated_at": ae.updated_at.isoformat() if ae.updated_at else None,
         }
+
         if include_related:
+            vcs = ae.visitor_centers or []
             item["related"] = {
-                "green_space": _gs_min(gs) if gs else None,
-                "visitor_centers": [_vc_min(vc) for vc in vcs],
+                "green_space": get_gs(park) if park else None,
+                "visitor_centers": [get_vc(vc) for vc in vcs if vc],
             }
-            item["relatedPark"] = gs.name if gs else None
+
         return jsonify(item), 200
 
     # list + filters
@@ -418,7 +435,7 @@ def get_activities_events():
             and_(
                 ActivityEvent.cost.isnot(None),
                 ~ActivityEvent.cost.ilike("%free%"),
-                _has_digit(ActivityEvent.cost),
+                has_digit(ActivityEvent.cost),
             )
         )
 
@@ -473,10 +490,9 @@ def get_activities_events():
         if include_related:
             vcs = VisitorCenter.query.filter(VisitorCenter.parkcode == ae.parkcode).all()
             obj["related"] = {
-                "green_space": _gs_min(gs) if gs else None,
-                "visitor_centers": [_vc_min(vc) for vc in vcs],
+                "green_space": get_gs(gs) if gs else None,
+                "visitor_centers": [get_vc(vc) for vc in vcs if vc],
             }
-            obj["relatedPark"] = gs.name if gs else None
         items.append(obj)
 
     return jsonify({

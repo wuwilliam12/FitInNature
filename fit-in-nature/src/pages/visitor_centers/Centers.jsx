@@ -6,11 +6,10 @@ function Centers() {
 
   const perPage = 15;
 
-  // 1) Initialize from URL (fallbacks if missing)
   const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
   const initialSort = searchParams.get("sort") || "name a-z";
 
-  const [visitorCenters, setVisitorCenters] = useState([]);
+  const [centers, setCenters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState(initialSort);
   const [page, setPage] = useState(initialPage);
@@ -51,14 +50,7 @@ function Centers() {
       return res.json();
     }
 
-    function isReady(json) {
-      const items = json?.items ?? [];
-      const tp = json?.total_pages ?? 1;
-      const ti = json?.total_items ?? 0;
-      return items.length > 0 || ti > 0 || tp > 1;
-    }
-
-    async function poll(delayMs = 1000) {
+    async function poll(attempt = 0, delayMs = 1000) {
       if (cancelled) return;
       setLoading(true);
 
@@ -66,14 +58,20 @@ function Centers() {
       try {
         const json = await fetchOnce({ signal: controller.signal });
 
-        if (isReady(json)) {
-          if (cancelled) return;
+        const items = json?.items ?? [];
+        const tp = json?.total_pages ?? 1;
+        const ti = json?.total_items ?? 0;
 
+        // Consider "ready" when there is any data (or pages > 1).
+        const ready = items.length > 0 || ti > 0 || tp > 1;
+
+        if (ready) {
+          if (cancelled) return;
           const items = json.items || [];
           const tp = json.total_pages || 1;
           const ti = json.total_items || 0;
 
-          setVisitorCenters(items);
+          setCenters(items);
           setTotalPages(tp);
           setTotalItems(ti);
           if (page > tp) setPage(tp);
@@ -81,13 +79,13 @@ function Centers() {
           return; // stop polling
         }
       } catch (e) {
-        // Network/server error while backend warms up — keep polling
-        // console.debug("centers poll retry:", e);
+        // Network/5xx while DB warms up -> keep polling
+        // console.debug("poll error (will retry):", e);
       }
 
-      // Backoff and retry (cap at 10s)
-      const nextDelay = Math.min(10000, Math.floor(delayMs * 1.6));
-      timerId = setTimeout(() => poll(nextDelay), nextDelay);
+      // schedule next try with backoff
+      const nextDelay = Math.min(10000, Math.floor(delayMs * 1.6)); // cap at 10s
+      timerId = setTimeout(() => poll(attempt + 1, nextDelay), nextDelay);
     }
 
     poll();
@@ -133,7 +131,7 @@ function Centers() {
             </div>
 
             <div className="row">
-              {visitorCenters.map((vc) => {
+              {centers.map((vc) => {
                 const phone = vc.contactphone && vc.contactphone !== "N/A" ? vc.contactphone : null;
                 const email = vc.contactemail && vc.contactemail !== "N/A" ? vc.contactemail : null;
 
@@ -150,7 +148,7 @@ function Centers() {
                         </ul>
                       </div>
                       <div className="card-footer text-center">
-                        <Link to={`/models/visitor_centers/instances/${encodeURIComponent(vc.id)}`} className="btn btn-primary">
+                        <Link to={`/models/visitor_centers/instances/${vc.id}`} className="btn btn-primary">
                           View {vc.name}
                         </Link>
                       </div>

@@ -161,13 +161,13 @@ function App() {
                       <Route path="/about" element={<About />} />
 
                       <Route path="/models/visitor_centers" element={<Centers />} />
-                      <Route path="/models/visitor_centers/instances/:visitorCenterName" element={<Centers_Instance />} />
+                      <Route path="/models/visitor_centers/instances/:centerId" element={<Centers_Instance />} />
 
                       <Route path="/models/green_spaces" element={<Green_Spaces />} />
-                      <Route path="/models/green_spaces/instances/:parkName" element={<Green_Space_Instance />} />
+                      <Route path="/models/green_spaces/instances/:spaceId" element={<Green_Space_Instance />} />
 
                       <Route path="/models/activities_events" element={<Events />} />
-                      <Route path="/models/activities_events/instances/:eventName" element={<Event_Instance />} />
+                      <Route path="/models/activities_events/instances/:eventId" element={<Event_Instance />} />
 
                       {/* Protected routes */}
                       <Route
