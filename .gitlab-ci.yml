@@ -46,9 +46,7 @@ backend_tests:
   before_script:
     - python --version
     - pip install --upgrade pip
-    # sanitize requirements: drop lines that reference local files or editable installs
-    - awk '!/(@ file:\/\/|^ *-e +|^ *\/|^file:\/\/|\/private\/|\/Users\/)/' fit-in-nature/backend/requirements.txt > fit-in-nature/backend/requirements.ci.txt
-    - pip install -r fit-in-nature/backend/requirements.txt
+    - pip install -r fit-in-nature/backend/requirements.ci.txt
     - cd fit-in-nature/backend
   script:
     - pytest -q tests --maxfail=1 --disable-warnings --junitxml=../results/backend-tests.xml
