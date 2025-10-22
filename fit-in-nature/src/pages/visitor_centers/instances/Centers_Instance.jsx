@@ -88,7 +88,7 @@ function Centers_Instance() {
         </p>
 
         <hr />
-        <h4 className="mt-4">Related Park</h4>
+        <h4 className="mt-4">Related Green Space</h4>
         <div className="mt-3">
           {relatedPark ? (
             <p>
@@ -105,7 +105,7 @@ function Centers_Instance() {
           )}
         </div>
 
-        <h4 className="mt-4">Related Events</h4>
+        <h4 className="mt-4">Related Activities/Events</h4>
         {relatedEvents.length > 0 ? (
           <ul className="list-unstyled">
             {relatedEvents.map((ev) => (
@@ -118,7 +118,7 @@ function Centers_Instance() {
             ))}
           </ul>
         ) : (
-          <p><strong>No events listed for this visitor center.</strong></p>
+          <p><strong>No activitie/events listed for this visitor center.</strong></p>
         )}
 
         <hr />
@@ -166,18 +166,28 @@ function Centers_Instance() {
 
         <hr />
         <br />
-        {(center.image && center.image !== "N/A") || (center.mapurl && center.mapurl !== "N/A") ? (
+        {center.image && center.image !== "N/A" ? (
           <Media
             showImg={{ display: center.image ? "block" : "none" }}
-            showMap={{ display: center.mapurl ? "block" : "none" }}
             imgSrc={center.image && center.image !== "N/A" ? center.image : ""}
+          />
+        ) : (
+          <div className="alert alert-info">
+            <p>No image available for this visitor center.</p>
+          </div>
+        )}
+        
+        {center.mapurl && center.mapurl !== "N/A" ? (
+          <Media
+            showMap={{ display: center.mapurl ? "block" : "none" }}
             mapSrc={center.mapurl && center.mapurl !== "N/A"  ? center.mapurl : ""}
           />
         ) : (
           <div className="alert alert-info">
-            <p>No image and/or map available for this green space.</p>
+            <p>No map available for this visitor center.</p>
           </div>
         )}
+
       </div>
 
       <div className="mt-4">
@@ -188,7 +198,7 @@ function Centers_Instance() {
           View Green Spaces
         </Link>
         <Link to="/models/activities_events" className="btn btn-info">
-          View Activities & Events
+          View Activities / Events
         </Link>
       </div>
     </>

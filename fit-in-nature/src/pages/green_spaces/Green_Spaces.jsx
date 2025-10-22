@@ -117,7 +117,7 @@ function Green_Spaces() {
             {/* controls */}
             <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
               <p className="mb-3 mb-md-0">
-                <strong>Total parks:</strong> {totalItems}
+                <strong>Total green spaces:</strong> {totalItems}
               </p>
 
               <div>

@@ -4,8 +4,11 @@ function Media({ showMap, mapSrc, showImg, imgSrc }) {
   return (
     <>
         {/* Image section */}
-        <div className="images" style={showImg}>
-            <h3 className='text-center'>Images:</h3>
+        {showImg ? (
+          <div className="images" style={showImg}>
+            <h3 className='text-center'>Image:</h3>
+            {/* <p>{showImg.display}</p>
+            <p>{showMap.display}</p> */}
             <img
             width="100%"
             src={imgSrc}
@@ -14,11 +17,16 @@ function Media({ showMap, mapSrc, showImg, imgSrc }) {
 
             <br></br>
             <br></br>
-        </div>
-
+          </div>
+        ) : (
+          <p></p>
+        )
+        }
+        
         {/* Map section */}
-        <div className="map" style={showMap}>
-            <h3 className='text-center'>Location:</h3>
+        {showMap ? (
+          <div className="map" style={showMap}>
+            <h3 className='text-center'>Map:</h3>
             <iframe
               width="100%"
               height="650px"
@@ -31,7 +39,12 @@ function Media({ showMap, mapSrc, showImg, imgSrc }) {
 
             <br></br>
             <br></br>
-        </div>
+          </div>
+        ) : (
+          <p></p>
+        )
+        }
+        
     </>
   );
 }

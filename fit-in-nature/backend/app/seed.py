@@ -47,7 +47,9 @@ def extract_lat_lng(data):
     elif data.get("latLong"):
         lat = data.get("latLong")[0][:4]
         lng = data.get("latLong")[1][:4]
-    
+    if len(lat) < 1 or len(lng) < 1:
+        lat = lng = "N/A"
+        
     mapurl = "N/A"
     if lat != "N/A" and lng != "N/A":
         mapurl = "https://www.google.com/maps?q=" + str(lat) + "," + str(lng) + "&z=14&output=embed"
@@ -65,6 +67,8 @@ def extract_image(imagesurls):
         image = imagesurls[0].get("url")
     if image[0] == "/":
         image = "https://www.nps.gov" + image
+    if len(image) < 1:
+        image = "N/A"
     return image
 
 def is_incomplete(data: list, threshold: int = 0) -> bool:

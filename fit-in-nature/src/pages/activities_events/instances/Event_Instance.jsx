@@ -89,7 +89,7 @@ function Event_Instance() {
         <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
 
         <hr />
-        <h4 className="mt-4">Hosting Park</h4>
+        <h4 className="mt-4">Related Green Space</h4>
         <div className="mt-3">
           {relatedPark ? (
             <p>
@@ -106,7 +106,7 @@ function Event_Instance() {
           )}
         </div>
 
-        <h4 className="mt-4">Visitor Centers</h4>
+        <h4 className="mt-4">Related Visitor Centers</h4>
         {relatedCenters.length > 0 ? (
           <ul className="list-unstyled">
             {relatedCenters.map((vc) => (
@@ -131,7 +131,7 @@ function Event_Instance() {
             {event.date === today && event.latitude && event.longitude && event.latitude !== "N/A" && event.longitude !== "N/A" ? (
               <ForecastCard lat={event.latitude} lon={event.longitude} />
             ) : (
-              <div className="alert alert-warning mt-3">No forecast available for this event.</div>
+              <div className="alert alert-warning mt-3">No forecast available for this activity/event.</div>
             )}
           </div>
         ) : (
@@ -162,17 +162,27 @@ function Event_Instance() {
         <TransitRoutes model={event} />
 
         <hr />
+        
         <br />
-        {(event.image && event.image !== "N/A") || (event.mapurl && event.mapurl !== "N/A") ? (
+        {event.image && event.image !== "N/A" ? (
           <Media
             showImg={{ display: event.image ? "block" : "none" }}
-            showMap={{ display: event.mapurl ? "block" : "none" }}
             imgSrc={event.image && event.image !== "N/A" ? event.image : ""}
-            mapSrc={event.mapurl && event.mapurl !== "N/A" ? event.mapurl : ""}
           />
         ) : (
           <div className="alert alert-info">
-            <p>No image and/or map available for this event.</p>
+            <p>No image available for this activity/event.</p>
+          </div>
+        )}
+        
+        {event.mapurl && event.mapurl !== "N/A" ? (
+          <Media
+            showMap={{ display: event.mapurl ? "block" : "none" }}
+            mapSrc={event.mapurl && event.mapurl !== "N/A"  ? event.mapurl : ""}
+          />
+        ) : (
+          <div className="alert alert-info">
+            <p>No map available for this activity/event.</p>
           </div>
         )}
       </div>
@@ -181,7 +191,7 @@ function Event_Instance() {
 
       <div className="mt-4">
         <Link to="/models/activities_events" className="btn btn-secondary me-2">
-          ← Back to Activities & Events
+          ← Back to Activities / Events
         </Link>
         <Link to="/models/green_spaces" className="btn btn-info">
           View Green Spaces

@@ -90,7 +90,7 @@ function Green_Space_Instance() {
         </p>
 
         <hr />
-        <h4 className="mt-4">Events at this Park</h4>
+        <h4 className="mt-4">Related Activities/Events</h4>
         {relatedEvents.length > 0 ? (
           <ul className="list-unstyled">
             {relatedEvents.map((ev) => (
@@ -103,10 +103,10 @@ function Green_Space_Instance() {
             ))}
           </ul>
         ) : (
-          <p><strong>No events listed for this green space.</strong></p>
+          <p><strong>No activities/events listed for this green space.</strong></p>
         )}
 
-        <h4 className="mt-4">Visitor Centers</h4>
+        <h4 className="mt-4">Related Visitor Centers</h4>
         {relatedCenters.length > 0 ? (
           <ul className="list-unstyled">
             {relatedCenters.map((vc) => (
@@ -163,19 +163,28 @@ function Green_Space_Instance() {
 
         <hr />
         <br />
-
-        {(space.image && space.image !== "N/A") || (space.mapurl && space.mapurl !== "N/A") ? (
+        {space.image && space.image !== "N/A" ? (
           <Media
             showImg={{ display: space.image ? "block" : "none" }}
-            showMap={{ display: space.mapurl ? "block" : "none" }}
             imgSrc={space.image && space.image !== "N/A" ? space.image : ""}
-            mapSrc={space.mapurl && space.mapurl !== "N/A" ? space.mapurl : ""}
           />
         ) : (
           <div className="alert alert-info">
-            <p>No image and/or map available for this green space.</p>
+            <p>No image available for this green space.</p>
           </div>
         )}
+        
+        {space.mapurl && space.mapurl !== "N/A" ? (
+          <Media
+            showMap={{ display: space.mapurl ? "block" : "none" }}
+            mapSrc={space.mapurl && space.mapurl !== "N/A"  ? space.mapurl : ""}
+          />
+        ) : (
+          <div className="alert alert-info">
+            <p>No map available for this green space.</p>
+          </div>
+        )}
+
       </div>
 
       <Reviews targetType="green_space" targetId={space.id} />
@@ -183,7 +192,7 @@ function Green_Space_Instance() {
       <div className="mt-4">
         <Link to="/models/green_spaces" className="btn btn-secondary me-2">← Back to Green Spaces</Link>
         <Link to="/models/visitor_centers" className="btn btn-success me-2">View Visitor Centers</Link>
-        <Link to="/models/activities_events" className="btn btn-info">View Activities & Events</Link>
+        <Link to="/models/activities_events" className="btn btn-info">View Activities / Events</Link>
       </div>
     </>
   );
