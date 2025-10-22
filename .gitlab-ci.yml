@@ -1,4 +1,4 @@
-stages: [build, deploy]
+stages: [build, test, deploy]
 
 variables:
   AWS_PAGER: ""
@@ -36,12 +36,32 @@ build:
     paths:
       - fit-in-nature/build
     expire_in: 1 week
-  
-# ---------- FRONTEND ----------
+
+# ---------- POSTMAN API TESTS ----------
+api_tests:
+  stage: test
+  image: postman/newman:latest
+  needs: [build]
+  script:
+    - echo "Running Postman API tests..."
+    - newman run fit-in-nature/src/postmantests/55085_05_postman_collection.json \
+        --env-var "baseUrl=https://cs373-backend.fitinnature.me" \
+        --reporters cli,junit \
+        --reporter-junit-export results/newman-results.xml
+  artifacts:
+    when: always
+    paths:
+      - results/newman-results.xml
+    reports:
+      junit: results/newman-results.xml
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"
+
+# ---------- FRONTEND DEPLOY ----------
 deploy_frontend:
   stage: deploy
   image: alpine:3.20
-  needs: [build]
+  needs: [build, api_tests]
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
@@ -75,10 +95,11 @@ deploy_frontend:
         sleep $((2**tries))  # 2,4,8,16,32,64s
       done
 
-# ---------- BACKEND ----------
+# ---------- BACKEND DEPLOY ----------
 backend_deploy:
   stage: deploy
   image: alpine:3.20
+  needs: [api_tests]
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
