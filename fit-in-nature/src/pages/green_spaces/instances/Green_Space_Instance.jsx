@@ -64,10 +64,6 @@ function Green_Space_Instance() {
 
   const relatedCenters = space?.related?.visitor_centers || [];
   const relatedEvents = space?.related?.events || [];
-  const phone =
-    space.contactphone && space.contactphone !== "N/A" ? space.contactphone : null;
-  const email =
-    space.contactemail && space.contactemail !== "N/A" ? space.contactemail : null;
   const activities = (space.activities || "").split(",").map((x) => x.trim()).filter(Boolean) || "N/A";
   const topics = (space.topics || "").split(",").map((x) => x.trim()).filter(Boolean) || "N/A";
 
@@ -77,10 +73,10 @@ function Green_Space_Instance() {
         <h1>{space.name}</h1>
         <p><strong>Address:</strong> {space.address || "N/A"}</p>
         <p><strong>States:</strong> {space.state || "N/A"}</p>
-        <p><strong>Cost:</strong> {space.entrance_fees  || "N/A"}</p>
+        <p><strong>Cost:</strong> {space.cost  || "N/A"}</p>
         <p><strong>Hours of Operation:</strong> <pre style={{ margin: 0 }}>{space.hours || "See website for details"}</pre></p>
-        <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
-        <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
+        <p><strong>Phone Number: </strong>{space.contactphone !== "N/A" ? <a href={`tel:${space.contactphone}`}>{space.contactphone}</a> : "N/A"}</p>
+        <p><strong>Email Address: </strong>{space.contactemail !== "N/A" ? <a href={`mailto:${space.contactemail}`}>{space.contactemail}</a> : "N/A"}</p>
 
         <p>
           <strong>Website:</strong>{" "}

@@ -7,6 +7,7 @@ from .api import api_bp
 from .auth import auth_bp
 import logging
 from flask_migrate import Migrate
+from .relate import backfill_relationships
 
 migrate = Migrate()
 
@@ -46,6 +47,12 @@ def create_app():
         print("Database initialized (tables should already exist)")
         db.create_all()  # create tables for non-seeded models
         print("Database initialization complete")
-
+    
+    @app.cli.command("backfill-links")
+    def backfill_links_cmd():
+        """Backfill VC↔GS, GS↔AE, VC↔AE join tables."""
+        backfill_relationships()
+        print("Relationship backfill complete.")
+    
     print("Flask app created successfully!")
     return app

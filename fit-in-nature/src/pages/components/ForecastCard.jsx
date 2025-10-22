@@ -22,7 +22,7 @@ export default function ForecastCard({ lat, lon }) {
             setState({ data: wx, status: "success", err: null });
         }
         } catch (e) {
-        if (!cancel) setState({ data: null, status: "error", err: String(e) });
+          if (!cancel) setState({ data: null, status: "error", err: String(e) });
         }
     })();
 

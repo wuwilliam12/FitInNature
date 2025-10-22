@@ -1,104 +1,17 @@
-import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import EventForm from "../components/EventForm";
 import { BookmarksIcons } from "../ProfilePage";
+import { useLoader } from "../utils/useLoader";
 
 function Events() {
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const perPage = 15;
-
-  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-  const initialSort = searchParams.get("sort") || "date a-z";
-
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState(initialSort);
-  const [page, setPage] = useState(initialPage);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
-
-  // 2) Keep URL in sync when state changes
-  useEffect(() => {
-    const next = new URLSearchParams(searchParams);
-    next.set("page", String(page));
-    next.set("sort", sortBy);
-    next.set("per_page", String(perPage)); // optional
-    if (next.toString() !== searchParams.toString()) {
-      setSearchParams(next, { replace: true });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, sortBy, perPage]);
-
-  // 3) Fetch with current page/sort (poll until data exists)
-  useEffect(() => {
-    let cancelled = false;
-    let timerId;
-
-    async function fetchOnce({ signal }) {
-      const baseUrl =
-        process.env.NODE_ENV === "production"
-          ? "https://cs373-backend.fitinnature.me"
-          : "http://localhost:8080";
-
-      const [field, dirTxt] = (sortBy || "date a-z").split(" ");
-      const params = new URLSearchParams({
-        page: String(page),
-        per_page: String(perPage),
-        sort: field, // "date" | "name" | "category"
-        order: dirTxt?.includes("z-a") ? "desc" : "asc",
-      });
-
-      const res = await fetch(`${baseUrl}/api/activities-events?${params}`, { signal });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    }
-
-    async function poll(attempt = 0, delayMs = 1000) {
-      if (cancelled) return;
-      setLoading(true);
-
-      const controller = new AbortController();
-      try {
-        const json = await fetchOnce({ signal: controller.signal });
-
-        const items = json?.items ?? [];
-        const tp = json?.total_pages ?? 1;
-        const ti = json?.total_items ?? 0;
-
-        // Consider "ready" when there is any data (or pages > 1).
-        const ready = items.length > 0 || ti > 0 || tp > 1;
-
-        if (ready) {
-          if (cancelled) return;
-          const items = json.items || [];
-          const tp = json.total_pages || 1;
-          const ti = json.total_items || 0;
-
-          setEvents(items);
-          setTotalPages(tp);
-          setTotalItems(ti);
-          if (page > tp) setPage(tp);
-          setLoading(false);
-          return; // stop polling
-        }
-      } catch (e) {
-        // Network/5xx while DB warms up -> keep polling
-        // console.debug("poll error (will retry):", e);
-      }
-
-      // schedule next try with backoff
-      const nextDelay = Math.min(10000, Math.floor(delayMs * 1.6)); // cap at 10s
-      timerId = setTimeout(() => poll(attempt + 1, nextDelay), nextDelay);
-    }
-
-    poll();
-
-    return () => {
-      cancelled = true;
-      if (timerId) clearTimeout(timerId);
-    };
-  }, [page, perPage, sortBy]);
+  const {
+    instances: events,
+    loading,
+    sortBy, setSortBy,
+    costFilter, setCostFilter,
+    page, setPage,
+    totalPages, totalItems,
+  } = useLoader({ model: "activities-events" });
 
   return (
     <>
@@ -133,13 +46,26 @@ function Events() {
                   <option value="date z-a">Date (Z–A)</option>
                   <option value="name a-z">Name (A–Z)</option>
                   <option value="name z-a">Name (Z–A)</option>
-                  <option value="category a-z">Category (A–Z)</option>
-                  <option value="category z-a">Category (Z–A)</option>
+                  <option value="type a-z">Type (A–Z)</option>
+                  <option value="type z-a">Type (Z–A)</option>
+                </select>
+
+                <label htmlFor="costFilter" className="ms-3 me-2"><strong>Cost:</strong></label>
+                <select
+                  id="costFilter"
+                  value={costFilter}
+                  onChange={(e) => { setCostFilter(e.target.value); setPage(1); }}
+                  className="form-select d-inline-block w-auto"
+                >
+                  <option value="all">All</option>
+                  <option value="free">Free</option>
+                  <option value="paid">Paid</option>
                 </select>
               </div>
             </div>
 
             <div className="row">
+              {totalItems < 1 ? <p>No activites/events found matching your search</p> : ""}
               {events.map((ev) => {
                 return (
                   <div key={ev.id} className="col-md-4 mb-4">

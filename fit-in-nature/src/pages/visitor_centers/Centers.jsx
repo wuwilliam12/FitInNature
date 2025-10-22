@@ -1,100 +1,14 @@
-import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useLoader } from "../utils/useLoader";
 
 function Centers() {
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const perPage = 15;
-
-  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-  const initialSort = searchParams.get("sort") || "name a-z";
-
-  const [centers, setCenters] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState(initialSort);
-  const [page, setPage] = useState(initialPage);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
-
-  // 2) Keep URL in sync when state changes
-  useEffect(() => {
-    const next = new URLSearchParams(searchParams);
-    next.set("page", String(page));
-    next.set("sort", sortBy);
-    next.set("per_page", String(perPage)); // optional but nice
-    // Only update if something actually changed (prevents history spam)
-    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
-  }, [page, sortBy, perPage]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // 3) Fetch with current page/sort — poll until data is ready
-  useEffect(() => {
-    let cancelled = false;
-    let timerId;
-
-    const baseUrl =
-      process.env.NODE_ENV === "production"
-        ? "https://cs373-backend.fitinnature.me"
-        : "http://localhost:8080";
-
-    async function fetchOnce({ signal }) {
-      const [field, dirTxt] = (sortBy || "name a-z").split(" "); // "name a-z"
-      const params = new URLSearchParams({
-        page: String(page),
-        per_page: String(perPage),
-        sort: field,
-        order: dirTxt?.includes("z-a") ? "desc" : "asc",
-      });
-
-      const res = await fetch(`${baseUrl}/api/visitor-centers?${params}`, { signal });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    }
-
-    async function poll(attempt = 0, delayMs = 1000) {
-      if (cancelled) return;
-      setLoading(true);
-
-      const controller = new AbortController();
-      try {
-        const json = await fetchOnce({ signal: controller.signal });
-
-        const items = json?.items ?? [];
-        const tp = json?.total_pages ?? 1;
-        const ti = json?.total_items ?? 0;
-
-        // Consider "ready" when there is any data (or pages > 1).
-        const ready = items.length > 0 || ti > 0 || tp > 1;
-
-        if (ready) {
-          if (cancelled) return;
-          const items = json.items || [];
-          const tp = json.total_pages || 1;
-          const ti = json.total_items || 0;
-
-          setCenters(items);
-          setTotalPages(tp);
-          setTotalItems(ti);
-          if (page > tp) setPage(tp);
-          setLoading(false);
-          return; // stop polling
-        }
-      } catch (e) {
-        // Network/5xx while DB warms up -> keep polling
-        // console.debug("poll error (will retry):", e);
-      }
-
-      // schedule next try with backoff
-      const nextDelay = Math.min(10000, Math.floor(delayMs * 1.6)); // cap at 10s
-      timerId = setTimeout(() => poll(attempt + 1, nextDelay), nextDelay);
-    }
-
-    poll();
-
-    return () => {
-      cancelled = true;
-      if (timerId) clearTimeout(timerId);
-    };
-  }, [page, perPage, sortBy]);
+  const {
+    instances: centers,
+    loading,
+    sortBy, setSortBy,
+    page, setPage,
+    totalPages, totalItems,
+  } = useLoader({ model: "visitor-centers" });
 
   return (
     <>
@@ -126,15 +40,15 @@ function Centers() {
                 >
                   <option value="name a-z">Name (A–Z)</option>
                   <option value="name z-a">Name (Z–A)</option>
+                  <option value="state a-z">State (A–Z)</option>
+                  <option value="state z-a">State (Z–A)</option>
                 </select>
               </div>
             </div>
 
             <div className="row">
+              {totalItems < 1 ? <p>No visitor centers found matching your search</p> : ""}
               {centers.map((vc) => {
-                const phone = vc.contactphone && vc.contactphone !== "N/A" ? vc.contactphone : null;
-                const email = vc.contactemail && vc.contactemail !== "N/A" ? vc.contactemail : null;
-
                 return (
                   <div key={vc.id} className="col-md-4 mb-4">
                     <div className="card h-100 shadow-sm">
@@ -143,8 +57,8 @@ function Centers() {
                         <ul className="list-unstyled">
                           <li><strong>State:</strong> {vc.state || "N/A"}</li>
                           <li><strong>Address:</strong> {vc.address || "N/A"}</li>
-                          <li><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</li>
-                          <li><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</li>
+                          <li><strong>Phone Number: </strong>{vc.contactphone !== "N/A" ? <a href={`tel:${vc.contactphone}`}>{vc.contactphone}</a> : "N/A"}</li>
+                          <li><strong>Email Address: </strong>{vc.contactemail !== "N/A" ? <a href={`mailto:${vc.contactemail}`}>{vc.contactemail}</a> : "N/A"}</li>
                         </ul>
                       </div>
                       <div className="card-footer text-center">

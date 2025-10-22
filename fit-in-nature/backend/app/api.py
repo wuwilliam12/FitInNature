@@ -1,8 +1,9 @@
 from flask import Blueprint, jsonify, request
 from .models import GreenSpace, VisitorCenter, ActivityEvent, Review
-from sqlalchemy import or_, and_
-import json, ast
+from sqlalchemy import func
+import ast
 from sqlalchemy.orm import selectinload
+from . import db
 
 api_bp = Blueprint("api", __name__)
 
@@ -19,7 +20,20 @@ def api_root():
         "status": "running"
     }), 200
 
-# TODO check code
+@api_bp.route("/meta", methods=["GET"])
+def meta():
+    gs = db.session.query(func.count(GreenSpace.id)).scalar() or 0
+    vc = db.session.query(func.count(VisitorCenter.id)).scalar() or 0
+    ae = db.session.query(func.count(ActivityEvent.id)).scalar() or 0
+    return jsonify({
+        "counts": {
+            "green-spaces": gs, 
+            "visitor-centers": vc, 
+            "activities-events": ae
+        },
+        "any_data": (gs + vc + ae) > 0
+    }), 200
+
 # ---------- HELPERS ----------
 def get_gs(gs):
     if not gs:
@@ -54,76 +68,60 @@ def get_ae(ae):
         "frontend_url": f"/models/activities_events/instances/{ae.id}",
     }
 
-def has_digit(col):
-    return or_(*[col.ilike(f"%{d}%") for d in "0123456789"])
-
 def format_hours(hours):
-    """
-    Reformat operating hours into a vertical list by day.
-    """
-    # 1) Parse input into a dict safely
-    if isinstance(hours, dict):
-        data = hours
-    elif isinstance(hours, str):
+    data = "N/A"
+    if (hours and hours.strip()):
         s = hours.strip()
-        # Try JSON first
         try:
-            data = json.loads(s)
-        except json.JSONDecodeError:
-            # Fall back to Python-literal dict (e.g., with single quotes)
-            try:
-                data = ast.literal_eval(s)
-            except Exception:
-                # Last resort: return the original string
-                data = {}
-    else:
-        data = {}
+            data = ast.literal_eval(s)
+        except Exception:
+            return "N/A"
 
-    # 2) Normalize keys and define display order
-    day_order = [
-        ("monday", "Mon"),
-        ("tuesday", "Tue"),
-        ("wednesday", "Wed"),
-        ("thursday", "Thu"),
-        ("friday", "Fri"),
-        ("saturday", "Sat"),
-        ("sunday", "Sun"),
-    ]
+    if not isinstance(data, dict):
+        return "N/A"
 
-    def get_val(key):
-        # Accept variants like "Mon", "mon", etc.
-        # Prefer exact lowercase full day; else look for startswith match.
-        val = None
-        if isinstance(data, dict):
-            # direct
-            val = data.get(key)
-            if val is None:
-                # try any key that starts with the same prefix (e.g., "mon", "monday")
-                for k, v in data.items():
-                    if isinstance(k, str) and k.lower().startswith(key[:3]):
-                        val = v
-                        break
-        # Clean up
-        val = (val or "").strip()
-        return val if val else "Closed"
+    days_names = [("monday", "Mon"), 
+                  ("tuesday", "Tue"), 
+                  ("wednesday", "Wed"), 
+                  ("thursday", "Thu"), 
+                  ("friday", "Fri"),
+                  ("saturday", "Sat"),
+                  ("sunday", "Sun")]
 
-    items = [(abbr, get_val(full)) for full, abbr in day_order]
+    formatted_hours = []
+    for full, abbr in days_names:
+        times = data.get(full) if data.get(full) else data.get(abbr)
+        if (times):
+            formatted_hours += [(abbr, times.strip())]
+        else:
+            formatted_hours += [(abbr, "Closed")]
 
-    # 3) Render
-    return "\n".join(f"{abbr}: {val}" for abbr, val in items)
+    return "\n".join(f"{abbr}: {times}" for abbr, times in formatted_hours)
 
-def order_by_nulls_last(q, col, direction: str, id_col):
-    """
-    Emulate NULLS LAST in MySQL:
-    1) order by (col IS NULL) ASC  -> non-NULLs first, NULLs last
-    2) then order by col in the requested direction
-    3) stable tie-breaker by id
-    """
-    is_null_key = col.is_(None)   # boolean expression
-    if direction == "desc":
-        return q.order_by(is_null_key.asc(), col.desc(), id_col.asc())
-    else:
-        return q.order_by(is_null_key.asc(), col.asc(),  id_col.asc())
+def filter_and_sort(modelClass, modelName):
+    initialSort = "date" if modelName == "activities-events" else "name"
+    sort = (request.args.get("sort") or initialSort).lower()
+    order = (request.args.get("order") or "asc").lower()
+    cost = (request.args.get("cost") or "all").lower()  
+    q = modelClass.query
+
+    if cost == "free" and hasattr(modelClass, "cost"):
+        q = q.filter(modelClass.cost.ilike("%free%"))
+    elif cost == "paid" and hasattr(modelClass, "cost"):
+        q = q.filter(~modelClass.cost.ilike("%free%"))
+
+    col = modelClass.name
+    if sort == "date" and hasattr(modelClass, "date"):
+        col = modelClass.date
+    elif sort == "type" and hasattr(modelClass, "type"):
+        col = modelClass.type
+    elif sort == "state" and hasattr(modelClass, "state"):
+        col = modelClass.state
+
+    if order == "asc":
+        return q.order_by(col.asc(), modelClass.id.desc())
+    return q.order_by(col.desc(), modelClass.id.asc())
+
 
 # TODO check code
 # ---------- GREEN SPACES ----------
@@ -155,8 +153,7 @@ def get_green_spaces():
             "directionsurl": gs.directionsurl,
             "activities": gs.activities,
             "topics": gs.topics,
-            "entrance_fees": gs.entrance_fees,
-            "cost": gs.entrance_fees,
+            "cost": gs.cost,
             "url": gs.url,
             "contactphone": gs.contactphone,
             "contactemail": gs.contactemail,
@@ -179,34 +176,9 @@ def get_green_spaces():
 
         return jsonify(item), 200
 
-    # ---- LIST + FILTERS ----
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 50, type=int)
-    sort = (request.args.get("sort") or "name").lower()     # name|state|type
-    order = (request.args.get("order") or "asc").lower()
-    cost = (request.args.get("cost") or "all").lower()      # all|free|paid
-
-    q = GreenSpace.query
-
-    if cost == "free":
-        q = q.filter(
-            or_(
-                GreenSpace.entrance_fees.ilike("%free%"),
-                GreenSpace.entrance_fees == "0",
-                GreenSpace.entrance_fees == "0.0",
-            )
-        )
-    elif cost == "paid":
-        q = q.filter(
-            and_(
-                ~GreenSpace.entrance_fees.ilike("%free%"),
-                has_digit(GreenSpace.entrance_fees),
-            )
-        )
-
-    col = (GreenSpace.state if sort == "state" else GreenSpace.type if sort == "type" else GreenSpace.name)
-    q  = order_by_nulls_last(q, col, order, GreenSpace.id)
-
+    q = filter_and_sort(GreenSpace, "green-spaces")
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     green_spaces = pagination.items
 
@@ -226,8 +198,7 @@ def get_green_spaces():
             "directionsurl": gs.directionsurl,
             "activities": gs.activities,
             "topics": gs.topics,
-            "entrance_fees": gs.entrance_fees,
-            "cost": gs.entrance_fees,
+            "cost": gs.cost,
             "url": gs.url,
             "contactphone": gs.contactphone,
             "contactemail": gs.contactemail,
@@ -312,13 +283,7 @@ def get_visitor_centers():
 
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 50, type=int)
-    sort = (request.args.get("sort") or "name").lower()
-    order = (request.args.get("order") or "asc").lower()
-
-    q = VisitorCenter.query
-    col = VisitorCenter.state if sort == "state" else VisitorCenter.name
-    q  = order_by_nulls_last(q, col, order, VisitorCenter.id)
-
+    q = filter_and_sort(VisitorCenter, "visitor-centers")
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     visitor_centers = pagination.items
 
@@ -412,51 +377,9 @@ def get_activities_events():
 
         return jsonify(item), 200
 
-    # list + filters
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 50, type=int)
-    sort = (request.args.get("sort") or "date").lower()   # date|name|category
-    order = (request.args.get("order") or "asc").lower()
-    cost = (request.args.get("cost") or "all").lower()    # all|free|paid
-
-    q = ActivityEvent.query
-
-    if cost == "free":
-        q = q.filter(
-            or_(
-                ActivityEvent.cost.ilike("%free%"),
-                ActivityEvent.cost.ilike("%$0%"),
-                ActivityEvent.cost == "0",
-                ActivityEvent.cost == "0.0",
-            )
-        )
-    elif cost == "paid":
-        q = q.filter(
-            and_(
-                ActivityEvent.cost.isnot(None),
-                ~ActivityEvent.cost.ilike("%free%"),
-                has_digit(ActivityEvent.cost),
-            )
-        )
-
-    # --- Sort column mapping ---
-    if sort == "name":
-        col = ActivityEvent.name
-    elif sort == "category":
-        col = ActivityEvent.type
-    else:
-        col = ActivityEvent.date
-
-    # Clear any previous ORDER BY to avoid duplicates
-    q = q.order_by(None)
-
-    # Portable "NULLS LAST" style ordering for MySQL:
-    # Put NULLs last by ordering first on col IS NULL, then on the column.
-    if order == "desc":
-        q = q.order_by(col.is_(None), col.desc(), ActivityEvent.id.asc())
-    else:
-        q = q.order_by(col.is_(None), col.asc(), ActivityEvent.id.asc())
-
+    q = filter_and_sort(ActivityEvent, "activities-events")
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     activities_events = pagination.items
 

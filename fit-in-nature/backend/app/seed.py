@@ -3,7 +3,8 @@ from .models import GreenSpace, VisitorCenter, ActivityEvent
 import requests
 from datetime import datetime, date
 from sqlalchemy import select
-import re
+import re, json, ast
+from .relate import backfill_relationships
 
 app = create_app()
 
@@ -129,7 +130,7 @@ def seed_green_spaces():
         park_name = park.get('fullName', 'Unknown')
         park_parkcode = park.get('parkCode', 'Unknown')
         park_latitude, park_longitude, park_mapurl = extract_lat_lng(park)
-        park_state = park.get('states', [])
+        park_state = re.sub(',', ', ', str(park.get('states', "Unknown")))
         park_directions = park.get('directionsInfo', 'Unknown')
         park_directionsurl = park.get('directionsUrl', 'Unknown')
         park_hours = extract_hours(park.get('operatingHours'))
@@ -159,7 +160,7 @@ def seed_green_spaces():
 
                 hours=str(park_hours),
 
-                entrance_fees=("$" + park.get('entranceFees', [{}])[0].get('cost')) if park.get('entranceFees') else 'Free',
+                cost=("$" + park.get('entranceFees', [{}])[0].get('cost')) if park.get('entranceFees') else 'Free',
                 
                 url=park_url,
                 contactphone=park_phone,

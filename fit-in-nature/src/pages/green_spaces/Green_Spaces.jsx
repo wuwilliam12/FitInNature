@@ -1,104 +1,15 @@
-import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useLoader } from "../utils/useLoader";
 
 function Green_Spaces() {
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const perPage = 15;
-  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-  const initialSort = searchParams.get("sort") || "name a-z";
-  const initialCost = searchParams.get("cost") || "all";
-
-  const [spaces, setSpaces] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState(initialSort);
-  const [costFilter, setCostFilter] = useState(initialCost);
-  const [page, setPage] = useState(initialPage);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
-
-  // 2) Keep URL in sync when state changes
-  useEffect(() => {
-    const next = new URLSearchParams(searchParams);
-    next.set("page", String(page));
-    next.set("sort", sortBy);
-    next.set("per_page", String(perPage)); // optional
-    if (next.toString() !== searchParams.toString()) {
-      setSearchParams(next, { replace: true });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, sortBy, perPage]);
-
-  // 3) Fetch with current page/sort (poll until data exists)
-  useEffect(() => {
-    let cancelled = false;
-    let timerId;
-
-    async function fetchOnce({ signal }) {
-      const baseUrl =
-        process.env.NODE_ENV === "production"
-          ? "https://cs373-backend.fitinnature.me"
-          : "http://localhost:8080";
-
-      const [field, dirTxt] = (sortBy || "name a-z").split(" ");
-      const params = new URLSearchParams({
-        page: String(page),
-        per_page: String(perPage),
-        sort: field,
-        order: dirTxt?.includes("z-a") ? "desc" : "asc",
-        cost: costFilter,
-      });
-
-      const res = await fetch(`${baseUrl}/api/green-spaces?${params}`, {signal});
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    }
-
-    async function poll(attempt = 0, delayMs = 1000) {
-      if (cancelled) return;
-      setLoading(true);
-
-      const controller = new AbortController();
-      try {
-        const json = await fetchOnce({ signal: controller.signal });
-
-        const items = json?.items ?? [];
-        const tp = json?.total_pages ?? 1;
-        const ti = json?.total_items ?? 0;
-
-        // Consider "ready" when there is any data (or pages > 1).
-        const ready = items.length > 0 || ti > 0 || tp > 1;
-
-        if (ready) {
-          if (cancelled) return;
-          const items = json.items || [];
-          const tp = json.total_pages || 1;
-          const ti = json.total_items || 0;
-
-          setSpaces(items);
-          setTotalPages(tp);
-          setTotalItems(ti);
-          if (page > tp) setPage(tp);
-          setLoading(false);
-          return; // stop polling
-        }
-      } catch (e) {
-        // Network/5xx while DB warms up -> keep polling
-        // console.debug("poll error (will retry):", e);
-      }
-
-      // schedule next try with backoff
-      const nextDelay = Math.min(10000, Math.floor(delayMs * 1.6)); // cap at 10s
-      timerId = setTimeout(() => poll(attempt + 1, nextDelay), nextDelay);
-    }
-
-    poll();
-
-    return () => {
-      cancelled = true;
-      if (timerId) clearTimeout(timerId);
-    };
-  }, [page, perPage, sortBy, costFilter]);
+  const {
+    instances: spaces,
+    loading,
+    sortBy, setSortBy,
+    costFilter, setCostFilter,
+    page, setPage,
+    totalPages, totalItems,
+  } = useLoader({ model: "green-spaces" });
 
   return (
     <>
@@ -130,6 +41,8 @@ function Green_Spaces() {
                 >
                   <option value="name a-z">Name (A–Z)</option>
                   <option value="name z-a">Name (Z–A)</option>
+                  <option value="state a-z">States (A–Z)</option>
+                  <option value="state z-a">States (Z–A)</option>
                 </select>
 
                 <label htmlFor="costFilter" className="ms-3 me-2"><strong>Cost:</strong></label>
@@ -148,10 +61,8 @@ function Green_Spaces() {
 
             {/* grid */}
             <div className="row">
+              {totalItems < 1 ? <p>No green spaces found matching your search</p> : ""}
               {spaces.map((p) => {
-                const phone = p.contactphone && p.contactphone !== "N/A" ? p.contactphone : null;
-                const email = p.contactemail && p.contactemail !== "N/A" ? p.contactemail : null;
-
                 return (
                   <div key={p.id} className="col-md-4 mb-4">
                     <div className="card h-100 shadow-sm">
@@ -161,9 +72,9 @@ function Green_Spaces() {
                         <ul className="list-unstyled">
                           <li><strong>Address:</strong> {p.address || "N/A"}</li>
                           <li><strong>States:</strong> {p.state || "N/A"}</li>
-                          <li><strong>Cost:</strong> {p.entrance_fees || "N/A"}</li>
-                          <li><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</li>
-                          <li><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</li>
+                          <li><strong>Cost:</strong> {p.cost || "N/A"}</li>
+                          <li><strong>Phone Number: </strong>{p.contactphone !== "N/A" ? <a href={`tel:${p.contactphone}`}>{p.contactphone}</a> : "N/A"}</li>
+                          <li><strong>Email Address: </strong>{p.contactemail !== "N/A" ? <a href={`mailto:${p.contactemail}`}>{p.contactemail}</a> : "N/A"}</li>
                         </ul>
                       </div>
 

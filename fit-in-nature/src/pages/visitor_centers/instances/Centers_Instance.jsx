@@ -63,8 +63,6 @@ function Centers_Instance() {
 
   const relatedPark = center?.related?.green_space || null;
   const relatedEvents = center?.related?.events || [];
-  const phone = center.contactphone && center.contactphone !== "N/A" ? center.contactphone : null;
-  const email = center.contactemail && center.contactemail !== "N/A" ? center.contactemail : null;
   const amenities = (center.amenities || "").split(',').map(x => x.trim()).filter(Boolean);
 
   return (
@@ -77,8 +75,8 @@ function Centers_Instance() {
         <p><strong>Hours:</strong> 
           <pre style={{ margin: 0 }}>{center.hours || "See website for details"}</pre>
         </p>
-        <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
-        <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>
+        <p><strong>Phone Number: </strong>{center.contactphone !== "N/A" ? <a href={`tel:${center.contactphone}`}>{center.contactphone}</a> : "N/A"}</p>
+        <p><strong>Email Address: </strong>{center.contactemail !== "N/A" ? <a href={`mailto:${center.contactemail}`}>{center.contactemail}</a> : "N/A"}</p>
 
         <p>
           <strong>Website:</strong>{" "}
