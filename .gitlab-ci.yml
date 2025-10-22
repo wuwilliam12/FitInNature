@@ -37,32 +37,30 @@ build:
       - fit-in-nature/build
     expire_in: 1 week
 
-    # ---------- BACKEND UNIT TESTS ----------
+# ---------- BACKEND UNIT TESTS ----------
 backend_tests:
   stage: test
   image: python:3.11-slim
   variables:
     PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-    PYTHONPATH: "backend"     # so `from app import create_app` works
   before_script:
     - python --version
     - pip install --upgrade pip
-    - pip install -r backend/requirements.txt
+    - pip install -r fit-in-nature/backend/requirements.txt
   script:
-    - mkdir -p results
-    - cd backend
-    - pytest --maxfail=1 --disable-warnings --junitxml=../results/backend-tests.xml -q
+    - mkdir -p fit-in-nature/results
+    - PYTHONPATH=fit-in-nature/backend pytest fit-in-nature/backend -q \
+      --maxfail=1 --disable-warnings \
+      --junitxml=fit-in-nature/results/backend-tests.xml
   artifacts:
     when: always
     paths:
-      - results/backend-tests.xml
+      - fit-in-nature/results/backend-tests.xml
     reports:
-      junit: results/backend-tests.xml
+      junit: fit-in-nature/results/backend-tests.xml
   rules:
-    # Run on MRs and any branch push; adjust if you want to limit it
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH'
-
+    - if: "$CI_COMMIT_BRANCH"
 
 # ---------- POSTMAN API TESTS ----------
 api_tests:
@@ -72,9 +70,9 @@ api_tests:
   script:
     - echo "Running Postman API tests..."
     - newman run fit-in-nature/src/postmantests/55085_05_postman_collection.json \
-        --env-var "baseUrl=https://cs373-backend.fitinnature.me" \
-        --reporters cli,junit \
-        --reporter-junit-export results/newman-results.xml
+      --env-var "baseUrl=https://cs373-backend.fitinnature.me" \
+      --reporters cli,junit \
+      --reporter-junit-export results/newman-results.xml
   artifacts:
     when: always
     paths:
