@@ -59,7 +59,7 @@ backend_tests:
   rules:
     - if: '$CI_COMMIT_BRANCH'
 
-# # ---------- FRONTEND UNIT TESTS ----------
+# ---------- FRONTEND UNIT TESTS ----------
 frontend_unit_tests:
   stage: test
   image: node:18-alpine
@@ -79,7 +79,7 @@ frontend_unit_tests:
 # ---------- FRONTEND ACCEPTANCE TESTS ----------
 frontend_acceptance_tests:
   stage: test
-  image: node:18-bullseye
+  image: node:20-bullseye   # node 20 appeases joi's engines warning
   variables:
     CI: "true"
     CHROME_BIN: /usr/bin/chromium
@@ -94,26 +94,27 @@ frontend_acceptance_tests:
     - which chromium || which google-chrome || echo "Chrome binary not found"
     - chromium --version || google-chrome --version || echo "Chrome version not found"
     - chromedriver --version || echo "chromedriver not found"
-    - npm i -g wait-on  
+    - npm i -g wait-on serve
     - cd fit-in-nature
     - corepack enable
     - pnpm install --no-frozen-lockfile --ignore-scripts
+    - pnpm build
   script:
     - export DISPLAY=:99
     - Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
-    - pnpm start &
-    - wait-on "http://localhost:${APP_PORT}" --timeout 120000
+    - npx serve -s build -l ${APP_PORT} &
+    - wait-on "http://localhost:${APP_PORT}" --timeout 300000
     - pnpm acceptance-test -- --runInBand || npm run acceptance-test -- --runInBand
   artifacts:
     when: always
     paths:
-      - test-results/ 
+      - fit-in-nature/test-results/
       - cypress/videos/
       - cypress/screenshots/
-      - playwright-report/ 
-      - junit.xml  
+      - playwright-report/
+      - fit-in-nature/test-results/junit.xml
     reports:
-      junit: fit-in-nature/test-results/junit.xml 
+      junit: fit-in-nature/test-results/junit.xml
     expire_in: 1 week
   rules:
     - if: '$CI_COMMIT_BRANCH'
@@ -123,16 +124,20 @@ api_tests:
   stage: test
   image:
     name: postman/newman:latest
-    entrypoint: [""]   # let GitLab run /bin/sh instead of "newman run"
+    entrypoint: [""]   # let the runner use /bin/sh -lc so artifacts land in CWD
   script:
-    - newman run fit-in-nature/src/postmantests/55085_05.postman_collection.json \
-        --env-var api=https://cs373-backend.fitinnature.me/api \
+    - mkdir -p newman
+    - |
+      newman run fit-in-nature/src/postmantests/55085_05.postman_collection.json \
+        --env-var baseUrl=https://cs373-backend.fitinnature.me \
         --reporters cli,junit \
-        --reporter-junit-export newman-results.xml
+        --reporter-junit-export newman/newman-results.xml
   artifacts:
     when: always
     paths:
-      - newman-results.xml
+      - newman/newman-results.xml
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
 
 # ---------- FRONTEND DEPLOY ----------
 deploy_frontend:
