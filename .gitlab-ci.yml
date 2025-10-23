@@ -127,27 +127,18 @@ frontend_acceptance_tests:
     - if: '$CI_COMMIT_BRANCH'
 
 # ---------- POSTMAN API TESTS ----------
-api_tests:
-  stage: test
+frontend_acceptance_tests:
   image: postman/newman:latest
-  needs: [build]
   script:
-    - |
-      newman run "fit-in-nature/src/postmantests/55085_05.postman_collection.json" \
-        --env-var baseUrl=cs373-backend.fitinnature.me \
-        --env-var baseURL=cs373-backend.fitinnature.me \
-        --env-var BASE_URL=cs373-backend.fitinnature.me \
-        --env-var host=cs373-backend.fitinnature.me \
-        --env-var protocol=https \
+    # DO NOT prefix with "newman" or "sh"
+    - run "fit-in-nature/src/postmantests/55085_05.postman_collection.json" \
+        --env-var baseUrl=https://cs373-backend.fitinnature.me \
         --reporters cli,junit \
         --reporter-junit-export newman-results.xml
   artifacts:
     when: always
-    paths: [newman-results.xml]
-    reports:
-      junit: newman-results.xml
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    paths:
+      - newman-results.xml
 
 # ---------- FRONTEND DEPLOY ----------
 deploy_frontend:
