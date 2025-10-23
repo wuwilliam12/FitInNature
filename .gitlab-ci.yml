@@ -85,7 +85,8 @@ frontend_unit_tests:
 # ---------- FRONTEND ACCEPTANCE TESTS ----------
 frontend_acceptance_tests:
   stage: test
-  image: node:18-alpine
+  # Use an image that includes Chrome
+  image: mcr.microsoft.com/playwright:v1.42.1-jammy
   variables:
     PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
   before_script:
@@ -93,9 +94,14 @@ frontend_acceptance_tests:
     - corepack enable
     - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
     - export PATH="$PNPM_HOME:$PATH"
+    - mkdir -p results
     - pnpm install --no-frozen-lockfile
+    - apt-get update && apt-get install -y chromium-chromedriver
+    - export CHROME_BIN=/usr/bin/chromium-browser
+    - export DISPLAY=:99
+    - export SELENIUM_REMOTE_URL=http://localhost:4444/wd/hub
   script:
-    - pnpm run acceptance-test --ci --json --outputFile=results/acceptance-tests.json
+    - xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" pnpm run acceptance-test --ci --json --outputFile=results/acceptance-tests.json
   artifacts:
     when: always
     paths:
