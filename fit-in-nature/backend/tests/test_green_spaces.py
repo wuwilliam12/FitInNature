@@ -31,7 +31,7 @@ def test_green_spaces_cost_filter_free(client):
     assert r.status_code == 200
     for it in r.get_json()["items"]:
         val = (it.get("cost") or "").lower()
-        assert "free" in val or val in {"0", "0.0"}
+        assert "free" in val
 
 def test_green_spaces_sort_state_desc_nulls_last(client):
     r = client.get("/api/green-spaces?sort=state&order=desc")
@@ -39,7 +39,7 @@ def test_green_spaces_sort_state_desc_nulls_last(client):
     items = r.get_json()["items"]
 
     states = [it.get("state") for it in items]
-    non_null = [s for s in states if s not in (None, "")]
+    non_null = [it.get("state") for it in items if it.get("state")]
     nulls   = [s for s in states if s in (None, "")]
 
     # non-null states should be in descending order

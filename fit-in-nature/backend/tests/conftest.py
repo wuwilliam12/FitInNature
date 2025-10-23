@@ -95,7 +95,17 @@ def app():
             mapurl="https://maps.example/arches-vc",
             image="https://img/vc2.jpg",
         )
-        db.session.add_all([vc1, vc2]); db.session.flush()
+        db.session.add_all([vc1, vc2]); 
+        db.session.flush()
+        
+        # TODO delete
+        # vc1.green_spaces.append(gs1)
+        # vc2.green_spaces.append(gs2) 
+        # gs1.activities_events.append(ae1) 
+        # gs2.activities_events.extend([ae2, ae3]) 
+        # vc1.activities_events.append(ae1)
+        # vc2.activities_events.extend([ae2, ae3])
+        # db.session.commit()
 
         # ---------- ActivityEvents ----------
         ae1 = ActivityEvent(
