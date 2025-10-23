@@ -203,6 +203,8 @@ def get_green_spaces():
 def vc_to_dict(vc, park=None, include_related=False):
     if park is None and hasattr(vc, "green_spaces"):
         park = (vc.green_spaces or [None])[0]
+        if park is None and vc.parkcode:
+            park = GreenSpace.query.filter_by(parkcode=vc.parkcode).first()
 
     name = vc.name
     if name == "Visitor Center" and park:
@@ -256,6 +258,8 @@ def get_visitor_centers():
             )
         vc = q.get_or_404(item_id)
         park = (vc.green_spaces or [None])[0] if include_related else None
+        if include_related and park is None and vc.parkcode:
+            park = GreenSpace.query.filter_by(parkcode=vc.parkcode).first()
         return jsonify(vc_to_dict(vc, park=park, include_related=include_related)), 200
 
     page = request.args.get("page", 1, type=int)

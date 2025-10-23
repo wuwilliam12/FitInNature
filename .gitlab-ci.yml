@@ -83,21 +83,24 @@ frontend_acceptance_tests:
   variables:
     CI: "true"
     CHROME_BIN: /usr/bin/chromium
+    WEBDRIVER_CHROME_DRIVER: /usr/bin/chromedriver
+    CHROMEDRIVER_SKIP_DOWNLOAD: "true"
   before_script:
     - apt-get update
-    - apt-get install -y chromium chromium-driver fonts-liberation
-
+    - apt-get install -y chromium chromium-driver fonts-liberation xvfb
     - which chromium || which google-chrome || echo "Chrome binary not found"
     - chromium --version || google-chrome --version || echo "Chrome version not found"
     - chromedriver --version || echo "chromedriver not found"
-
     - cd fit-in-nature
     - corepack enable
-    - pnpm install --no-frozen-lockfile
+    - pnpm install --no-frozen-lockfile --ignore-scripts
+    - CI=false pnpm build
+    - pnpm add -D serve wait-on
+    - npx serve -s build -l 3000 & 
+    - npx wait-on http://localhost:3000 
   script:
-    - npm run start &
-    - sleep 15
-    - npm run acceptance-test -- --runInBand
+    - xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" \
+        npm run acceptance-test -- --runInBand
   artifacts:
     when: always
     paths:
@@ -115,7 +118,10 @@ api_tests:
   needs: [build]
   script:
     - ls -la fit-in-nature/src/postmantests || true
-    - newman run "fit-in-nature/src/postmantests/55085_05_postman_collection.json" --env-var baseUrl=https://cs373-backend.fitinnature.me --reporters cli,junit --reporter-junit-export newman-results.xml
+    - newman run "fit-in-nature/src/postmantests/55085_05.postman_collection.json" \
+        --env-var baseUrl=https://cs373-backend.fitinnature.me \
+        --reporters cli,junit \
+        --reporter-junit-export newman-results.xml
   artifacts:
     when: always
     paths:
