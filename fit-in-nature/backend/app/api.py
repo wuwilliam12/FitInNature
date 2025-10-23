@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request
 from .models import GreenSpace, VisitorCenter, ActivityEvent, Review
-from sqlalchemy import func
+from sqlalchemy import case, func
 import ast
 from sqlalchemy.orm import selectinload
 from . import db
@@ -117,10 +117,11 @@ def filter_and_sort(modelClass, modelName):
         col = modelClass.type
     elif sort == "state" and hasattr(modelClass, "state"):
         col = modelClass.state
-
+        
+    nulls_last = case((ActivityEvent.date.is_(None), 1), else_=0)
     if order == "asc":
-        return q.order_by(col.asc(), modelClass.id.desc())
-    return q.order_by(col.desc(), modelClass.id.asc())
+        return q.order_by(nulls_last.asc(), col.asc(), modelClass.id.desc())
+    return q.order_by(nulls_last.asc(), col.desc(), modelClass.id.asc())
 
 
 # ---------- GREEN SPACES ----------
