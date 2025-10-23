@@ -49,7 +49,7 @@ function App() {
         const mapped = (json.items || []).map((p) => ({
           name: p.name || "Untitled Park",
           address: p.address || "Address not available",
-          cost: p.entrance_fees || "Free",
+          cost: p.cost || "Free",
           hours: p.hours || "See park website for details",
           location: p.location || "Unavailable",
           phone: p.contactphone || "N/A",
