@@ -80,20 +80,24 @@ backend_tests:
 frontend_acceptance_tests:
   stage: test
   image: node:18-bullseye
-  services:
-    - selenium/standalone-chrome:latest
   variables:
-    CHROME_BIN: /usr/bin/google-chrome
-    DISPLAY: :99.0
     CI: "true"
+    CHROME_BIN: /usr/bin/chromium
   before_script:
+    - apt-get update
+    - apt-get install -y chromium chromium-driver fonts-liberation
+
+    - which chromium || which google-chrome || echo "Chrome binary not found"
+    - chromium --version || google-chrome --version || echo "Chrome version not found"
+    - chromedriver --version || echo "chromedriver not found"
+
     - cd fit-in-nature
     - corepack enable
     - pnpm install --no-frozen-lockfile
   script:
     - npm run start &
-    - sleep 10
-    - npm run acceptance-test -- --runInBand --config acceptance_tests/jest.acceptance.config.js
+    - sleep 15
+    - npm run acceptance-test -- --runInBand
   artifacts:
     when: always
     paths:
@@ -101,6 +105,7 @@ frontend_acceptance_tests:
     expire_in: 1 week
   rules:
     - if: '$CI_COMMIT_BRANCH'
+
 
 
 # ---------- POSTMAN API TESTS ----------
