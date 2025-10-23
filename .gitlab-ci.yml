@@ -101,16 +101,18 @@ frontend_acceptance_tests:
   script:
     - export DISPLAY=:99
     - Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
-    # Build (disable CRA "warnings as errors")
     - CI= pnpm build
-    # Serve and wait for readiness
     - npx serve -s build -l ${APP_PORT} &
     - npx wait-on "http://localhost:${APP_PORT}" --timeout 300000
-    # Install JUnit reporter so Jest can resolve it
+    # Ensure reporter is present
     - pnpm add -D jest-junit
-    # Run the acceptance tests and emit JUnit
+    # Make results dir and point jest-junit at the exact file GitLab expects
     - mkdir -p test-results
-    - JEST_JUNIT_OUTPUT="test-results/junit.xml" npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand --reporters=default --reporters=jest-junit
+    - export JEST_JUNIT_OUTPUT_DIR="test-results"
+    - export JEST_JUNIT_OUTPUT_NAME="junit.xml"
+    # Run the acceptance tests with the junit reporter
+    - npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand --reporters=default --reporters=jest-junit
+    - ls -lah test-results || true
   artifacts:
     when: always
     paths:
