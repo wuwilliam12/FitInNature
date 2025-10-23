@@ -34,17 +34,19 @@ describe("Green_Spaces Component", () => {
 
   it("shows loading spinner initially", () => {
     renderParks();
-    expect(screen.getByText(/loading parks/i)).toBeInTheDocument();
+    expect(screen.getByText(/loading green spaces/i)).toBeInTheDocument();
   });
 
-  it("renders parks data correctly after load", async () => {
+  it("renders green spaces data correctly after load", async () => {
     renderParks();
 
-    await waitFor(() => screen.getByText("Alpha Park"));
-    expect(screen.getByText("Beta Park")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha Park")).toBeInTheDocument();
+      expect(screen.getByText("Beta Park")).toBeInTheDocument();
+    });
 
     const totalText = await screen.findAllByText((content, node) =>
-      node?.textContent.includes("Total parks:")
+      node?.textContent.includes("Total green spaces:")
     );
     expect(totalText.length).toBeGreaterThan(0);
 

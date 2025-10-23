@@ -40,8 +40,10 @@ describe("Centers Component", () => {
   it("renders visitor centers data and pagination buttons", async () => {
     renderCenters();
 
-    await waitFor(() => screen.getByText("Alpha VC"));
-    expect(screen.getByText("Beta VC")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha VC")).toBeInTheDocument();
+      expect(screen.getByText("Beta VC")).toBeInTheDocument();
+    });
 
     const pageLabels = await screen.findAllByText((content, node) =>
       node.textContent.includes("Page 1 of 3")

@@ -1,6 +1,6 @@
 import React from "react";
 import { BrowserRouter } from "react-router-dom";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import Events from "../pages/activities_events/Events";
 import { UserContext } from "../contexts/UserContext";
 
@@ -59,13 +59,16 @@ describe("Events Component", () => {
 
   it("renders loading spinner initially", () => {
     renderEvents();
-    expect(screen.getByText(/loading events/i)).toBeInTheDocument();
+    expect(screen.getByText(/loading activities\/events/i)).toBeInTheDocument();
   });
 
   it("renders fetched events", async () => {
     renderEvents();
-    expect(await screen.findByText("Alpha Event")).toBeInTheDocument();
-    expect(screen.getByText("Beta Event")).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText("Alpha Event")).toBeInTheDocument();
+      expect(screen.getByText("Beta Event")).toBeInTheDocument();
+    });
   });
 
   it("opens and closes the event creation modal", async () => {
