@@ -110,6 +110,8 @@ frontend_acceptance_tests:
     - export JEST_JUNIT_OUTPUT="fit-in-nature/test-results/junit.xml"
     - npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand \
       --reporters=default --reporters=jest-junit
+    - echo "Listing all files for debug"
+    - ls -R fit-in-nature
   artifacts:
     when: always
     paths:
