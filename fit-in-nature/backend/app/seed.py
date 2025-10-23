@@ -160,7 +160,7 @@ def seed_green_spaces():
 
                 hours=str(park_hours),
 
-                cost=("$" + park.get('entranceFees', [{}])[0].get('cost')) if park.get('entranceFees') else 'Free',
+                cost=("$" + park.get('cost', [{}])[0].get('cost')) if park.get('cost') else 'Free',
                 
                 url=park_url,
                 contactphone=park_phone,
