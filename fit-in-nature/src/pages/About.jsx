@@ -278,7 +278,7 @@ function About() {
               GitLab Repository
             </a>
             <a
-              href="https://www.postman.com/security-architect-16135226/idb1-public-workspace/collection/ectsfiu/idb1-fit-in-nature"
+              href="https://www.postman.com/lively-moon-98878/fit-in-nature/collection/90xfott/idb2-fit-in-nature?action=share&creator=9118343"
               target="_blank"
               rel="noreferrer"
               className="btn btn-outline-primary"
