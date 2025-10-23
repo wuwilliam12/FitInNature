@@ -8,10 +8,19 @@ const baseUrl = "http://localhost:3000";
 
 beforeAll(async () => {
   const options = new chrome.Options();
-  options.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage");
-  driver = await new Builder().forBrowser("chrome").setChromeOptions(options).build();
-});
 
+  const chromeBinary = process.env.CHROME_BIN || process.env.GOOGLE_CHROME_BIN;
+  if (chromeBinary) {
+    options.setChromeBinaryPath(chromeBinary);
+  }
+
+  options.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage");
+
+  driver = await new Builder()
+    .forBrowser("chrome")
+    .setChromeOptions(options)
+    .build();
+});
 afterAll(async () => {
   if (driver) await driver.quit();
 });
