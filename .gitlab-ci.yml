@@ -107,11 +107,11 @@ frontend_acceptance_tests:
   artifacts:
     when: always
     paths:
-      - fit-in-nature/test-results/ 
-      - fit-in-nature/cypress/videos/
-      - fit-in-nature/cypress/screenshots/
-      - fit-in-nature/playwright-report/ 
-      - fit-in-nature/junit.xml  
+      - test-results/ 
+      - cypress/videos/
+      - cypress/screenshots/
+      - playwright-report/ 
+      - junit.xml  
     reports:
       junit: fit-in-nature/test-results/junit.xml 
     expire_in: 1 week
