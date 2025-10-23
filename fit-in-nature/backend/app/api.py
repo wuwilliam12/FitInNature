@@ -118,7 +118,7 @@ def filter_and_sort(modelClass, modelName):
     elif sort == "state" and hasattr(modelClass, "state"):
         col = modelClass.state
         
-    nulls_last = case((ActivityEvent.date.is_(None), 1), else_=0)
+    nulls_last = case((modelClass.date.is_(None), 1), else_=0)
     if order == "asc":
         return q.order_by(nulls_last.asc(), col.asc(), modelClass.id.desc())
     return q.order_by(nulls_last.asc(), col.desc(), modelClass.id.asc())

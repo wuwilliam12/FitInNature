@@ -113,17 +113,16 @@ api_tests:
   image: postman/newman:latest
   needs: [build]
   script:
-    - echo "Running Postman API tests..."
-    - newman run fit-in-nature/src/postmantests/55085_05_postman_collection.json \
-      --env-var "baseUrl=https://cs373-backend.fitinnature.me" \
-      --reporters cli,junit \
-      --reporter-junit-export results/newman-results.xml
+    - run fit-in-nature/src/postmantests/55085_05_postman_collection.json \
+        --env-var "baseUrl=https://cs373-backend.fitinnature.me" \
+        --reporters cli,junit \
+        --reporter-junit-export newman-results.xml
   artifacts:
     when: always
     paths:
-      - results/newman-results.xml
+      - newman-results.xml
     reports:
-      junit: results/newman-results.xml
+      junit: newman-results.xml
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
