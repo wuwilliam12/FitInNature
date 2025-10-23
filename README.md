@@ -90,7 +90,7 @@ Responsibilities:
 - Website link: https://www.fitinnature.me/
 - Backend API: https://cs373-backend.fitinnature.me/api/ 
 - Postman Documentation: https://www.postman.com/lively-moon-98878/fit-in-nature/collection/90xfott/idb2-fit-in-nature?action=share&creator=9118343 
-- Comments: The commits shown on the About page for each team member are inaccurate right now since some of our team members were committing from different emails/names. We were able to standardize this moving forward so it should track accurately from now on.
+- Comments: The commits shown on the About page for each team member are a little bit inaccurate right now since some of our team members were committing from different emails/names. We standardized this during Phase 1 so it should track accurately now. 
 
 
 
