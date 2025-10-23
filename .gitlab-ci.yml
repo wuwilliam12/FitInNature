@@ -82,14 +82,11 @@ frontend_acceptance_tests:
   image: node:18-bullseye
   variables:
     CI: "true"
-    # Make all headless runners use the system Chromium we installed
     CHROME_BIN: /usr/bin/chromium
     CHROME_PATH: /usr/bin/chromium
-    PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium     # Jest+Puppeteer or Puppeteer direct
+    PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
     PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
-    # Helpful defaults for headless Chrome in CI
     PUPPETEER_ARGS: "--no-sandbox --disable-gpu --disable-dev-shm-usage"
-    # If your app binds to 3000; adjust if different
     APP_PORT: "3000"
   before_script:
     - apt-get update
@@ -97,48 +94,52 @@ frontend_acceptance_tests:
     - which chromium || which google-chrome || echo "Chrome binary not found"
     - chromium --version || google-chrome --version || echo "Chrome version not found"
     - chromedriver --version || echo "chromedriver not found"
-
-    - npm i -g wait-on                             # reliable “wait for server” helper
+    - npm i -g wait-on  
     - cd fit-in-nature
     - corepack enable
     - pnpm install --no-frozen-lockfile --ignore-scripts
   script:
-    # Start a virtual display for anything that wants a DISPLAY
     - export DISPLAY=:99
     - Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
-    # Start the app
-    - pnpm start &                                  # or: npm run start
-    # Wait for it to actually be up instead of sleeping blindly
+    - pnpm start &
     - wait-on "http://localhost:${APP_PORT}" --timeout 120000
-    # Run your e2e/acceptance tests; keep --runInBand for Jest to reduce flakiness
     - pnpm acceptance-test -- --runInBand || npm run acceptance-test -- --runInBand
   artifacts:
     when: always
     paths:
-      - fit-in-nature/test-results/                 # adjust to where your tests write reports/screenshots
-      - fit-in-nature/cypress/videos/               # (optional) if you use Cypress
-      - fit-in-nature/cypress/screenshots/          # (optional)
-      - fit-in-nature/playwright-report/            # (optional) if you use Playwright
-      - fit-in-nature/junit.xml                     # (optional) if your runner outputs this
+      - fit-in-nature/test-results/ 
+      - fit-in-nature/cypress/videos/
+      - fit-in-nature/cypress/screenshots/
+      - fit-in-nature/playwright-report/ 
+      - fit-in-nature/junit.xml  
     reports:
-      junit: fit-in-nature/test-results/junit.xml   # point to your actual JUnit file if you have one
+      junit: fit-in-nature/test-results/junit.xml 
     expire_in: 1 week
   rules:
     - if: '$CI_COMMIT_BRANCH'
 
 # ---------- POSTMAN API TESTS ----------
-frontend_acceptance_tests:
+api_tests:
+  stage: test
   image: postman/newman:latest
+  needs: [build]
   script:
-    # DO NOT prefix with "newman" or "sh"
-    - run "fit-in-nature/src/postmantests/55085_05.postman_collection.json" \
-        --env-var baseUrl=https://cs373-backend.fitinnature.me \
+    - |
+      newman run "fit-in-nature/src/postmantests/55085_05.postman_collection.json" \
+        --env-var baseUrl=cs373-backend.fitinnature.me \
+        --env-var baseURL=cs373-backend.fitinnature.me \
+        --env-var BASE_URL=cs373-backend.fitinnature.me \
+        --env-var host=cs373-backend.fitinnature.me \
+        --env-var protocol=https \
         --reporters cli,junit \
         --reporter-junit-export newman-results.xml
   artifacts:
     when: always
-    paths:
-      - newman-results.xml
+    paths: [newman-results.xml]
+    reports:
+      junit: newman-results.xml
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 # ---------- FRONTEND DEPLOY ----------
 deploy_frontend:
