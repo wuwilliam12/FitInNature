@@ -60,21 +60,21 @@ backend_tests:
     - if: '$CI_COMMIT_BRANCH'
 
 # # ---------- FRONTEND UNIT TESTS ----------
-# frontend_unit_tests:
-#   stage: test
-#   image: node:18-alpine
-#   variables:
-#     PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
-#   before_script:
-#     - cd fit-in-nature
-#     - corepack enable
-#     - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
-#     - export PATH="$PNPM_HOME:$PATH"
-#     - pnpm install --no-frozen-lockfile
-#   script:
-#     - pnpm test --watchAll=false --ci
-#   rules:
-#     - if: '$CI_COMMIT_BRANCH'
+frontend_unit_tests:
+  stage: test
+  image: node:18-alpine
+  variables:
+    PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
+  before_script:
+    - cd fit-in-nature
+    - corepack enable
+    - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
+    - export PATH="$PNPM_HOME:$PATH"
+    - pnpm install --no-frozen-lockfile
+  script:
+    - pnpm test --watchAll=false --ci
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
 
 # ---------- FRONTEND ACCEPTANCE TESTS ----------
 frontend_acceptance_tests:
@@ -82,29 +82,46 @@ frontend_acceptance_tests:
   image: node:18-bullseye
   variables:
     CI: "true"
+    # Make all headless runners use the system Chromium we installed
     CHROME_BIN: /usr/bin/chromium
-    WEBDRIVER_CHROME_DRIVER: /usr/bin/chromedriver
-    CHROMEDRIVER_SKIP_DOWNLOAD: "true"
+    CHROME_PATH: /usr/bin/chromium
+    PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium     # Jest+Puppeteer or Puppeteer direct
+    PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+    # Helpful defaults for headless Chrome in CI
+    PUPPETEER_ARGS: "--no-sandbox --disable-gpu --disable-dev-shm-usage"
+    # If your app binds to 3000; adjust if different
+    APP_PORT: "3000"
   before_script:
     - apt-get update
     - apt-get install -y chromium chromium-driver fonts-liberation xvfb
     - which chromium || which google-chrome || echo "Chrome binary not found"
     - chromium --version || google-chrome --version || echo "Chrome version not found"
     - chromedriver --version || echo "chromedriver not found"
+
+    - npm i -g wait-on                             # reliable “wait for server” helper
     - cd fit-in-nature
     - corepack enable
     - pnpm install --no-frozen-lockfile --ignore-scripts
-    - CI=false pnpm build
-    - pnpm add -D serve wait-on
-    - npx serve -s build -l 3000 & 
-    - npx wait-on http://localhost:3000 
   script:
-    - xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" \
-        npm run acceptance-test -- --runInBand
+    # Start a virtual display for anything that wants a DISPLAY
+    - export DISPLAY=:99
+    - Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
+    # Start the app
+    - pnpm start &                                  # or: npm run start
+    # Wait for it to actually be up instead of sleeping blindly
+    - wait-on "http://localhost:${APP_PORT}" --timeout 120000
+    # Run your e2e/acceptance tests; keep --runInBand for Jest to reduce flakiness
+    - pnpm acceptance-test -- --runInBand || npm run acceptance-test -- --runInBand
   artifacts:
     when: always
     paths:
-      - fit-in-nature/test-results/
+      - fit-in-nature/test-results/                 # adjust to where your tests write reports/screenshots
+      - fit-in-nature/cypress/videos/               # (optional) if you use Cypress
+      - fit-in-nature/cypress/screenshots/          # (optional)
+      - fit-in-nature/playwright-report/            # (optional) if you use Playwright
+      - fit-in-nature/junit.xml                     # (optional) if your runner outputs this
+    reports:
+      junit: fit-in-nature/test-results/junit.xml   # point to your actual JUnit file if you have one
     expire_in: 1 week
   rules:
     - if: '$CI_COMMIT_BRANCH'
@@ -112,20 +129,21 @@ frontend_acceptance_tests:
 # ---------- POSTMAN API TESTS ----------
 api_tests:
   stage: test
-  image:
-    name: postman/newman:latest
-    entrypoint: [""]
+  image: postman/newman:latest
   needs: [build]
   script:
-    - ls -la fit-in-nature/src/postmantests || true
-    - newman run "fit-in-nature/src/postmantests/55085_05.postman_collection.json" \
-        --env-var baseUrl=https://cs373-backend.fitinnature.me \
+    - |
+      newman run "fit-in-nature/src/postmantests/55085_05.postman_collection.json" \
+        --env-var baseUrl=cs373-backend.fitinnature.me \
+        --env-var baseURL=cs373-backend.fitinnature.me \
+        --env-var BASE_URL=cs373-backend.fitinnature.me \
+        --env-var host=cs373-backend.fitinnature.me \
+        --env-var protocol=https \
         --reporters cli,junit \
         --reporter-junit-export newman-results.xml
   artifacts:
     when: always
-    paths:
-      - newman-results.xml
+    paths: [newman-results.xml]
     reports:
       junit: newman-results.xml
   rules:

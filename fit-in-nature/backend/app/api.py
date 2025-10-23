@@ -236,6 +236,9 @@ def vc_to_dict(vc, park=None, include_related=False):
 
     if include_related:
         evs = getattr(vc, "activities_events", []) or []
+        if not evs and vc.parkcode:
+            evs = ActivityEvent.query.filter_by(parkcode=vc.parkcode).all()
+            
         data["related"] = {
             "green_space": get_gs(park) if park else None,
             "events": [get_ae(e) for e in evs if e],
