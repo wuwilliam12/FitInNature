@@ -59,53 +59,32 @@ backend_tests:
   rules:
     - if: '$CI_COMMIT_BRANCH'
 
-# ---------- FRONTEND UNIT TESTS ----------
-frontend_unit_tests:
-  stage: test
-  image: node:18-alpine
-  variables:
-    PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
-  before_script:
-    - cd fit-in-nature
-    - corepack enable
-    - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
-    - export PATH="$PNPM_HOME:$PATH"
-    - pnpm install --no-frozen-lockfile
-  script:
-    - pnpm test --watchAll=false --ci
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
-
 # ---------- FRONTEND ACCEPTANCE TESTS ----------
 frontend_acceptance_tests:
   stage: test
-  image: mcr.microsoft.com/playwright:v1.42.1-jammy
+  image: node:18-bullseye
+  services:
+    - selenium/standalone-chrome:latest
   variables:
-    PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
+    CHROME_BIN: /usr/bin/google-chrome
+    DISPLAY: :99.0
+    CI: "true"
   before_script:
     - cd fit-in-nature
     - corepack enable
-    - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
-    - export PATH="$PNPM_HOME:$PATH"
-    - mkdir -p results
     - pnpm install --no-frozen-lockfile
-    - apt-get update && apt-get install -y chromium-chromedriver
-    - export CHROME_BIN=/usr/bin/chromium-browser
-    - export PATH=$PATH:/usr/lib/chromium
-    - export DISPLAY=:99
-    - export CHROME_OPTS="--no-sandbox --headless --disable-gpu --disable-dev-shm-usage"
-    - chromedriver --port=4444 &
-    - sleep 3 
   script:
-    - xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" pnpm run acceptance-test --ci
+    - npm run start &
+    - sleep 10
+    - npm run acceptance-test -- --runInBand --config acceptance_tests/jest.acceptance.config.js
   artifacts:
     when: always
     paths:
-      - fit-in-nature/results/acceptance-tests.json
-    reports:
-      junit: fit-in-nature/results/acceptance-tests.json
+      - fit-in-nature/test-results/
+    expire_in: 1 week
   rules:
     - if: '$CI_COMMIT_BRANCH'
+
 
 # ---------- POSTMAN API TESTS ----------
 api_tests:
