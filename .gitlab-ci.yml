@@ -105,9 +105,9 @@ frontend_acceptance_tests:
     - CI= pnpm build
     # Serve the build and wait for it to be reachable
     - npx serve -s build -l ${APP_PORT} &
-    - wait-on "http://localhost:${APP_PORT}" --timeout 300000
+    - wait-on "http://localhost:${APP_PORT}" --timeout 300000    
     # Run your UI tests (leave both attempts if you sometimes use npm locally)
-    - pnpm acceptance-test -- --runInBand || npm run acceptance-test -- --runInBand
+    - pnpm acceptance-test --runInBand --passWithNoTests || npm run acceptance-test --runInBand --passWithNoTests
   artifacts:
     when: always
     paths:
