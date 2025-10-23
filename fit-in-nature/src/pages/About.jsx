@@ -158,11 +158,11 @@ function About() {
               rel="noreferrer"
               className="list-group-item list-group-item-action"
             >
-              National Parks Service API – Provides information about green spaces, events, and 
-              visitor centers managed by the National Parks service
+              <strong>National Parks Service API:</strong>
               <br />
               <small className="text-muted">
-                How we fetched: ... <em>Green Spaces</em> ...
+                Provides information about green spaces, events, and 
+              visitor centers managed by the National Parks service
               </small>
             </a>
 
@@ -172,10 +172,10 @@ function About() {
               rel="noreferrer"
               className="list-group-item list-group-item-action"
             >
-              weather.gov API – Provides information about the weather in certain locations
+              <strong>weather.gov API:</strong>
               <br />
               <small className="text-muted">
-                How we fetched: ...
+                Provides information about the weather in certain locations
               </small>
             </a>
 
@@ -185,10 +185,10 @@ function About() {
               rel="noreferrer"
               className="list-group-item list-group-item-action"
             >
-              Transitland v2 REST API – Provides information on nearest transit stops
+              <strong>Transitland v2 REST API:</strong>
               <br />
               <small className="text-muted">
-                How we fetched: ...
+                Provides information on nearest transit stops
               </small>
             </a>
             
@@ -209,7 +209,7 @@ function About() {
             </li>
             <li>
               <strong>REST APIs</strong> – Data integration from external
-              sources (...)
+              sources
             </li>
             <li>
               <strong>AWS</strong> – Hosting, deployment, and cloud
@@ -219,9 +219,45 @@ function About() {
               <strong>Bootstrap</strong> – Styling and responsive layout for
               clean design
             </li>
-
             <li>
-              <strong>...</strong> – ...
+              <strong>Docker</strong> – Container applications used on the frontend/backend 
+            </li>
+            <li>
+              <strong>MySQL</strong> – Database management system (RDBMS)
+            </li>
+            <li>
+              <strong>Web Framework:</strong>
+              <ul>
+                <li>
+                  <small><strong>Python</strong> – Backend language</small>
+                </li>
+                <li>
+                  <small><strong>Flask</strong> – Web framework</small>
+                </li>
+                <li>
+                  <small><strong>Flask-CORS</strong> – Resource sharing</small>
+                </li>
+                <li>
+                  <small><strong>SQLAlchemy </strong> – ORM</small>
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Unit Testing:</strong>
+              <ul>
+                <li>
+                  <small><strong>Postman</strong> – RESTful API unit tests</small>
+                </li>
+                <li>
+                  <small><strong>Jest</strong> – JavaScript unit tests (better suited for React)</small>
+                </li>
+                <li>
+                  <small><strong>PyTest</strong> – Python unit tests</small>
+                </li>
+                <li>
+                  <small><strong>Selenium</strong> – GUI acceptance tests</small>
+                </li>
+              </ul>
             </li>
           </ul>
         </div>
