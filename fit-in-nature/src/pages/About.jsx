@@ -192,6 +192,9 @@ function About() {
               </small>
             </a>
             
+            <p>
+              The interesting result of integrating disparate data is that we were able to utilize a variety of resources to collect and organize them inot one informational website. We were particularly suprised at how many opporitunities are being offered by green spaces to explore and engage with fun events and centers.
+            </p>
           </div>
         </div>
 
