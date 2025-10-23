@@ -85,7 +85,6 @@ frontend_unit_tests:
 # ---------- FRONTEND ACCEPTANCE TESTS ----------
 frontend_acceptance_tests:
   stage: test
-  # Use an image that includes Chrome
   image: mcr.microsoft.com/playwright:v1.42.1-jammy
   variables:
     PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
@@ -96,12 +95,21 @@ frontend_acceptance_tests:
     - export PATH="$PNPM_HOME:$PATH"
     - mkdir -p results
     - pnpm install --no-frozen-lockfile
-    - apt-get update && apt-get install -y chromium-chromedriver
+    - apt-get update && apt-get install -y chromium-chromedriver wget openjdk-11-jre-headless
+    - wget https://github.com/SeleniumHQ/selenium/releases/download/selenium-4.16.1/selenium-server-4.16.1.jar
     - export CHROME_BIN=/usr/bin/chromium-browser
     - export DISPLAY=:99
-    - export SELENIUM_REMOTE_URL=http://localhost:4444/wd/hub
+    - java -jar selenium-server-4.16.1.jar standalone > selenium.log 2>&1 &
+    - sleep 5 
   script:
     - xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" pnpm run acceptance-test --ci --json --outputFile=results/acceptance-tests.json
+  artifacts:
+    when: always
+    paths:
+      - fit-in-nature/selenium.log
+      - fit-in-nature/results/acceptance-tests.json
+    reports:
+      junit: fit-in-nature/results/acceptance-tests.json
   artifacts:
     when: always
     paths:
