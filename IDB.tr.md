@@ -26,7 +26,7 @@ The backend uses a standard Flask structure with routes, models, and layers sepa
 
 Our database was implemented and mapped using SQLAlchemy ORM via relational architecture (tables with fields and corresponding values, with relationships described through foreign keys).
 
-![Database Architecture Diagram](./IDB.db.png)
+\!\[Database Architecture Diagram\](./IDB.db.png)
 
 ##### Main Models:
 
@@ -50,19 +50,19 @@ Our database was implemented and mapped using SQLAlchemy ORM via relational arch
 - **Bookmark** \- Tracks if a user has saved an ActivityEvent. There is a direct relationship between User and ActivityEvent for optimal retrieval.  
 - **Attendance** \- Tracks if a user has attended an ActivityEvent. There is a direct relationship between User and ActivityEvent for optimal retrieval.
 
-For the fully detailed diagram, see [PDF diagram](./IDB.db.pdf).
+For the fully detailed diagram, see \[PDF diagram\](./IDB.db.pdf).
 
 ### **1.3: Purpose and motivation**
 
 FitInNature is a website created to spread awareness and promote accessibility to all that the National Parks have to offer to resource-limited individuals, ranging from those with low incomes to those who are historically marginalized or have limited access to nature. FitInNature helps you find a variety of green spaces, environmental preserves, and historical monuments across the US, along with the visitor resources and events each has to offer.
 
-##
+## 
 
 ## **Section 2: User Stories**
 
 ### **2.1: User Story 6**
 
-* **Story:** “As a low-income individual, I do not own a car. I would appreciate something like a Google map integration for each location to get the distance times via different modes of transportation, e.g., walking, taking the bus, etcetera etcetera. This way, I can plan my arrival times for each event in advance.”
+* **Story:** “As a low-income individual, I do not own a car. I would appreciate something like a Google map integration for each location to get the distance times via different modes of transportation, e.g., walking, taking the bus, etcetera etcetera. This way, I can plan my arrival times for each event in advance.”  
 * **Implementation:** There is an embedded map for locations, and the embedded information from the transportation API should give all the information necessary for planning. There is also a weather widget to ensure safe travels.
 
 ### **2.2: User Story 7**

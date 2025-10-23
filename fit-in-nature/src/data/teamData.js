@@ -12,12 +12,9 @@ const TEAM = [
     photo: meghana,
     bio: "Junior at UT Austin.",
     responsibilities: [
-      "About page",
-      "GitLab API integration",
-      "API Data Extraction",
-      "Weather API Feature Addition",
+      "Weather API feature addition",
       "SQLAchemy", 
-      "Backend Unit Tests"
+      "Backend unit tests"
     ],
     gitlab: { username: "maggy.chinta", email: "maggy.chinta@gmail.com" },
     unitTests: 18,
@@ -27,6 +24,7 @@ const TEAM = [
     photo: aarish,
     bio: "Junior at UT Austin.",
     responsibilities: [
+      "API data extraction",
       "AWS deployment",
       "Postman documentation"
     ],
@@ -38,11 +36,9 @@ const TEAM = [
     photo: noga,
     bio: "Junior at UT Austin.",
     responsibilities: [
-      "Instance pages",
-      "AWS deployment",
-      "Backend Hosting", 
-      "API data Implementation", 
-      "Data Cleaning"
+      "Backend hosting", 
+      "API data implementation", 
+      "Data and code cleaning"
     ],
     gitlab: {
       username: "noga.rosenberg007",
@@ -55,13 +51,9 @@ const TEAM = [
     photo: asrith,
     bio: "Junior at UT Austin.",
     responsibilities: [
-      "Model pages",
-      "API integration", 
-      "Postman", 
-      "CI/CD", 
-      "Frontend unit/acceptance Tests", 
-      "Model Pages", 
-      "API Data Extraction"
+      "Frontend unit/acceptance tests", 
+      "Model pages", 
+      "API data extraction"
     ],
     gitlab: { username: "AsrithSreeram", email: "asrithsreeram@gmail.com" },
     unitTests: 17,
@@ -72,7 +64,8 @@ const TEAM = [
     bio: "Junior at UT Austin.",
     responsibilities: [
       "Splash page",
-      "Design & UI/UX"
+      "Design & UI/UX",
+      "User Stories"
     ],
     gitlab: { username: "wuwil1216", email: "wuwil1216@gmail.com" },
     unitTests: 0,
