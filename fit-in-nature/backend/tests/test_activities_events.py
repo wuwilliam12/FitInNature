@@ -17,13 +17,24 @@ def test_activities_events_list_default(client):
 def test_activities_events_sort_date_asc_nulls_last(client):
     r = client.get("/api/activities-events?sort=date&order=asc")
     assert r.status_code == 200
-    dates = [it["date"] for it in r.get_json()["items"]]
-    assert dates[-1] is None                # NULLS LAST
+    items = r.get_json()["items"]
+    dates = [it["date"] for it in items]
+    # NULLS LAST
+    assert dates[-1] is None
+    # Non-nulls ascending
+    non_null = [d for d in dates if d is not None]
+    assert non_null == sorted(non_null)
 
 def test_activities_events_sort_date_desc_nulls_last(client):
     r = client.get("/api/activities-events?sort=date&order=desc")
     assert r.status_code == 200
-    assert r.get_json()["items"][-1]["date"] is None
+    items = r.get_json()["items"]
+    dates = [it["date"] for it in items]
+    # NULLS LAST
+    assert dates[-1] is None
+    # Non-nulls descending
+    non_null = [d for d in dates if d is not None]
+    assert non_null == sorted(non_null, reverse=True)
 
 def test_activities_events_cost_filter_free(client):
     r = client.get("/api/activities-events?cost=free")
