@@ -275,7 +275,7 @@ function About() {
               rel="noreferrer"
               className="btn btn-outline-dark"
             >
-              📂 GitLab Repository
+              GitLab Repository
             </a>
             <a
               href="https://www.postman.com/security-architect-16135226/idb1-public-workspace/collection/ectsfiu/idb1-fit-in-nature"
@@ -283,7 +283,15 @@ function About() {
               rel="noreferrer"
               className="btn btn-outline-primary"
             >
-              🔗 Postman API Workspace
+              Postman API Workspace
+            </a>
+            <a
+              href="https://cs373-backend.fitinnature.me/api/"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-outline-primary"
+            >
+              Backend API
             </a>
           </div>
         </div>
