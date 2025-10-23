@@ -59,6 +59,23 @@ backend_tests:
   rules:
     - if: '$CI_COMMIT_BRANCH'
 
+# # ---------- FRONTEND UNIT TESTS ----------
+# frontend_unit_tests:
+#   stage: test
+#   image: node:18-alpine
+#   variables:
+#     PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
+#   before_script:
+#     - cd fit-in-nature
+#     - corepack enable
+#     - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
+#     - export PATH="$PNPM_HOME:$PATH"
+#     - pnpm install --no-frozen-lockfile
+#   script:
+#     - pnpm test --watchAll=false --ci
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
+
 # ---------- FRONTEND ACCEPTANCE TESTS ----------
 frontend_acceptance_tests:
   stage: test
@@ -89,11 +106,13 @@ frontend_acceptance_tests:
 # ---------- POSTMAN API TESTS ----------
 api_tests:
   stage: test
-  image: postman/newman:latest
+  image:
+    name: postman/newman:latest
+    entrypoint: [""]
   needs: [build]
   script:
-    - run fit-in-nature/src/postmantests/55085_05_postman_collection.json \
-        --env-var "baseUrl=https://cs373-backend.fitinnature.me" \
+    - newman run fit-in-nature/src/postmantests/55085_05_postman_collection.json \
+        --env-var baseUrl=https://cs373-backend.fitinnature.me \
         --reporters cli,junit \
         --reporter-junit-export newman-results.xml
   artifacts:
