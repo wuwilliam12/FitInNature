@@ -30,7 +30,7 @@ def test_green_spaces_cost_filter_free(client):
     r = client.get("/api/green-spaces?cost=free")
     assert r.status_code == 200
     for it in r.get_json()["items"]:
-        val = (it.get("entrance_fees") or "").lower()
+        val = (it.get("cost") or "").lower()
         assert "free" in val or val in {"0", "0.0"}
 
 def test_green_spaces_sort_state_desc_nulls_last(client):
