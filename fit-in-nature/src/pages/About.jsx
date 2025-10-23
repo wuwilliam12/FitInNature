@@ -275,7 +275,7 @@ function About() {
               rel="noreferrer"
               className="btn btn-outline-dark"
             >
-              📂 GitLab Repository
+              GitLab Repository
             </a>
             <a
               href="https://www.postman.com/lively-moon-98878/fit-in-nature/collection/90xfott/idb2-fit-in-nature?action=share&creator=9118343"
@@ -283,7 +283,15 @@ function About() {
               rel="noreferrer"
               className="btn btn-outline-primary"
             >
-              🔗 Postman API Workspace
+              Postman API Workspace
+            </a>
+            <a
+              href="https://cs373-backend.fitinnature.me/api/"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-outline-primary"
+            >
+              Backend API
             </a>
           </div>
         </div>

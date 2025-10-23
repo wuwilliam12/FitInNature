@@ -82,13 +82,14 @@ Responsibilities:
 
 ### Git Info
 - GitLab URL: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05
-- Git SHA: 4174b2df6904c9de131542b7a93a8df05d119166
-- GitLab Pipelines: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05/-/pipelines/2075087270
+- Git SHA: ...
+- GitLab Pipelines: ...
 
 
 ### Other
 - Website link: https://www.fitinnature.me/
-- Postman Documentation: https://documenter.getpostman.com/view/33996537/2sB3QFSDDc
+- Backend API: https://cs373-backend.fitinnature.me/api/ 
+- Postman Documentation: https://www.postman.com/lively-moon-98878/fit-in-nature/collection/90xfott/idb2-fit-in-nature?action=share&creator=9118343 
 - Comments: The commits shown on the About page for each team member are inaccurate right now since some of our team members were committing from different emails/names. We were able to standardize this moving forward so it should track accurately from now on.
 
 
