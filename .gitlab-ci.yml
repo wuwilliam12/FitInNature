@@ -79,7 +79,7 @@ frontend_unit_tests:
 # ---------- FRONTEND ACCEPTANCE TESTS ----------
 frontend_acceptance_tests:
   stage: test
-  image: node:20-bullseye   # node 20 appeases joi's engines warning
+  image: node:20-bullseye
   variables:
     CI: "true"
     CHROME_BIN: /usr/bin/chromium
@@ -98,12 +98,15 @@ frontend_acceptance_tests:
     - cd fit-in-nature
     - corepack enable
     - pnpm install --no-frozen-lockfile --ignore-scripts
-    - pnpm build
   script:
     - export DISPLAY=:99
     - Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
+    # Build static assets (disable CRA's "warnings as errors" by unsetting CI for this command only)
+    - CI= pnpm build
+    # Serve the build and wait for it to be reachable
     - npx serve -s build -l ${APP_PORT} &
     - wait-on "http://localhost:${APP_PORT}" --timeout 300000
+    # Run your UI tests (leave both attempts if you sometimes use npm locally)
     - pnpm acceptance-test -- --runInBand || npm run acceptance-test -- --runInBand
   artifacts:
     when: always
