@@ -106,7 +106,10 @@ frontend_acceptance_tests:
     # Serve the build and wait for readiness
     - npx serve -s build -l ${APP_PORT} &
     - npx wait-on "http://localhost:${APP_PORT}" --timeout 300000
-    - npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand
+    - mkdir -p fit-in-nature/test-results
+    - export JEST_JUNIT_OUTPUT="fit-in-nature/test-results/junit.xml"
+    - npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand \
+      --reporters=default --reporters=jest-junit
   artifacts:
     when: always
     paths:
