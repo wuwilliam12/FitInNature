@@ -121,25 +121,18 @@ frontend_acceptance_tests:
 # ---------- POSTMAN API TESTS ----------
 api_tests:
   stage: test
-  image: postman/newman:latest
-  needs: [build]
+  image:
+    name: postman/newman:latest
+    entrypoint: [""]   # let GitLab run /bin/sh instead of "newman run"
   script:
-    - |
-      newman run "fit-in-nature/src/postmantests/55085_05.postman_collection.json" \
-        --env-var baseUrl=cs373-backend.fitinnature.me \
-        --env-var baseURL=cs373-backend.fitinnature.me \
-        --env-var BASE_URL=cs373-backend.fitinnature.me \
-        --env-var host=cs373-backend.fitinnature.me \
-        --env-var protocol=https \
+    - newman run fit-in-nature/src/postmantests/55085_05.postman_collection.json \
+        --env-var api=https://cs373-backend.fitinnature.me/api \
         --reporters cli,junit \
         --reporter-junit-export newman-results.xml
   artifacts:
     when: always
-    paths: [newman-results.xml]
-    reports:
-      junit: newman-results.xml
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    paths:
+      - newman-results.xml
 
 # ---------- FRONTEND DEPLOY ----------
 deploy_frontend:
