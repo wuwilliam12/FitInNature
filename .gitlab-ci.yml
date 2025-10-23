@@ -59,6 +59,52 @@ backend_tests:
   rules:
     - if: '$CI_COMMIT_BRANCH'
 
+# ---------- FRONTEND UNIT TESTS ----------
+frontend_unit_tests:
+  stage: test
+  image: node:18-alpine
+  variables:
+    PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
+  before_script:
+    - cd fit-in-nature
+    - corepack enable
+    - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
+    - export PATH="$PNPM_HOME:$PATH"
+    - pnpm install --no-frozen-lockfile
+  script:
+    - pnpm test --watchAll=false --ci --json --outputFile=results/jest-unit.json
+  artifacts:
+    when: always
+    paths:
+      - fit-in-nature/results/jest-unit.json
+    reports:
+      junit: fit-in-nature/results/jest-unit.json
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# ---------- FRONTEND ACCEPTANCE TESTS ----------
+frontend_acceptance_tests:
+  stage: test
+  image: node:18-alpine
+  variables:
+    PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
+  before_script:
+    - cd fit-in-nature
+    - corepack enable
+    - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
+    - export PATH="$PNPM_HOME:$PATH"
+    - pnpm install --no-frozen-lockfile
+  script:
+    - pnpm run acceptance-test --ci --json --outputFile=results/acceptance-tests.json
+  artifacts:
+    when: always
+    paths:
+      - fit-in-nature/results/acceptance-tests.json
+    reports:
+      junit: fit-in-nature/results/acceptance-tests.json
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
 # ---------- POSTMAN API TESTS ----------
 api_tests:
   stage: test
