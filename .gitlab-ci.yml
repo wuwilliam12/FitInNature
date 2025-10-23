@@ -101,15 +101,16 @@ frontend_acceptance_tests:
   script:
     - export DISPLAY=:99
     - Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
-    # Build static assets (disable CRA "warnings as errors" by unsetting CI for this command only)
+    # Build (disable CRA "warnings as errors")
     - CI= pnpm build
-    # Serve the build and wait for readiness
+    # Serve and wait for readiness
     - npx serve -s build -l ${APP_PORT} &
     - npx wait-on "http://localhost:${APP_PORT}" --timeout 300000
-    - mkdir -p fit-in-nature/test-results
-    - export JEST_JUNIT_OUTPUT="fit-in-nature/test-results/junit.xml"
-    - npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand \
-      --reporters=default --reporters=jest-junit
+    # Install JUnit reporter so Jest can resolve it
+    - pnpm add -D jest-junit
+    # Run the acceptance tests and emit JUnit
+    - mkdir -p test-results
+    - JEST_JUNIT_OUTPUT="test-results/junit.xml" npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand --reporters=default --reporters=jest-junit
   artifacts:
     when: always
     paths:
