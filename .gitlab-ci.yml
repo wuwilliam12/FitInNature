@@ -101,13 +101,12 @@ frontend_acceptance_tests:
   script:
     - export DISPLAY=:99
     - Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
-    # Build static assets (disable CRA's "warnings as errors" by unsetting CI for this command only)
+    # Build static assets (disable CRA "warnings as errors" by unsetting CI for this command only)
     - CI= pnpm build
-    # Serve the build and wait for it to be reachable
+    # Serve the build and wait for readiness
     - npx serve -s build -l ${APP_PORT} &
-    - wait-on "http://localhost:${APP_PORT}" --timeout 300000    
-    # Run your UI tests (leave both attempts if you sometimes use npm locally)
-    - pnpm acceptance-test --runInBand --passWithNoTests || npm run acceptance-test --runInBand --passWithNoTests
+    - npx wait-on "http://localhost:${APP_PORT}" --timeout 300000
+    - npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand
   artifacts:
     when: always
     paths:

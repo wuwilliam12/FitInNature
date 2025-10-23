@@ -346,4 +346,5 @@ if __name__ == '__main__':
         seed_visitor_centers()
         seed_activities_events()
         cleanup_unrelated_instances()
+        backfill_relationships()
         print("All seeding complete!")
