@@ -25,9 +25,9 @@ export function useLoader({ model }) {
         const next = new URLSearchParams(searchParams);
         next.set("page", String(page));
         next.set("sort", sortBy);
-        next.set("cost", costFilter);
-        next.set("per_page", String(perPage));
-
+        if (model !== "visitor-centers") 
+            next.set("cost", costFilter);
+        
         // Only update if something changed
         if (next.toString() !== searchParams.toString()) 
             setSearchParams(next, { replace: true }); 

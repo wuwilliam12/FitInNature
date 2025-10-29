@@ -144,7 +144,7 @@ def seed_green_spaces():
         park_attributes = [park_name, park_parkcode, park_address, park_state, park_directions, 
                            park_description, park_activities, park_topics]
         park_media = [park_url, park_directionsurl, park_phone, park_email, park_image, park_mapurl]
-        if not is_incomplete(park_attributes) and not is_incomplete(park_media, len(park_media) - 3):
+        if not is_incomplete(park_attributes) and not is_incomplete(park_media, len(park_media) - 2):
             space = GreenSpace(
                 name=park_name,
                 type='Park',
@@ -217,7 +217,7 @@ def seed_visitor_centers():
         vc_attributes = [vc_name, vc_code, vc_address, vc_directions, vc_state, vc_hours, 
                          vc_description, vc_amenities]
         vc_media = [vc_directionsurl, vc_phone, vc_email, vc_image, vc_mapurl]
-        if not is_incomplete(vc_attributes) and not is_incomplete(vc_media, len(vc_media) - 3):
+        if not is_incomplete(vc_attributes) and not is_incomplete(vc_media, len(vc_media) - 2):
             center = VisitorCenter(
                 name=vc_name,
                 parkcode=vc_code,
