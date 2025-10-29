@@ -6,8 +6,6 @@ from sqlalchemy import select
 import re, json, ast
 from .relate import backfill_relationships
 
-app = create_app()
-
 NPS_API_KEY = 'J6wJAjKJBXacLpp4IBySSXPzyrgndIHdqRWw1ye8'
 BASE_URL = 'https://developer.nps.gov/api/v1'
 
@@ -141,8 +139,8 @@ def seed_green_spaces():
         park_topics = ', '.join([t.get('name', '') for t in park.get('topics', [])])
         park_image = extract_image(park.get("images"))
 
-        park_attributes = [park_name, park_parkcode, park_address, park_state, park_directions, 
-                           park_description, park_activities, park_topics]
+        park_attributes = [park_name, park_parkcode, park_latitude, park_longitude, park_address, 
+                           park_hours, park_state]
         park_media = [park_url, park_directionsurl, park_phone, park_email, park_image, park_mapurl]
         if not is_incomplete(park_attributes) and not is_incomplete(park_media, len(park_media) - 2):
             space = GreenSpace(
@@ -214,8 +212,8 @@ def seed_visitor_centers():
         vc_amenities = ', '.join(vc.get('amenities', []))
         vc_image = extract_image(vc.get("images"))
 
-        vc_attributes = [vc_name, vc_code, vc_address, vc_directions, vc_state, vc_hours, 
-                         vc_description, vc_amenities]
+        vc_attributes = [vc_name, vc_code, vc_latitude, vc_longitude, vc_address, vc_state, vc_hours, 
+                         vc_amenities]
         vc_media = [vc_directionsurl, vc_phone, vc_email, vc_image, vc_mapurl]
         if not is_incomplete(vc_attributes) and not is_incomplete(vc_media, len(vc_media) - 2):
             center = VisitorCenter(
@@ -294,13 +292,13 @@ def seed_activities_events():
             event_latitude, event_longitude, event_mapurl = extract_lat_lng(event)
             event_contactphone, event_contactemail = extract_contacts(event, event.get('contacttelephonenumber'), event.get('contactemailaddress'))
             event_category = event.get('category', 'Unknown')
-            event_type = event.get('types', ['Event'])[0] if event.get('types') else 'Event'
+            event_type = event.get('types', ['Event'])[0] if event.get('types') else 'Other'
             event_infourl = event.get('infourl', 'Unknown')
             event_regresurl = event.get('regresurl', 'Unknown')
             event_description = event.get('description', 'Unknown')
             event_image = extract_image(event.get("images"))
 
-            event_attributes = [event_name, event_code, event_date, event_times, event_category]
+            event_attributes = [event_name, event_code, event_date, event_times]
             event_media = [event_contactphone, event_contactemail, event_infourl, event_regresurl, 
                            event_image, event_mapurl]
             if (not is_incomplete(event_attributes)) and not is_incomplete(event_media, len(event_media) - 2) \
@@ -340,7 +338,8 @@ def seed_activities_events():
 
 
 # ---------- MAIN ----------
-if __name__ == '__main__':
+def main():
+    app = create_app()
     with app.app_context():
         seed_green_spaces()
         seed_visitor_centers()
@@ -348,3 +347,6 @@ if __name__ == '__main__':
         cleanup_unrelated_instances()
         backfill_relationships()
         print("All seeding complete!")
+
+if __name__ == "__main__":
+    main()

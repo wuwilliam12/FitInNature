@@ -4,22 +4,22 @@ import { BookmarksIcons } from "../ProfilePage";
 import { useLoader } from "../utils/useLoader";
 import { useState } from "react";
 
-// import { useState, useMemo } from "react";
-// import FiltersDropdown from "../components/FiltersDropdown";
+import { useMemo } from "react";
+import FiltersDropdown from "../components/FiltersDropdown";
 
-// function toQueryString(filters) {
-//   // Example encoder for your API: cost=paid,free&states=TX,CA&activities=Hiking
-//   const costVals = ["paid", "free"].filter((k) => filters.cost[k]);
-//   const stateVals = Object.entries(filters.states).filter(([, v]) => v).map(([k]) => k);
-//   const actVals = Object.entries(filters.activities).filter(([, v]) => v).map(([k]) => k);
+function toQueryString(filters) {
+  // Example encoder for your API: cost=paid,free&states=TX,CA&activities=Hiking
+  const costVals = ["paid", "free"].filter((k) => filters.cost[k]);
+  const stateVals = Object.entries(filters.states).filter(([, v]) => v).map(([k]) => k);
+  const actVals = Object.entries(filters.activities).filter(([, v]) => v).map(([k]) => k);
 
-//   const params = new URLSearchParams();
-//   if (costVals.length && costVals.length < 2) params.set("cost", costVals.join(","));
-//   // If both are selected, you can omit "cost" to mean "all", or send both — up to your backend.
-//   if (stateVals.length) params.set("states", stateVals.join(","));
-//   if (actVals.length) params.set("activities", actVals.join(","));
-//   return params.toString();
-// }
+  const params = new URLSearchParams();
+  if (costVals.length && costVals.length < 2) params.set("cost", costVals.join(","));
+  // If both are selected, you can omit "cost" to mean "all", or send both — up to your backend.
+  if (stateVals.length) params.set("states", stateVals.join(","));
+  if (actVals.length) params.set("activities", actVals.join(","));
+  return params.toString();
+}
 
 function Events() {
   const {
@@ -32,13 +32,13 @@ function Events() {
     totalPages, totalItems,
   } = useLoader({ model: "activities-events" });
 
-  // const [filters, setFilters] = useState({
-  //   cost: { paid: true, free: true },        // both checked = "all"
-  //   states: { TX: false, CA: false, NY: false },
-  //   activities: { Hiking: false, Camping: false, Kayaking: false },
-  // });
+  const [filters, setFilters] = useState({
+    cost: { paid: true, free: true },        // both checked = "all"
+    states: { TX: false, CA: false, NY: false },
+    activities: { Hiking: false, Camping: false, Kayaking: false },
+  });
 
-  // const qs = useMemo(() => toQueryString(filters), [filters]);
+  const qs = useMemo(() => toQueryString(filters), [filters]);
   
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -60,8 +60,7 @@ function Events() {
         ) : (
           <>
             {/* Controls */}
-            <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
-            {/* <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap"> */}
+            <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap">
               <p className="mb-3 mb-md-0">
                 <strong>Total activities/events:</strong> {totalItems}
               </p>
@@ -110,10 +109,10 @@ function Events() {
               </div>
             </div>
 
-            {/* <div className="d-flex justify-content-end align-items-center mb-4 flex-wrap">
+            <div className="d-flex justify-content-end align-items-center mb-4 flex-wrap">
                 <FiltersDropdown filters={filters} onChange={setFilters} />
-                // <div className="mt-3">Query string for API: <code>?{qs}</code></div>
-            </div> */}
+                {/* <div className="mt-3">Query string for API: <code>?{qs}</code></div> */}
+            </div>
 
             {/* Grid */}
             <div className="row">

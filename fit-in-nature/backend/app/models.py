@@ -39,6 +39,7 @@ class GreenSpace(db.Model, TimestampMixin):
     longitude: Mapped[str | None] = mapped_column(Text)
     mapurl: Mapped[str | None] = mapped_column(Text)
     address: Mapped[str | None] = mapped_column(Text)
+    proximity: Mapped[str | None] = mapped_column(Text)
     state: Mapped[str | None] = mapped_column(String(64), index=True)
     directions: Mapped[str | None] = mapped_column(Text)
     directionsurl: Mapped[str | None] = mapped_column(Text)
@@ -74,6 +75,7 @@ class VisitorCenter(db.Model, TimestampMixin):
     longitude: Mapped[str | None] = mapped_column(Text)
     mapurl: Mapped[str | None] = mapped_column(Text)
     address: Mapped[str | None] = mapped_column(Text)
+    proximity: Mapped[str | None] = mapped_column(Text)
     hours: Mapped[str | None] = mapped_column(Text)
     url: Mapped[str | None] = mapped_column(String(255), index=True)
     contactphone: Mapped[str | None] = mapped_column(String(64), index=True)
@@ -101,6 +103,7 @@ class ActivityEvent(db.Model, TimestampMixin):
     longitude: Mapped[str | None] = mapped_column(Text)
     mapurl: Mapped[str | None] = mapped_column(Text)
     location: Mapped[str | None] = mapped_column(Text)
+    proximity: Mapped[str | None] = mapped_column(Text)
     time: Mapped[str | None] = mapped_column(String(64))
     date: Mapped[DateType | None] = mapped_column(Date)  # use Date consistently
     contactphone: Mapped[str | None] = mapped_column(String(64), index=True)

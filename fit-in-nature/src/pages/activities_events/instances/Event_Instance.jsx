@@ -83,7 +83,7 @@ function Event_Instance() {
         <p><strong>Type:</strong> {event.type || "N/A"}</p>
         <p><strong>Date:</strong> {event.date || "TBD"}</p>
         <p><strong>Time:</strong> {event.time || "TBD"}</p>
-        <p><strong>Location:</strong> {event.location || relatedPark?.name || "N/A"}</p>
+        <p><strong>Location:</strong> {event.location || "N/A"}</p>
         <p><strong>Cost:</strong> {event.priceLabel || event.cost || "N/A"}</p>
         <p><strong>Phone Number: </strong>{phone ? <a href={`tel:${phone}`}>{phone}</a> : "N/A"}</p>
         <p><strong>Email Address: </strong>{email ? <a href={`mailto:${email}`}>{email}</a> : "N/A"}</p>

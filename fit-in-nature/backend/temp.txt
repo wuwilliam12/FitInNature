@@ -1,0 +1,483 @@
+# Distinct values export (hyphen-collapsed)
+Generated: 2025-10-29T15:46:51
+
+ActivityEvent types (count=16):
+- boat cruise
+- bus tour
+- campfire/evening program
+- children’s program
+- cultural/craft demonstration
+- exhibition/show
+- festival
+- guided tour
+- hike
+- living history
+- management/planning
+- partner program
+- performance
+- talk
+- volunteer event
+- walk
+
+GreenSpace topics (count=183):
+- abolition movement
+- african american heritage
+- alligators or crocodiles
+- american revolution
+- american revolutionary war
+- ancient seas
+- animals
+- aquifers
+- archeology
+- arches
+- architecture and building
+- armories
+- artillery
+- arts
+- asian american heritage
+- assassinations
+- astronomy
+- aviation
+- banking
+- battlefields
+- birds
+- birthplace
+- bison
+- bridges
+- burial
+- canals
+- canyons and canyonlands
+- catastrophic fires
+- cats (wild)
+- cavalry
+- caverns and karst
+- caves
+- cemetery and gravesite
+- churches
+- civil rights
+- civil war
+- cliff dwellings
+- climate change
+- coastal defenses
+- coasts
+- cold war
+- colonial/european contact conflicts
+- colonization and settlement
+- commerce
+- coniferous forests
+- conservation movement
+- coral reefs
+- dams
+- deciduous forests
+- dinosaur
+- dunes
+- elk
+- endangered
+- engineering
+- enslavement
+- estuaries and mangroves
+- explorers and expeditions
+- factories
+- farming and agriculture
+- fire
+- fish
+- floods
+- foothills
+- forced marches
+- forests and woodlands
+- forts
+- fossils and paleontology
+- french and indian war
+- freshwater springs
+- geology
+- geothermal
+- grasslands
+- great depression
+- groundwater
+- headwaters
+- heiau
+- hispanic american heritage
+- homesteading
+- horses (wild)
+- hospital
+- hot springs
+- immigration
+- incarceration
+- indian and frontier wars
+- indigenous and native warrior
+- industry
+- infantry and militia
+- islands and atolls
+- jails and prisons
+- japanese
+- labor movement
+- laborer and worker
+- lakes
+- landscape design
+- latino american heritage
+- lgb american heritage
+- lighthouses
+- logging and timber cutting
+- maritime
+- marshes
+- massacres
+- meadows
+- medicine
+- mexican war
+- migrant workers
+- migrations
+- military
+- mills
+- mineral deposits
+- mining
+- missions
+- monuments and memorials
+- mountains
+- music
+- national cemetery
+- native american heritage
+- natural sounds
+- night sky
+- oceans
+- pacific islander heritage
+- painting
+- petrified wood
+- photography
+- piracy and privateering
+- plains and valleys
+- plantations
+- plateaus and mesas
+- poetry and literature
+- prairies
+- presidents
+- ranches
+- rare
+- reconstruction
+- religion and spirituality
+- religious freedom
+- river and riparian
+- roads
+- rock landscapes and features
+- routes and highways
+- ruins
+- scenic views
+- schools and education
+- science
+- sculpture
+- ships and shipwrecks
+- social movements
+- spanish
+- swamps
+- technology and innovation
+- the gold rush
+- the tropics
+- thickets and shrublands
+- tortoises and turtles
+- trade
+- tragic events
+- trails
+- trains and railroads
+- transportation
+- tribal conflicts
+- tunnels
+- unique species
+- urban america
+- us air force (army air corps)
+- us army
+- us coast guard
+- us marines
+- us navy
+- vietnam war
+- volcanoes
+- voting rights and suffrage
+- war of 1812
+- wars and conflicts
+- water trails
+- waterfalls
+- watersheds
+- westward expansion
+- wetlands
+- whales
+- wilderness
+- wolves
+- women's history
+- world war i
+- world war ii
+
+GreenSpace activities (count=94):
+- arts and crafts
+- arts and culture
+- astronomy
+- atv off
+- auto and atv
+- auto off
+- backcountry camping
+- backcountry hiking
+- biking
+- birdwatching
+- boat tour
+- boating
+- bookstore and park store
+- bus/shuttle guided tour
+- camping
+- canoe or kayak camping
+- canoeing
+- canyoneering
+- car or front country camping
+- caving
+- citizen science
+- climbing
+- compass and gps
+- craft demonstrations
+- cross
+- cultural demonstrations
+- dining
+- downhill skiing
+- first person interpretation
+- fishing
+- fly fishing
+- flying
+- food
+- freshwater fishing
+- freshwater swimming
+- front
+- geocaching
+- gift shop and souvenirs
+- golf
+- group camping
+- guided tours
+- hands
+- hiking
+- historic weapons demonstration
+- horse camping (see also camping)
+- horse camping (see also horse/stock use)
+- horse trekking
+- horseback riding
+- hunting
+- hunting and gathering
+- ice skating
+- jet skiing
+- junior ranger program
+- kayaking
+- live music
+- living history
+- motorized boating
+- mountain biking
+- museum exhibits
+- off
+- orienteering
+- paddling
+- park film
+- picnicking
+- planetarium
+- playground
+- pool swimming
+- reenactments
+- road biking
+- rock climbing
+- rv camping
+- sailing
+- saltwater fishing
+- saltwater swimming
+- scenic driving
+- scuba diving
+- self
+- shopping
+- skiing
+- snorkeling
+- snow play
+- snow tubing
+- snowmobiling
+- snowshoeing
+- stand up paddleboarding
+- stargazing
+- surfing
+- swimming
+- theater
+- tubing
+- volunteer vacation
+- water skiing
+- whitewater rafting
+- wildlife watching
+
+VisitorCenter amenities (count=79):
+- accessible rooms
+- accessible sites
+- amphitheater
+- animal
+- assistive listening systems
+- atm/cash machine
+- audio description
+- automated entrance
+- automated external defibrillator (aed)
+- baby changing station
+- backcountry permits
+- beach/water access
+- bear canister purchase/rental
+- benches/seating
+- bicycle
+- boat ramp
+- braille
+- bus/shuttle stop
+- canoe/kayak/small boat launch
+- captioned media
+- cellular signal
+- dock/pier
+- electric car charging station
+- electrical hookup
+- electrical outlet/cell phone charging
+- elevator
+- entrance passes for sale
+- ferry
+- fire extinguisher
+- fire pit
+- firewood for sale/available
+- first aid kit available
+- first aid/medical care available
+- food/drink
+- gifts/souvenirs/books
+- grill
+- historical/interpretive information/exhibits
+- hitching post/corral
+- ice
+- information
+- information kiosk/bulletin board
+- internet/wifi available
+- junior ranger activity
+- junior ranger booklet available
+- kennel
+- large print
+- locker/storage
+- low
+- open captioning
+- parking
+- permits issued
+- pet waste disposal
+- pets allowed
+- picnic shelter/pavilion
+- picnic table
+- playground
+- public transit
+- recycling
+- restroom
+- scenic view/photo spot
+- sewage dump station
+- shelter/cabin
+- showers
+- supplies
+- swimming pool
+- tactile exhibit
+- telephone
+- text telephone/tty
+- theater/auditorium
+- ticket sales
+- toilet
+- trailhead
+- trailhead/hiker register
+- trash dumpster
+- trash/litter receptacles
+- volume
+- water
+- wheelchair accessible
+- wheelchairs available
+
+VisitorCenter states (count=35):
+- ar
+- az
+- ca
+- co
+- dc
+- de
+- fl
+- ga
+- hi
+- ia
+- il
+- in
+- ks
+- ky
+- la
+- ma
+- md
+- me
+- mn
+- mo
+- ms
+- nc
+- nm
+- nv
+- ny
+- oh
+- pa
+- ri
+- sc
+- tn
+- tx
+- ut
+- va
+- vi
+- wa
+
+GreenSpace states (count=37):
+- al
+- ar
+- az
+- ca
+- co
+- dc
+- de
+- fl
+- ga
+- hi
+- ia
+- il
+- in
+- ks
+- ky
+- la
+- ma
+- md
+- me
+- mn
+- mo
+- ms
+- nc
+- nm
+- nv
+- ny
+- oh
+- or
+- pa
+- ri
+- sc
+- tn
+- tx
+- ut
+- va
+- vi
+- wa
+
+
+VisitorCenter amenities (count=22):
+- assistive listening systems
+- atm/cash machine
+- baby changing station
+- benches/seating
+- bus/shuttle stop
+- electrical outlet/cell phone charging
+- first aid/medical care available
+- food/drink
+- gifts/souvenirs/books
+- grill
+- historical/interpretive information/exhibits
+- internet/wifi available
+- locker/storage
+- parking
+- pet waste disposal
+- pets allowed
+- picnic table
+- playground
+- recycling
+- restroom
+- water
+- wheelchair accessible

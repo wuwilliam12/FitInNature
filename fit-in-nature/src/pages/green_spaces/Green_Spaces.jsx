@@ -55,6 +55,7 @@ function Green_Spaces() {
                 >
                   <option value="name">Name</option>
                   <option value="state">States</option>
+                  <option value="proximity">Proximity</option>
                 </select>
                 
                 <label className="ms-3 me-2">

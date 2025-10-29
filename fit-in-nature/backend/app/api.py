@@ -4,6 +4,7 @@ from sqlalchemy import case, func
 import ast
 from sqlalchemy.orm import selectinload
 from . import db
+import re
 
 api_bp = Blueprint("api", __name__)
 
@@ -25,13 +26,11 @@ def meta():
     gs = db.session.query(func.count(GreenSpace.id)).scalar() or 0
     vc = db.session.query(func.count(VisitorCenter.id)).scalar() or 0
     ae = db.session.query(func.count(ActivityEvent.id)).scalar() or 0
+    ready = True
     return jsonify({
-        "counts": {
-            "green-spaces": gs, 
-            "visitor-centers": vc, 
-            "activities-events": ae
-        },
-        "any_data": (gs + vc + ae) > 0
+        "counts": {"green-spaces": gs, "visitor-centers": vc, "activities-events": ae},
+        "any_data": (gs + vc + ae) > 0,
+        "ready": ready
     }), 200
 
 # ---------- HELPERS ----------
@@ -98,6 +97,39 @@ def format_hours(hours):
 
     return "\n".join(f"{abbr}: {times}" for abbr, times in formatted_hours)
 
+# TODO check code
+# TODO add new API's to README, about page, and tech report
+import requests
+import math
+
+# def latlon_from_zip(zip_code: str) -> tuple[float|None, float|None]:
+#     r = requests.get(f"https://api.zippopotam.us/us/{zip_code}", timeout=5)
+#     if r.status_code != 200:
+#         return None, None
+#     j = r.json()
+#     place = j["places"][0]
+#     return float(place["latitude"]), float(place["longitude"])
+
+# user_zip = "78705" # TODO fix: should be changable by user and saved during individual sessions
+# user_lat, user_long = latlon_from_zip(user_zip)
+
+# def calculate_proximity(lat, lon):
+#     """Great-circle distance using the Haversine formula."""
+#     lat = float(lat)
+#     lon = float(lon)
+#     if user_lat and user_long:
+#         R_km = 6371.0088
+#         φ1, φ2 = math.radians(lat), math.radians(user_lat)
+#         Δφ = math.radians(user_lat - lat)
+#         Δλ = math.radians(user_long - lon)
+
+#         a = math.sin(Δφ/2)**2 + math.cos(φ1) * math.cos(φ2) * math.sin(Δλ/2)**2
+#         c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+#         km = R_km * c
+#         return km
+#     return "N/A"
+
+
 def filter_and_sort(modelClass, modelName):
     initialSort = "date" if modelName == "activities-events" else "name"
     sort = (request.args.get("sort") or initialSort).lower()
@@ -117,6 +149,8 @@ def filter_and_sort(modelClass, modelName):
         col = modelClass.type
     elif sort == "state" and hasattr(modelClass, "state"):
         col = modelClass.state
+    elif sort == "proximity" and hasattr(modelClass, "proximity"):
+        col = modelClass.proximity
         
     nulls_last = case((col.is_(None), 1), else_=0)
     if order == "asc":
@@ -135,7 +169,9 @@ def gs_to_dict(gs, include_related=False):
         "longitude": gs.longitude,
         "mapurl": gs.mapurl,
         "address": gs.address,
-        "state": gs.state,
+        "proximity": "0",
+        # "proximity": calculate_proximity(gs.latitude, gs.longitude),
+        "state": re.sub(r",\s*", ",", gs.state or "") or None,
         "directions": gs.directions,
         "directionsurl": gs.directionsurl,
         "activities": gs.activities,
@@ -223,6 +259,8 @@ def vc_to_dict(vc, park=None, include_related=False):
         "longitude": vc.longitude,
         "mapurl": vc.mapurl,
         "address": vc.address,
+        "proximity": "0",
+        # "proximity": calculate_proximity(vc.latitude, vc.longitude),
         "hours": format_hours(vc.hours),
         "url": vc.url,
         "contactphone": vc.contactphone,
@@ -284,16 +322,24 @@ def get_visitor_centers():
 def ae_to_dict(ae, park=None, include_related=False):
     if park is None and hasattr(ae, "green_spaces"):
         park = (ae.green_spaces or [None])[0]
+    
+    latitude = ae.latitude
+    longitude = ae.longitude
+    mapurl = ae.mapurl
+    if (latitude == "N/A" or longitude == "N/A") and park:
+        latitude, longitude, mapurl = park.latitude, park.longitude, park.mapurl
 
     data = {
         "id": ae.id,
         "eventid": ae.eventid,
         "parkcode": ae.parkcode,
         "name": ae.name,
-        "latitude": ae.latitude, 
-        "longitude": ae.longitude, 
-        "mapurl": ae.mapurl,
+        "latitude": latitude, 
+        "longitude": longitude, 
+        "mapurl": mapurl,
         "location": park.name if park else ae.location,
+        "proximity": "0",
+        # "proximity": calculate_proximity(latitude, longitude),
         "time": ae.time,
         "date": ae.date.isoformat() if ae.date else None,
         "contactphone": ae.contactphone,
