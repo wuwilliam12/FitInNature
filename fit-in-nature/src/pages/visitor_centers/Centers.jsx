@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useLoader } from "../utils/useLoader";
+import { useState } from "react";
 
 function Centers() {
   const {
@@ -10,6 +11,8 @@ function Centers() {
     page, setPage,
     totalPages, totalItems,
   } = useLoader({ model: "visitor-centers" });
+
+  const [searchTerm, setSearchTerm] = useState("");
 
   return (
     <>
@@ -25,11 +28,22 @@ function Centers() {
           </div>
         ) : (
           <>
+            {/* Controls */}
             <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
               <p className="mb-3 mb-md-0">
                 <strong>Total visitor centers:</strong> {totalItems}
               </p>
-              <div>
+
+              <div className="d-flex flex-wrap align-items-center">
+                {/* Search input */}
+                <input
+                  type="text"
+                  placeholder="Search by name..."
+                  value={searchTerm}
+                  onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                  className="form-control me-3 w-auto"
+                />
+
                 <label className="me-2">
                   <strong>Sort by:</strong>
                 </label>
@@ -53,32 +67,56 @@ function Centers() {
             </div>
             
 
+            {/* Grid */}
             <div className="row">
-              {totalItems < 1 ? <p>No visitor centers found matching your search</p> : ""}
-              {centers.map((vc) => {
-                return (
+              {centers.filter((vc) =>
+                vc.name.toLowerCase().includes(searchTerm.toLowerCase())
+              ).length < 1 && (
+                <p>No visitor centers found matching your search</p>
+              )}
+
+              {centers
+                .filter((vc) =>
+                  vc.name.toLowerCase().includes(searchTerm.toLowerCase())
+                )
+                .map((vc) => (
                   <div key={vc.id} className="col-md-4 mb-4">
                     <div className="card h-100 shadow-sm">
                       <div className="card-body">
-                        <h5 className="card-title"><strong>Name:</strong> {vc.name}</h5>
+                        <h5 className="card-title">
+                          <strong>Name:</strong> {vc.name}
+                        </h5>
                         <ul className="list-unstyled">
                           <li><strong>State:</strong> {vc.state || "N/A"}</li>
                           <li><strong>Address:</strong> {vc.address || "N/A"}</li>
-                          <li><strong>Phone Number: </strong>{vc.contactphone !== "N/A" ? <a href={`tel:${vc.contactphone}`}>{vc.contactphone}</a> : "N/A"}</li>
-                          <li><strong>Email Address: </strong>{vc.contactemail !== "N/A" ? <a href={`mailto:${vc.contactemail}`}>{vc.contactemail}</a> : "N/A"}</li>
+                          <li>
+                            <strong>Phone Number: </strong>
+                            {vc.contactphone && vc.contactphone !== "N/A" ? (
+                              <a href={`tel:${vc.contactphone}`}>{vc.contactphone}</a>
+                            ) : "N/A"}
+                          </li>
+                          <li>
+                            <strong>Email Address: </strong>
+                            {vc.contactemail && vc.contactemail !== "N/A" ? (
+                              <a href={`mailto:${vc.contactemail}`}>{vc.contactemail}</a>
+                            ) : "N/A"}
+                          </li>
                         </ul>
                       </div>
                       <div className="card-footer text-center">
-                        <Link to={`/models/visitor_centers/instances/${vc.id}`} className="btn btn-primary">
+                        <Link
+                          to={`/models/visitor_centers/instances/${vc.id}`}
+                          className="btn btn-primary"
+                        >
                           View {vc.name}
                         </Link>
                       </div>
                     </div>
                   </div>
-                );
-              })}
+                ))}
             </div>
 
+            {/* Pagination */}
             <div className="d-flex justify-content-center align-items-center mt-4 gap-2">
               <button
                 className="btn btn-outline-secondary"
@@ -94,7 +132,9 @@ function Centers() {
               >
                 ‹ Prev
               </button>
-              <span className="mx-2">Page <strong>{page}</strong> of <strong>{totalPages}</strong></span>
+              <span className="mx-2">
+                Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+              </span>
               <button
                 className="btn btn-outline-secondary"
                 disabled={page >= totalPages}

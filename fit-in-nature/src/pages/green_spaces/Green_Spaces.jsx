@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import { useLoader } from "../utils/useLoader";
+import { useState } from 'react';
+
 
 function Green_Spaces() {
   const {
@@ -11,6 +13,8 @@ function Green_Spaces() {
     page, setPage,
     totalPages, totalItems,
   } = useLoader({ model: "green-spaces" });
+  const [searchTerm, setSearchTerm] = useState("");
+
 
   return (
     <>
@@ -32,7 +36,16 @@ function Green_Spaces() {
                 <strong>Total green spaces:</strong> {totalItems}
               </p>
 
-              <div>
+              <div className="d-flex flex-wrap align-items-center">
+                {/* Search input */}
+                <input
+                  type="text"
+                  placeholder="Search by name..."
+                  value={searchTerm}
+                  onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                  className="form-control me-3 w-auto"
+                />
+
                 <label className="me-2"><strong>Sort by:</strong></label>
                 <select
                   id="sort"
@@ -65,10 +78,15 @@ function Green_Spaces() {
               </div>
             </div>
 
+
             {/* grid */}
             <div className="row">
               {totalItems < 1 ? <p>No green spaces found matching your search</p> : ""}
-              {spaces.map((p) => {
+              {spaces
+              .filter((p) =>
+                p.name.toLowerCase().includes(searchTerm.toLowerCase())
+              )
+              .map((p) => {
                 return (
                   <div key={p.id} className="col-md-4 mb-4">
                     <div className="card h-100 shadow-sm">

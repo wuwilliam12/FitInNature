@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import EventForm from "../components/EventForm";
 import { BookmarksIcons } from "../ProfilePage";
 import { useLoader } from "../utils/useLoader";
+import { useState } from "react";
 
 // import { useState, useMemo } from "react";
 // import FiltersDropdown from "../components/FiltersDropdown";
@@ -38,6 +39,8 @@ function Events() {
   // });
 
   // const qs = useMemo(() => toQueryString(filters), [filters]);
+  
+  const [searchTerm, setSearchTerm] = useState("");
 
   return (
     <>
@@ -56,12 +59,23 @@ function Events() {
           </div>
         ) : (
           <>
+            {/* Controls */}
             <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
             {/* <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap"> */}
               <p className="mb-3 mb-md-0">
-                <strong>Total activities/events: </strong> {totalItems}
+                <strong>Total activities/events:</strong> {totalItems}
               </p>
-              <div>
+
+              <div className="d-flex flex-wrap align-items-center">
+                {/* Search input */}
+                <input
+                  type="text"
+                  placeholder="Search by name..."
+                  value={searchTerm}
+                  onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                  className="form-control me-3 w-auto"
+                />
+
                 <label htmlFor="sortSelect" className="me-2"><strong>Sort by:</strong></label>
                 <select
                   id="sort"
@@ -101,10 +115,19 @@ function Events() {
                 // <div className="mt-3">Query string for API: <code>?{qs}</code></div>
             </div> */}
 
+            {/* Grid */}
             <div className="row">
-              {totalItems < 1 ? <p>No activites/events found matching your search</p> : ""}
-              {events.map((ev) => {
-                return (
+              {events.filter((ev) =>
+                ev.name.toLowerCase().includes(searchTerm.toLowerCase())
+              ).length < 1 && (
+                <p>No activities/events found matching your search</p>
+              )}
+
+              {events
+                .filter((ev) =>
+                  ev.name.toLowerCase().includes(searchTerm.toLowerCase())
+                )
+                .map((ev) => (
                   <div key={ev.id} className="col-md-4 mb-4">
                     <div className="card h-100 shadow-sm">
                       <div className="card-body">
@@ -129,10 +152,10 @@ function Events() {
                       </div>
                     </div>
                   </div>
-                );
-              })}
+                ))}
             </div>
 
+            {/* Pagination */}
             <div className="d-flex justify-content-center align-items-center mt-4 gap-2">
               <button
                 className="btn btn-outline-secondary"
