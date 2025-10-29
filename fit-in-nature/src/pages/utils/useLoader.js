@@ -8,13 +8,15 @@ export function useLoader({ model }) {
     const perPage = 15;
     const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const initialSort = model === "activities-events" ? 
-        searchParams.get("sort") || "date a-z" : searchParams.get("sort") || "name a-z";
+        searchParams.get("sort") || "date" : searchParams.get("sort") || "name";
+    const initialOrder = searchParams.get("order") || "asc";
     const initialCost = model === "visitor-centers" ? 
         "" : searchParams.get("cost") || "all";
 
     const [instances, setInstances] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [sortBy, setSortBy] = useState(initialSort);
+    const [sort, setSort] = useState(initialSort);
+    const [order, setOrder] = useState(initialOrder);
     const [costFilter, setCostFilter] = useState(initialCost);
     const [page, setPage] = useState(initialPage);
     const [totalPages, setTotalPages] = useState(1);
@@ -24,15 +26,16 @@ export function useLoader({ model }) {
     useEffect(() => {
         const next = new URLSearchParams(searchParams);
         next.set("page", String(page));
-        next.set("sort", sortBy);
+        next.set("sort", sort);
+        next.set("order", order);
         if (model !== "visitor-centers") 
             next.set("cost", costFilter);
-        
+
         // Only update if something changed
         if (next.toString() !== searchParams.toString()) 
             setSearchParams(next, { replace: true }); 
         
-    }, [page, sortBy, costFilter, perPage, searchParams, setSearchParams]);
+    }, [page, sort, order, costFilter, perPage, searchParams, setSearchParams]);
 
     // Fetch meta
     useEffect(() => {
@@ -63,13 +66,11 @@ export function useLoader({ model }) {
             "https://cs373-backend.fitinnature.me" : "http://localhost:8080";
     
         async function fetchOnce({ signal }) {
-            const [field, direction] = model === "activities-events" ? 
-                (sortBy || "date a-z").split(" ") : (sortBy || "name a-z").split(" "); 
             const params = new URLSearchParams({
                 page: String(page),
                 per_page: String(perPage),
-                sort: field,
-                order: direction?.includes("z-a") ? "desc" : "asc",
+                sort: sort,
+                order: order,
                 cost: costFilter,
             });
         
@@ -123,13 +124,15 @@ export function useLoader({ model }) {
             if (timerId) 
                 clearTimeout(timerId);
         };
-    }, [model, page, perPage, sortBy, costFilter, meta.any_data]);
+    }, [model, page, perPage, sort, order, costFilter, meta.any_data]);
 
     return {
         instances: instances, 
         loading: loading, 
-        sortBy: sortBy, 
-        setSortBy: setSortBy,
+        sort: sort, 
+        setSort: setSort,
+        order: order,
+        setOrder: setOrder,
         costFilter: costFilter, 
         setCostFilter: setCostFilter,
         page: page, 

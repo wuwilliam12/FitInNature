@@ -5,7 +5,8 @@ function Centers() {
   const {
     instances: centers,
     loading,
-    sortBy, setSortBy,
+    sort, setSort,
+    order, setOrder,
     page, setPage,
     totalPages, totalItems,
   } = useLoader({ model: "visitor-centers" });
@@ -33,18 +34,24 @@ function Centers() {
                   <strong>Sort by:</strong>
                 </label>
                 <select
-                  id="sortBy"
-                  value={sortBy}
-                  onChange={(e) => { setSortBy(e.target.value); setPage(1); }} // reset page on sort change
+                  id="sort"
+                  value={sort}
+                  onChange={(e) => { setSort(e.target.value); setPage(1); }} // reset page on sort change
                   className="form-select d-inline-block w-auto"
                 >
-                  <option value="name a-z">Name (A–Z)</option>
-                  <option value="name z-a">Name (Z–A)</option>
-                  <option value="state a-z">State (A–Z)</option>
-                  <option value="state z-a">State (Z–A)</option>
+                  <option value="name">Name</option>
+                  <option value="state">State</option>
                 </select>
+
+                <label className="ms-3 me-2">
+                  <strong>Order:</strong>
+                </label>
+                <button onClick={() => setOrder(order === "desc" ? "asc" : "desc")}>
+                      {order === "desc" ? "Z-A" : "A-Z"}
+                </button>
               </div>
             </div>
+            
 
             <div className="row">
               {totalItems < 1 ? <p>No visitor centers found matching your search</p> : ""}

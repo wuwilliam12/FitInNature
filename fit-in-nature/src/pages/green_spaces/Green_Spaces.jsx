@@ -5,7 +5,8 @@ function Green_Spaces() {
   const {
     instances: spaces,
     loading,
-    sortBy, setSortBy,
+    sort, setSort,
+    order, setOrder,
     costFilter, setCostFilter,
     page, setPage,
     totalPages, totalItems,
@@ -34,16 +35,21 @@ function Green_Spaces() {
               <div>
                 <label className="me-2"><strong>Sort by:</strong></label>
                 <select
-                  id="sortBy"
-                  value={sortBy}
-                  onChange={(e) => { setSortBy(e.target.value); setPage(1); }}
+                  id="sort"
+                  value={sort}
+                  onChange={(e) => { setSort(e.target.value); setPage(1); }}
                   className="form-select d-inline-block w-auto"
                 >
-                  <option value="name a-z">Name (A–Z)</option>
-                  <option value="name z-a">Name (Z–A)</option>
-                  <option value="state a-z">States (A–Z)</option>
-                  <option value="state z-a">States (Z–A)</option>
+                  <option value="name">Name</option>
+                  <option value="state">States</option>
                 </select>
+                
+                <label className="ms-3 me-2">
+                  <strong>Order:</strong>
+                </label>
+                <button onClick={() => setOrder(order === "desc" ? "asc" : "desc")}>
+                      {order === "desc" ? "Z-A" : "A-Z"}
+                </button>
 
                 <label htmlFor="costFilter" className="ms-3 me-2"><strong>Cost:</strong></label>
                 <select

@@ -3,15 +3,41 @@ import EventForm from "../components/EventForm";
 import { BookmarksIcons } from "../ProfilePage";
 import { useLoader } from "../utils/useLoader";
 
+// import { useState, useMemo } from "react";
+// import FiltersDropdown from "../components/FiltersDropdown";
+
+// function toQueryString(filters) {
+//   // Example encoder for your API: cost=paid,free&states=TX,CA&activities=Hiking
+//   const costVals = ["paid", "free"].filter((k) => filters.cost[k]);
+//   const stateVals = Object.entries(filters.states).filter(([, v]) => v).map(([k]) => k);
+//   const actVals = Object.entries(filters.activities).filter(([, v]) => v).map(([k]) => k);
+
+//   const params = new URLSearchParams();
+//   if (costVals.length && costVals.length < 2) params.set("cost", costVals.join(","));
+//   // If both are selected, you can omit "cost" to mean "all", or send both — up to your backend.
+//   if (stateVals.length) params.set("states", stateVals.join(","));
+//   if (actVals.length) params.set("activities", actVals.join(","));
+//   return params.toString();
+// }
+
 function Events() {
   const {
     instances: events,
     loading,
-    sortBy, setSortBy,
+    sort, setSort,
+    order, setOrder,
     costFilter, setCostFilter,
     page, setPage,
     totalPages, totalItems,
   } = useLoader({ model: "activities-events" });
+
+  // const [filters, setFilters] = useState({
+  //   cost: { paid: true, free: true },        // both checked = "all"
+  //   states: { TX: false, CA: false, NY: false },
+  //   activities: { Hiking: false, Camping: false, Kayaking: false },
+  // });
+
+  // const qs = useMemo(() => toQueryString(filters), [filters]);
 
   return (
     <>
@@ -31,24 +57,29 @@ function Events() {
         ) : (
           <>
             <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+            {/* <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap"> */}
               <p className="mb-3 mb-md-0">
                 <strong>Total activities/events: </strong> {totalItems}
               </p>
               <div>
                 <label htmlFor="sortSelect" className="me-2"><strong>Sort by:</strong></label>
                 <select
-                  id="sortSelect"
-                  value={sortBy}
-                  onChange={(e) => { setSortBy(e.target.value); setPage(1); }} // reset page on sort change
+                  id="sort"
+                  value={sort}
+                  onChange={(e) => { setSort(e.target.value); setPage(1); }} // reset page on sort change
                   className="form-select d-inline-block w-auto"
                 >
-                  <option value="date a-z">Date (A–Z)</option>
-                  <option value="date z-a">Date (Z–A)</option>
-                  <option value="name a-z">Name (A–Z)</option>
-                  <option value="name z-a">Name (Z–A)</option>
-                  <option value="type a-z">Type (A–Z)</option>
-                  <option value="type z-a">Type (Z–A)</option>
+                  <option value="date">Date</option>
+                  <option value="name">Name</option>
+                  <option value="type">Type</option>
                 </select>
+
+                <label className="ms-3 me-2">
+                  <strong>Order:</strong>
+                </label>
+                <button onClick={() => setOrder(order === "desc" ? "asc" : "desc")}>
+                      {order === "desc" ? "Z-A" : "A-Z"}
+                </button>
 
                 <label htmlFor="costFilter" className="ms-3 me-2"><strong>Cost:</strong></label>
                 <select
@@ -61,8 +92,14 @@ function Events() {
                   <option value="free">Free</option>
                   <option value="paid">Paid</option>
                 </select>
+
               </div>
             </div>
+
+            {/* <div className="d-flex justify-content-end align-items-center mb-4 flex-wrap">
+                <FiltersDropdown filters={filters} onChange={setFilters} />
+                // <div className="mt-3">Query string for API: <code>?{qs}</code></div>
+            </div> */}
 
             <div className="row">
               {totalItems < 1 ? <p>No activites/events found matching your search</p> : ""}
