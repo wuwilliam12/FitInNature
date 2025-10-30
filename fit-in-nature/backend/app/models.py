@@ -49,6 +49,7 @@ class GreenSpace(db.Model, TimestampMixin):
     contactphone: Mapped[str | None] = mapped_column(String(64))
     contactemail: Mapped[str | None] = mapped_column(String(255))
     hours: Mapped[str | None] = mapped_column(Text)
+    todayshours: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     image: Mapped[str] = mapped_column(Text)
 
@@ -75,10 +76,12 @@ class VisitorCenter(db.Model, TimestampMixin):
     mapurl: Mapped[str | None] = mapped_column(Text)
     address: Mapped[str | None] = mapped_column(Text)
     hours: Mapped[str | None] = mapped_column(Text)
+    todayshours: Mapped[str | None] = mapped_column(Text)
     url: Mapped[str | None] = mapped_column(String(255), index=True)
     contactphone: Mapped[str | None] = mapped_column(String(64), index=True)
     contactemail: Mapped[str | None] = mapped_column(String(64), index=True)
     amenities: Mapped[str | None] = mapped_column(Text)
+    filtered_amenities: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     image: Mapped[str] = mapped_column(Text)
 

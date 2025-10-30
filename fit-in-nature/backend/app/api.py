@@ -1,12 +1,50 @@
+from datetime import datetime
+import json
+import os
 from flask import Blueprint, jsonify, request, session
 from .models import GreenSpace, VisitorCenter, ActivityEvent, Review
-from sqlalchemy import Float, case, cast, func, or_
+from sqlalchemy import Float, case, cast, func, literal, or_
 import ast
 from sqlalchemy.orm import selectinload
 from . import db
 import re
 
 api_bp = Blueprint("api", __name__)
+
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", (s or "").strip().lower())
+
+def _before_dash(s: str) -> str:
+    # "water - bottle-filling station" -> "water"
+    return re.split(r"\s*-\s*", s, maxsplit=1)[0]
+
+_AMENITY_WHITELIST = {
+    _norm(s) for s in [
+        "assistive listening systems",
+        "atm/cash machine",
+        "baby changing station",
+        "benches/seating",
+        "bus/shuttle stop",
+        "electrical outlet/cell phone charging",
+        "first aid/medical care available",
+        "food/drink",
+        "gifts/souvenirs/books",
+        "grill",
+        "historical/interpretive information/exhibits",
+        "internet/wifi available",
+        "locker/storage",
+        "parking",
+        "pet waste disposal",
+        "pets allowed",
+        "picnic table",
+        "playground",
+        "recycling",
+        "restroom",
+        "water",
+        "wheelchair accessible",
+    ]
+}
+
 
 @api_bp.route("/", methods=["GET"])
 def api_root():
@@ -32,6 +70,109 @@ def meta():
         "any_data": (gs + vc + ae) > 0,
         "ready": ready
     }), 200
+
+
+
+# TODO check code
+# ---------- FILTER LOOKUPS (loaded from seeding output) ----------
+LOOKUPS_PATH = os.path.join(os.path.dirname(__file__), "generated_lookups.json")
+if os.path.exists(LOOKUPS_PATH):
+    with open(LOOKUPS_PATH, "r", encoding="utf-8") as _f:
+        _LOOKUPS_RAW = json.load(_f)
+else:
+    _LOOKUPS_RAW = {}
+
+# Normalized sets for quick membership tests; keep original lists for UI if you like
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", (s or "").strip().lower())
+
+LOOKUPS = {
+    "greenspace_states": set(map(_norm, _LOOKUPS_RAW.get("greenspace_states", []))),
+    "visitorcenter_states": set(map(_norm, _LOOKUPS_RAW.get("visitorcenter_states", []))),
+    "visitorcenter_amenities": set(map(_norm, _LOOKUPS_RAW.get("visitorcenter_amenities", []))),
+    "activity_event_types": set(map(_norm, _LOOKUPS_RAW.get("activity_event_types", []))),
+    "greenspace_topics": set(map(_norm, _LOOKUPS_RAW.get("greenspace_topics", []))),
+    "greenspace_activities": set(map(_norm, _LOOKUPS_RAW.get("greenspace_activities", []))),
+}
+
+# For sending to FE, keep the sorted originals (lowercased)
+LOOKUPS_FOR_UI = {
+    k: sorted(list(v)) for k, v in LOOKUPS.items()
+}
+
+@api_bp.route("/filters", methods=["GET"])
+def get_filters_catalog():
+    """
+    Returns the filter options the UI can render (checkbox lists, etc.).
+    Example shape:
+      {
+        "green_spaces": {"states": [...], "topics": [...], "activities": [...]},
+        "visitor_centers": {"states": [...], "amenities": [...]},
+        "activities_events": {"types": [...]}
+      }
+    """
+    return jsonify({
+        "green_spaces": {
+            "states": LOOKUPS_FOR_UI.get("greenspace_states", []),
+            "topics": LOOKUPS_FOR_UI.get("greenspace_topics", []),
+            "activities": LOOKUPS_FOR_UI.get("greenspace_activities", []),
+        },
+        "visitor_centers": {
+            "states": LOOKUPS_FOR_UI.get("visitorcenter_states", []),
+            "amenities": LOOKUPS_FOR_UI.get("visitorcenter_amenities", []),
+        },
+        "activities_events": {
+            "types": LOOKUPS_FOR_UI.get("activity_event_types", []),
+        },
+    }), 200
+
+def _parse_multi_arg(name: str) -> list[str]:
+    """
+    Accepts either multiple query params (?states=tx&states=ca)
+    or a single comma-separated param (?states=tx,ca).
+    Returns normalized lowercase tokens; empty list means 'no filter'.
+    """
+    raw = request.args.getlist(name)
+    if len(raw) == 1 and "," in raw[0]:
+        raw = [p for p in (x.strip() for x in raw[0].split(",")) if p]
+    return [ _norm(x) for x in raw if x.strip() ]
+
+def _greenspace_state_clause(col, wanted: list[str]):
+    """
+    GreenSpace.state is a CSV string (e.g., 'CA, NV').
+    To match reliably, we compare against a space-stripped, lowercased column,
+    then look for exact token matches at boundaries.
+    """
+    if not wanted:
+        return None
+    col_norm = func.replace(func.lower(col), " ", "")   # e.g., 'ca,nv'
+    clauses = []
+    for st in wanted:
+        st = st.replace(" ", "").lower()
+        clauses.append(col_norm == st)
+        clauses.append(col_norm.like(st + ",%"))
+        clauses.append(col_norm.like("%," + st))
+        clauses.append(col_norm.like("%," + st + ",%"))
+    from sqlalchemy import or_
+    return or_(*clauses)
+
+def _csv_contains_any(col, tokens: list[str]):
+    """
+    Generic CSV 'contains any' using ILIKE. Good for amenities and similar comma-joined fields.
+    OR semantics (if any checked box matches, include row).
+    """
+    if not tokens:
+        return None
+    exprs = []
+    col_lc = func.lower(col)
+    for t in tokens:
+        # match anywhere; we already hyphen-collapsed when creating the whitelist;
+        # but source data may contain 'water - bottle...' so '%water%' works
+        exprs.append(col_lc.ilike(f"%{t}%"))
+    from sqlalchemy import or_
+    return or_(*exprs)
+
+
 
 # ---------- HELPERS ----------
 def get_gs(gs):
@@ -95,7 +236,7 @@ def format_hours(hours):
         else:
             formatted_hours += [(abbr, "Closed")]
 
-    return "\n".join(f"{abbr}: {times}" for abbr, times in formatted_hours)
+    return "\n".join(f"{abbr}: {times}" for abbr, times in formatted_hours), formatted_hours[datetime.now().weekday()]
 
 # TODO check code
 # TODO add new API's to README, about page, and tech report
@@ -109,48 +250,112 @@ def latlon_from_zip(zip_code: str) -> tuple[float|None, float|None]:
     place = j["places"][0]
     return float(place["latitude"]), float(place["longitude"])
 
-def calculate_proximity(modelClass, user_lat, user_long):
-    # Cast in case your lat/lon are stored as strings
-    lat = cast(getattr(modelClass, "latitude"), Float)
-    lon = cast(getattr(modelClass, "longitude"), Float)
+def calculate_proximity(model, user_lat, user_long):
+    # Columns (cast in case they're stored as strings)
+    lat = cast(getattr(model, "latitude"),  Float)
+    lon = cast(getattr(model, "longitude"), Float)
 
-    # NULL guard: distance is NULL if lat/lon are NULL
+    # NULL guard: distance is NULL if lat/lon are NULL (for nulls-last sorting)
     any_null = or_(lat.is_(None), lon.is_(None))
 
-    # Cheap proxy distance good enough for sorting (works in SQLite/MySQL/Postgres)
-    # You can use ABS(dx) + ABS(dy) or (dx*dx + dy*dy).both sort identically.
-    dx = lat - float(user_lat)
-    dy = lon - float(user_long)
-    dist = (func.abs(dx) + func.abs(dy))
+    # Constants
+    R_MI = literal(3958.7613)                # Earth radius (miles)
+    DTR  = literal(0.017453292519943295)     # degrees -> radians
+    ONE  = literal(1.0)
+    ZERO = literal(0.0)
 
-    # Return both the expression and a nulls-last flag
-    return dist, any_null
+    # Convert to radians
+    lat1 = lat * DTR
+    lon1 = lon * DTR
+    lat2 = literal(float(user_lat))  * DTR
+    lon2 = literal(float(user_long)) * DTR
 
-def filter_and_sort(modelClass, modelName):
-    initialSort = "date" if modelName == "activities-events" else "name"
+    dlat = lat1 - lat2
+    dlon = lon1 - lon2
+
+    # Haversine
+    sin_dlat2 = func.sin(dlat / 2.0)
+    sin_dlon2 = func.sin(dlon / 2.0)
+    a = (sin_dlat2 * sin_dlat2) + func.cos(lat1) * func.cos(lat2) * (sin_dlon2 * sin_dlon2)
+
+    # Clamp a into [0, 1] without using LEAST/GREATEST (works in SQLite/MySQL/Postgres)
+    a_clamped = case(
+        (a > ONE, ONE),
+        (a < ZERO, ZERO),
+        else_=a
+    )
+
+    c = 2.0 * func.asin(func.sqrt(a_clamped))
+    dist_miles = R_MI * c
+
+    # Return the SQL expression and the nulls-last flag
+    return dist_miles, any_null
+
+def filter_and_sort(model):
+    initialSort = "date" if model is ActivityEvent else "name"
     sort = (request.args.get("sort") or initialSort).lower()
     order = (request.args.get("order") or "asc").lower()
     cost = (request.args.get("cost") or "all").lower()  
+    open_today = (request.args.get("open_today") or "either").lower()
     zip = (request.args.get("zip") or "78709").lower()  
     ulat, ulon = latlon_from_zip(zip)
-    q = modelClass.query
+    q = model.query
 
-    if cost == "free" and hasattr(modelClass, "cost"):
-        q = q.filter(modelClass.cost.ilike("%free%"))
-    elif cost == "paid" and hasattr(modelClass, "cost"):
-        q = q.filter(~modelClass.cost.ilike("%free%"))
+    if cost == "free" and hasattr(model, "cost"):
+        q = q.filter(model.cost.ilike("%free%"))
+    elif cost == "paid" and hasattr(model, "cost"):
+        q = q.filter(~model.cost.ilike("%free%"))
 
-    col = modelClass.name
+    if open_today == "yes" and hasattr(model, "todayshours"):
+        q = q.filter(~model.todayshours.ilike(f"%Closed%"))
+    elif open_today == "no" and hasattr(model, "todayshours"):
+        q = q.filter(model.todayshours.ilike(f"%Closed%"))
+
+    # TODO check code
+    # NEW: read multi-select filters (checkbox groups)
+    states = _parse_multi_arg("states")           # ?states=tx,ca
+    amenities = _parse_multi_arg("amenities")     # VC only
+    types = _parse_multi_arg("types")             # AE only
+
+    # ---------- model-specific filters ----------
+    from sqlalchemy import and_, or_
+
+    # STATES
+    if hasattr(model, "state") and states:
+        if model is GreenSpace:
+            clause = _greenspace_state_clause(GreenSpace.state, states)
+            if clause is not None:
+                q = q.filter(clause)
+        elif model is VisitorCenter:
+            # VC.state is single token; normalize to lower() and IN
+            q = q.filter(func.lower(VisitorCenter.state).in_(states))
+
+    # AMENITIES (VisitorCenter only; OR semantics across checked amenities)
+    if (model is VisitorCenter) and amenities:
+        # safety: intersect with whitelist so we never accidentally accept unknowns
+        safe_amenities = [a for a in amenities if a in LOOKUPS["visitorcenter_amenities"]]
+        if safe_amenities:
+            clause = _csv_contains_any(VisitorCenter.amenities, safe_amenities)
+            if clause is not None:
+                q = q.filter(clause)
+
+    # TYPES (ActivityEvent only; OR semantics)
+    if (model is ActivityEvent) and types:
+        q = q.filter(func.lower(ActivityEvent.type).in_(types))
+
+
+
+    col = model.name
     nulls_last = None
 
-    if sort == "date" and hasattr(modelClass, "date"):
-        col = modelClass.date
-    elif sort == "type" and hasattr(modelClass, "type"):
-        col = modelClass.type
-    elif sort == "state" and hasattr(modelClass, "state"):
-        col = modelClass.state
-    elif sort == "proximity" and hasattr(modelClass, "latitude") and hasattr(modelClass, "longitude"):
-        dist, any_null = calculate_proximity(modelClass, ulat, ulon)
+    if sort == "date" and hasattr(model, "date"):
+        col = model.date
+    elif sort == "type" and hasattr(model, "type"):
+        col = model.type
+    elif sort == "state" and hasattr(model, "state"):
+        col = model.state
+    elif sort == "proximity" and hasattr(model, "latitude") and hasattr(model, "longitude"):
+        dist, any_null = calculate_proximity(model, ulat, ulon)
         col = dist
         nulls_last = case((any_null, 1), else_=0)
 
@@ -158,11 +363,12 @@ def filter_and_sort(modelClass, modelName):
         nulls_last = case((col.is_(None), 1), else_=0)
 
     if order == "asc":
-        q = q.order_by(nulls_last.asc(), col.asc(), modelClass.id.desc())
-    return q.order_by(nulls_last.asc(), col.desc(), modelClass.id.asc())
+        q = q.order_by(nulls_last.asc(), col.asc(), model.id.desc())
+    return q.order_by(nulls_last.asc(), col.desc(), model.id.asc())
 
 # ---------- GREEN SPACES ----------
 def gs_to_dict(gs, include_related=False):
+    hours, todayshours = format_hours(gs.hours)
     data = {
         "id": gs.id,
         "name": gs.name,
@@ -183,7 +389,8 @@ def gs_to_dict(gs, include_related=False):
         "contactemail": gs.contactemail,
         "phone": gs.contactphone,
         "email": gs.contactemail,
-        "hours": format_hours(gs.hours),
+        "hours": hours,
+        "todayshours": todayshours,
         "description": gs.description,
         "image": gs.image,
         "created_at": gs.created_at.isoformat() if gs.created_at else None,
@@ -218,7 +425,7 @@ def get_green_spaces():
 
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 50, type=int)
-    q = filter_and_sort(GreenSpace, "green-spaces")
+    q = filter_and_sort(GreenSpace)
     if include_related:
         q = q.options(
             selectinload(GreenSpace.activities_events),
@@ -248,6 +455,17 @@ def vc_to_dict(vc, park=None, include_related=False):
         name = f"{park.name} Visitor Center"
     location = park.name if park else (vc.location or name)
 
+    # filtered_amenities = [s for s in re.sub(", ", "", vc.amenities) if s.lower() in _AMENITY_WHITELIST]
+    filtered_amenities = re.sub(", ", "", vc.amenities)
+    filtered_amenities = re.split(",", filtered_amenities)
+    filtered_amenities_1 = []
+    # filtered_amenities = vc.amenities
+    for item in filtered_amenities:
+        collapsed = _norm(_before_dash(item))
+        if collapsed in _AMENITY_WHITELIST:
+            filtered_amenities_1 += [collapsed]
+
+    hours, todayshours = format_hours(vc.hours)
     data = {
         "id": vc.id,
         "name": name,
@@ -260,11 +478,13 @@ def vc_to_dict(vc, park=None, include_related=False):
         "longitude": vc.longitude,
         "mapurl": vc.mapurl,
         "address": vc.address,
-        "hours": format_hours(vc.hours),
+        "hours": hours,
+        "todayshours": todayshours,
         "url": vc.url,
         "contactphone": vc.contactphone,
         "contactemail": vc.contactemail,
         "amenities": vc.amenities,
+        "filtered_amenities": filtered_amenities,
         "description": vc.description,
         "image": vc.image,
         "created_at": vc.created_at.isoformat() if vc.created_at else None,
@@ -304,7 +524,7 @@ def get_visitor_centers():
 
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 50, type=int)
-    q = filter_and_sort(VisitorCenter, "visitor-centers")
+    q = filter_and_sort(VisitorCenter)
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     items = [vc_to_dict(vc, park=(vc.green_spaces or [None])[0]) for vc in pagination.items]
 
@@ -380,7 +600,7 @@ def get_activities_events():
 
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 50, type=int)
-    q = filter_and_sort(ActivityEvent, "activities-events")
+    q = filter_and_sort(ActivityEvent)
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     items = [ae_to_dict(ae, park=(ae.green_spaces or [None])[0]) for ae in pagination.items]
 

@@ -74,7 +74,7 @@ function Green_Space_Instance() {
         <p><strong>Address:</strong> {space.address || "N/A"}</p>
         <p><strong>States:</strong> {space.state || "N/A"}</p>
         <p><strong>Cost:</strong> {space.cost  || "N/A"}</p>
-        <p><strong>Hours of Operation:</strong> <pre style={{ margin: 0 }}>{space.hours || "See website for details"}</pre></p>
+        <p><strong>Hours of Operation:</strong> <pre style={{ margin: 0 }}>{space.hours || "N/A"}</pre></p>
         <p><strong>Phone Number: </strong>{space.contactphone !== "N/A" ? <a href={`tel:${space.contactphone}`}>{space.contactphone}</a> : "N/A"}</p>
         <p><strong>Email Address: </strong>{space.contactemail !== "N/A" ? <a href={`mailto:${space.contactemail}`}>{space.contactemail}</a> : "N/A"}</p>
 

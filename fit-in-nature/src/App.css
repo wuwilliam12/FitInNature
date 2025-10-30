@@ -36,3 +36,19 @@
     transform: rotate(360deg);
   }
 }
+
+
+/* TODO chech code */
+/* Compact dropdown lists */
+.dropdown-compact .option-list {
+  display: block;           /* single column */
+}
+.dropdown-compact .option-row {
+  display: block;           /* each option on its own line */
+  font-size: 0.9rem;        /* smaller text */
+  line-height: 1.1;         /* tighter spacing */
+  margin: 4px 0;            /* less vertical space */
+}
+.dropdown-compact .xsmall {
+  font-size: 0.8rem;
+}

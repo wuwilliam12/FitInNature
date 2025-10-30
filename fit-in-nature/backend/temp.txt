@@ -1,5 +1,5 @@
-# Distinct values export (hyphen-collapsed)
-Generated: 2025-10-29T15:46:51
+# Distinct values export (hyphen-collapsed + amenity whitelist)
+Generated: 2025-10-29T23:03:06
 
 ActivityEvent types (count=16):
 - boat cruise
@@ -300,88 +300,31 @@ GreenSpace activities (count=94):
 - whitewater rafting
 - wildlife watching
 
-VisitorCenter amenities (count=79):
-- accessible rooms
-- accessible sites
-- amphitheater
-- animal
+VisitorCenter amenities (filtered) (count=22):
 - assistive listening systems
 - atm/cash machine
-- audio description
-- automated entrance
-- automated external defibrillator (aed)
 - baby changing station
-- backcountry permits
-- beach/water access
-- bear canister purchase/rental
 - benches/seating
-- bicycle
-- boat ramp
-- braille
 - bus/shuttle stop
-- canoe/kayak/small boat launch
-- captioned media
-- cellular signal
-- dock/pier
-- electric car charging station
-- electrical hookup
 - electrical outlet/cell phone charging
-- elevator
-- entrance passes for sale
-- ferry
-- fire extinguisher
-- fire pit
-- firewood for sale/available
-- first aid kit available
 - first aid/medical care available
 - food/drink
 - gifts/souvenirs/books
 - grill
 - historical/interpretive information/exhibits
-- hitching post/corral
-- ice
-- information
-- information kiosk/bulletin board
 - internet/wifi available
-- junior ranger activity
-- junior ranger booklet available
-- kennel
-- large print
 - locker/storage
-- low
-- open captioning
 - parking
-- permits issued
 - pet waste disposal
 - pets allowed
-- picnic shelter/pavilion
 - picnic table
 - playground
-- public transit
 - recycling
 - restroom
-- scenic view/photo spot
-- sewage dump station
-- shelter/cabin
-- showers
-- supplies
-- swimming pool
-- tactile exhibit
-- telephone
-- text telephone/tty
-- theater/auditorium
-- ticket sales
-- toilet
-- trailhead
-- trailhead/hiker register
-- trash dumpster
-- trash/litter receptacles
-- volume
 - water
 - wheelchair accessible
-- wheelchairs available
 
-VisitorCenter states (count=35):
+VisitorCenter states (count=36):
 - ar
 - az
 - ca
@@ -416,9 +359,10 @@ VisitorCenter states (count=35):
 - ut
 - va
 - vi
+- vt
 - wa
 
-GreenSpace states (count=37):
+GreenSpace states (count=39):
 - al
 - ar
 - az
@@ -442,6 +386,7 @@ GreenSpace states (count=37):
 - mo
 - ms
 - nc
+- nj
 - nm
 - nv
 - ny
@@ -455,29 +400,6 @@ GreenSpace states (count=37):
 - ut
 - va
 - vi
+- vt
 - wa
 
-
-VisitorCenter amenities (count=22):
-- assistive listening systems
-- atm/cash machine
-- baby changing station
-- benches/seating
-- bus/shuttle stop
-- electrical outlet/cell phone charging
-- first aid/medical care available
-- food/drink
-- gifts/souvenirs/books
-- grill
-- historical/interpretive information/exhibits
-- internet/wifi available
-- locker/storage
-- parking
-- pet waste disposal
-- pets allowed
-- picnic table
-- playground
-- recycling
-- restroom
-- water
-- wheelchair accessible

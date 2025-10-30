@@ -1,3 +1,4 @@
+import os
 from . import create_app, db
 from .models import GreenSpace, VisitorCenter, ActivityEvent
 import requests
@@ -108,6 +109,75 @@ def cleanup_unrelated_instances():
         f"kept GS={gs_kept}, VC={vc_kept}, AE={ac_kept}"
     )
 
+
+# TODO check code
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", (s or "").strip().lower())
+
+def _before_dash(s: str) -> str:
+    # "water - bottle-filling station" -> "water"
+    return re.split(r"\s*-\s*", s, maxsplit=1)[0]
+
+def _to_items(value):
+    """
+    Accept JSON/list/tuple/comma-separated string and return a list of clean strings.
+    Skips falsy/'Unknown'.
+    """
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [str(x) for x in value if str(x).strip() and str(x).strip().lower() != "unknown"]
+    v = str(value).strip()
+    if not v or v.lower() == "unknown":
+        return []
+    try:
+        parsed = json.loads(v)
+        if isinstance(parsed, list):
+            return [str(x) for x in parsed if str(x).strip() and str(x).strip().lower() != "unknown"]
+    except Exception:
+        pass
+    return [part for part in (p.strip() for p in v.split(",")) if part and part.lower() != "unknown"]
+
+# --- Amenity whitelist (normalized & hyphen-collapsed upstream) ---
+_AMENITY_WHITELIST = {
+    _norm(s) for s in [
+        "assistive listening systems",
+        "atm/cash machine",
+        "baby changing station",
+        "benches/seating",
+        "bus/shuttle stop",
+        "electrical outlet/cell phone charging",
+        "first aid/medical care available",
+        "food/drink",
+        "gifts/souvenirs/books",
+        "grill",
+        "historical/interpretive information/exhibits",
+        "internet/wifi available",
+        "locker/storage",
+        "parking",
+        "pet waste disposal",
+        "pets allowed",
+        "picnic table",
+        "playground",
+        "recycling",
+        "restroom",
+        "water",
+        "wheelchair accessible",
+    ]
+}
+
+# --- Global collectors (filled during seeding) ---
+COLLECT = {
+    "activity_event_types": set(),
+    "greenspace_topics": set(),
+    "greenspace_activities": set(),
+    "greenspace_states": set(),
+    "visitorcenter_states": set(),
+    "visitorcenter_amenities": set(),  # filtered + hyphen-collapsed + normalized
+}
+
+
+
 # ---------- GREEN SPACES ----------
 def seed_green_spaces():
     GreenSpace.query.delete()
@@ -128,7 +198,7 @@ def seed_green_spaces():
         park_name = park.get('fullName', 'Unknown')
         park_parkcode = park.get('parkCode', 'Unknown')
         park_latitude, park_longitude, park_mapurl = extract_lat_lng(park)
-        park_state = re.sub(',', ', ', str(park.get('states', "Unknown")))
+        park_state = park.get('states', "Unknown")
         park_directions = park.get('directionsInfo', 'Unknown')
         park_directionsurl = park.get('directionsUrl', 'Unknown')
         park_hours = extract_hours(park.get('operatingHours'))
@@ -143,6 +213,18 @@ def seed_green_spaces():
                            park_hours, park_state]
         park_media = [park_url, park_directionsurl, park_phone, park_email, park_image, park_mapurl]
         if not is_incomplete(park_attributes) and not is_incomplete(park_media, len(park_media) - 2):
+            # TODO check code
+            # collect topics/activities (comma-separated string)
+            for t in _to_items(park_topics):
+                COLLECT["greenspace_topics"].add(_norm(_before_dash(t)))
+
+            for a in _to_items(park_activities):
+                COLLECT["greenspace_activities"].add(_norm(_before_dash(a)))
+
+            # collect states (parks may have "CA, NV" etc.)
+            for st in _to_items(park_state):  # handles "A, B, C" as well
+                COLLECT["greenspace_states"].add(_norm(st))
+
             space = GreenSpace(
                 name=park_name,
                 type='Park',
@@ -216,6 +298,17 @@ def seed_visitor_centers():
                          vc_amenities]
         vc_media = [vc_directionsurl, vc_phone, vc_email, vc_image, vc_mapurl]
         if not is_incomplete(vc_attributes) and not is_incomplete(vc_media, len(vc_media) - 2):
+            # TODO check code
+            # amenities: collapse before hyphen, normalize, filter to whitelist
+            for item in _to_items(vc_amenities):
+                collapsed = _norm(_before_dash(item))
+                if collapsed in _AMENITY_WHITELIST:
+                    COLLECT["visitorcenter_amenities"].add(collapsed)
+
+            # states: typically single, but _to_items handles lists/CSV just in case
+            for st in _to_items(vc_state):
+                COLLECT["visitorcenter_states"].add(_norm(st))
+    
             center = VisitorCenter(
                 name=vc_name,
                 parkcode=vc_code,
@@ -304,6 +397,9 @@ def seed_activities_events():
             if (not is_incomplete(event_attributes)) and not is_incomplete(event_media, len(event_media) - 2) \
                     and (event_name != "Closed") and (event_name != "Closed ") \
                     and (event_type != "Other") and (event_date >= today):
+                # TODO check code
+                COLLECT["activity_event_types"].add(_norm(_before_dash(event_type)))
+
                 activity_event = ActivityEvent(
                     name=event_name,
                     eventid=event_eventid,
@@ -346,6 +442,23 @@ def main():
         seed_activities_events()
         cleanup_unrelated_instances()
         backfill_relationships()
+
+        # TODO check code
+        # persist lookups to a JSON file next to seed.py (adjust path as you like)
+        lookups = {k: sorted(v) for k, v in COLLECT.items()}
+        out_path = os.path.join(os.path.dirname(__file__), "generated_lookups.json")
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(
+                {
+                    "_generated_at": datetime.now().isoformat(timespec="seconds"),
+                    **lookups,
+                },
+                f,
+                ensure_ascii=False,
+                indent=2,
+            )
+        print(f"Saved lookup lists to {out_path}")
+
         print("All seeding complete!")
 
 if __name__ == "__main__":
