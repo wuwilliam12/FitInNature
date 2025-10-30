@@ -76,7 +76,7 @@ function Events() {
               />
             </div>
 
-            <div className="d-flex align-items-center ">
+            <div className="d-flex justify-content-end align-items-center">
               <label htmlFor="zip" className="me-2">ZIP Code:</label>
               <input
                 id="zip"

@@ -71,7 +71,7 @@ function Green_Spaces() {
               />
             </div>
 
-            <div className="d-flex align-items-center ">
+            <div className="d-flex justify-content-end align-items-center">
               <label htmlFor="zip" className="me-2">ZIP Code:</label>
               <input
                 id="zip"
@@ -117,8 +117,6 @@ function Green_Spaces() {
                         <li><strong>States:</strong> {p.state.replaceAll(",", ", ") || "N/A"}</li>
                         <li><strong>Cost:</strong> {p.cost || "N/A"}</li>
                         <li><strong>Today's Hours:</strong> {p.todayshours || "Closed"}</li>
-                        <li><strong>Phone: </strong>{p.contactphone !== "N/A" ? <a href={`tel:${p.contactphone}`}>{p.contactphone}</a> : "N/A"}</li>
-                        <li><strong>Email: </strong>{p.contactemail !== "N/A" ? <a href={`mailto:${p.contactemail}`}>{p.contactemail}</a> : "N/A"}</li>
                       </ul>
                     </div>
                     <div className="card-footer text-center">

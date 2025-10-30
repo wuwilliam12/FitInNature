@@ -77,7 +77,7 @@ function Centers() {
               />
             </div>
 
-            <div className="d-flex align-items-center gap-3">
+            <div className="d-flex justify-content-end align-items-center">
               <label htmlFor="zip" className="me-2">ZIP Code:</label>
               <input
                 id="zip"
@@ -121,12 +121,10 @@ function Centers() {
                       <div className="card-body">
                         <h5 className="card-title"><strong>Name:</strong> {c.name}</h5>
                         <ul className="list-unstyled">
-                          <li><strong>State:</strong> {c.state || "N/A"}</li>
                           <li><strong>Address:</strong> {c.address || "N/A"}</li>
+                          <li><strong>State:</strong> {c.state || "N/A"}</li>
                           <li><strong>Today's Hours:</strong> {c.todayshours || "Closed"}</li>
                           <li><strong>Amenities:</strong> {c.filtered_amenities || "Other"}</li>
-                          <li><strong>Phone:</strong> {c.contactphone && c.contactphone !== "N/A" ? <a href={`tel:${c.contactphone}`}>{c.contactphone}</a> : "N/A"}</li>
-                          <li><strong>Email:</strong> {c.contactemail && c.contactemail !== "N/A" ? <a href={`mailto:${c.contactemail}`}>{c.contactemail}</a> : "N/A"}</li>
                         </ul>
                       </div>
                       <div className="card-footer text-center">
