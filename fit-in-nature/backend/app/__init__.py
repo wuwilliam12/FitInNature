@@ -12,7 +12,7 @@ from flask_migrate import Migrate
 migrate = Migrate()
 
 # Enable logging
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 
 # Enable JWT tokens for auth
 jwt = JWTManager()

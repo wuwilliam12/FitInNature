@@ -1,5 +1,5 @@
 {
-  "_generated_at": "2025-10-30T11:13:07",
+  "_generated_at": "2025-10-30T14:54:53",
   "activity_event_types": [
     "boat cruise",
     "bus tour",
@@ -14,6 +14,7 @@
     "management/planning",
     "partner program",
     "performance",
+    "ride",
     "talk",
     "volunteer event",
     "walk"

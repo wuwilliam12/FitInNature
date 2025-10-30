@@ -4,7 +4,8 @@ import { BookmarksIcons } from "../ProfilePage";
 import { useLoader } from "../utils/useLoader";
 import { useState, useMemo, useEffect } from "react";
 import FiltersDropdown from "../components/FiltersDropdown";
-import { AE_KNOWN_TYPES } from "../../contants";
+import { AE_KNOWN_TYPES, US_STATE_ABBRS } from "../../contants";
+import Highlighter from "../components/Highlighter";
 
 function Events() {
   const [fd, setFd] = useState({ cost: "", open_today: "", extra: {} });
@@ -78,6 +79,7 @@ function Events() {
                 <option value="date">Date</option>
                 <option value="name">Name</option>
                 <option value="type">Type</option>
+                <option value="state">State</option>
                 <option value="proximity">Proximity</option>
               </select>
 
@@ -124,7 +126,7 @@ function Events() {
                 model="activities-events"
                 initialCost={costFilter}
                 initialToday=""
-                modelOptions={{ types: AE_KNOWN_TYPES }}
+                modelOptions={{ types: AE_KNOWN_TYPES, states: US_STATE_ABBRS }}
                 onChange={({ cost, open_today: _ignored, extra }) => {
                   setFd({ cost, open_today: "", extra });
                   setCostFilter(cost);
@@ -144,24 +146,23 @@ function Events() {
                     <div className="card-body">
                       <h5 className="card-title row">
                         <div className="col-9">
-                          <strong>Name:</strong> {ev.name}
+                          <strong>Name:</strong> <Highlighter text={ev.name} query={debouncedSearch} />
                         </div>
                         <div className="col-3 d-flex justify-content-end">
                           <BookmarksIcons eventId={ev.id} />
                         </div>
                       </h5>
                       <ul className="list-unstyled">
-                        <li><strong>Type:</strong> {ev.type || "N/A"}</li>
-                        <li><strong>Date:</strong> {ev.date || "TBD"}</li>
-                        <li><strong>Location:</strong> {ev.location || "N/A"}</li>
-                        <li><strong>Cost:</strong> {ev.cost || "Free"}</li>
+                        <li><strong>Type:</strong> <Highlighter text={ev.type || "N/A"} query={debouncedSearch} /></li>
+                        <li><strong>Date:</strong> <Highlighter text={ev.date || "TBD"} query={debouncedSearch} /></li>
+                        <li><strong>Proximity:</strong> <Highlighter text={(ev.proximity || "N/A") + " miles"} query={debouncedSearch} /></li>
+                        <li><strong>State:</strong> <Highlighter text={ev.state || "N/A"} query={debouncedSearch} /></li>
+                        <li><strong>Cost:</strong> <Highlighter text={ev.cost || "Free"} query={debouncedSearch} /></li>
+                        
                       </ul>
                     </div>
                     <div className="card-footer text-center">
-                      <Link
-                        to={`/models/activities_events/instances/${ev.id}`}
-                        className="btn btn-primary"
-                      >
+                      <Link to={`/models/activities_events/instances/${ev.id}`} className="btn btn-primary">
                         View {ev.name}
                       </Link>
                     </div>

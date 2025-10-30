@@ -71,7 +71,6 @@ function Centers_Instance() {
         <h1>{center.name}</h1>
         <p><strong>State:</strong> {center.state || "N/A"}</p>
         <p><strong>Address:</strong> {center.address || "N/A"}</p>
-        <p><strong>Location:</strong> {center.location || "N/A"}</p>
         <p><strong>Hours:</strong> 
           <pre style={{ margin: 0 }}>{center.hours || "See website for details"}</pre>
         </p>

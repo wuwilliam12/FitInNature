@@ -1,9 +1,9 @@
-from datetime import datetime
 import json
+import math
 import os
 from flask import Blueprint, jsonify, request, session
 from .models import GreenSpace, VisitorCenter, ActivityEvent, Review
-from sqlalchemy import Float, case, cast, func, literal, or_, and_
+from sqlalchemy import Float, case, cast, func, literal, or_
 import ast
 from sqlalchemy.orm import selectinload
 from . import db
@@ -11,39 +11,63 @@ import re
 
 api_bp = Blueprint("api", __name__)
 
-def _norm(s: str) -> str:
-    return re.sub(r"\s+", " ", (s or "").strip().lower())
 
-def _before_dash(s: str) -> str:
-    # "water - bottle-filling station" -> "water"
-    return re.split(r"\s*-\s*", s, maxsplit=1)[0]
+# TODO check code
+# TODO add new API's to README, about page, and tech report
+from functools import lru_cache
+from flask import g
+import requests
 
-_AMENITY_WHITELIST = {
-    _norm(s) for s in [
-        "assistive listening systems",
-        "atm/cash machine",
-        "baby changing station",
-        "benches/seating",
-        "bus/shuttle stop",
-        "electrical outlet/cell phone charging",
-        "first aid/medical care available",
-        "food/drink",
-        "gifts/souvenirs/books",
-        "grill",
-        "historical/interpretive information/exhibits",
-        "internet/wifi available",
-        "locker/storage",
-        "parking",
-        "pet waste disposal",
-        "pets allowed",
-        "picnic table",
-        "playground",
-        "recycling",
-        "restroom",
-        "water",
-        "wheelchair accessible",
-    ]
-}
+DEFAULT_ZIP = "78709"
+DEFAULT_COORDS = (30.2672, -97.7431)
+
+@lru_cache(maxsize=512)
+def geocode_zip(zip_code: str) -> tuple[float|None, float|None]:
+    # reuse your existing function body, but make it pure & cacheable
+    r = requests.get(f"https://api.zippopotam.us/us/{zip_code}", timeout=5)
+    if r.status_code != 200:
+        return None, None
+    j = r.json()
+    place = j["places"][0]
+    return float(place["latitude"]), float(place["longitude"])
+
+def _normalize_zip(z: str|None) -> str|None:
+    if not z:
+        return None
+    z = z.strip()
+    return z if (z.isdigit() and len(z) == 5) else None
+
+def _resolve_user_location():
+    """
+    Compute the user's effective zip, lat, lon for this request.
+    Uses ?zip=... if present (and valid); otherwise session.
+    Updates session if zip changed or is missing.
+    Exposes values on flask.g for easy access in handlers.
+    """
+    req_zip = _normalize_zip(request.args.get("zip"))
+    ses_zip = session.get("zip")
+    eff_zip = req_zip or ses_zip or DEFAULT_ZIP
+
+    if eff_zip != ses_zip:
+        session["zip"] = eff_zip  # persist per user
+
+    lat, lon = geocode_zip(eff_zip)
+    if lat is None or lon is None:
+        lat, lon = DEFAULT_COORDS
+
+    # also persist (optional, handy for UI that reads /user/zip)
+    session["lat"] = lat
+    session["lon"] = lon
+
+    # make available to the rest of this request
+    g.user_zip = eff_zip
+    g.user_lat = lat
+    g.user_lon = lon
+
+@api_bp.before_app_request
+def _inject_user_location():
+    _resolve_user_location()
+
 
 
 @api_bp.route("/", methods=["GET"])
@@ -89,6 +113,7 @@ def _norm(s: str) -> str:
 LOOKUPS = {
     "greenspace_states": set(map(_norm, _LOOKUPS_RAW.get("greenspace_states", []))),
     "visitorcenter_states": set(map(_norm, _LOOKUPS_RAW.get("visitorcenter_states", []))),
+    "activity_event_states": set(map(_norm, _LOOKUPS_RAW.get("activity_event_states", []))),
     "visitorcenter_amenities": set(map(_norm, _LOOKUPS_RAW.get("visitorcenter_amenities", []))),
     "activity_event_types": set(map(_norm, _LOOKUPS_RAW.get("activity_event_types", []))),
     "greenspace_topics": set(map(_norm, _LOOKUPS_RAW.get("greenspace_topics", []))),
@@ -123,6 +148,7 @@ def get_filters_catalog():
         },
         "activities_events": {
             "types": LOOKUPS_FOR_UI.get("activity_event_types", []),
+            "states": LOOKUPS_FOR_UI.get("activities_events_states", []),
         },
     }), 200
 
@@ -240,15 +266,60 @@ def format_hours(hours):
 
 # TODO check code
 # TODO add new API's to README, about page, and tech report
-import requests
+def _haversine_miles(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    # all floats, degrees
+    if lat1 is None or lon1 is None or lat2 is None or lon2 is None:
+        return None
+    try:
+        r = 3958.7613  # miles
+        d2r = math.pi / 180.0
+        dlat = (lat2 - lat1) * d2r
+        dlon = (lon2 - lon1) * d2r
+        a = math.sin(dlat/2)**2 + math.cos(lat1*d2r)*math.cos(lat2*d2r)*math.sin(dlon/2)**2
+        c = 2 * math.asin(min(1.0, math.sqrt(a)))
+        return r * c
+    except Exception:
+        return None
 
-def latlon_from_zip(zip_code: str) -> tuple[float|None, float|None]:
-    r = requests.get(f"https://api.zippopotam.us/us/{zip_code}", timeout=5)
-    if r.status_code != 200:
-        return None, None
-    j = r.json()
-    place = j["places"][0]
-    return float(place["latitude"]), float(place["longitude"])
+def _maybe_compute_page_proximity(items, model_name: str):
+    """
+    items: list of ORM instances for the current page (<= per_page)
+    Adds .proximity (float miles) to each item when the user's zip changed,
+    else reuses per-zip per-model cache stored in session for the current page.
+    """
+    curr_zip = g.user_zip
+    lat, lon  = g.user_lat, g.user_lon
+
+    cache = session.get("prox_cache") or {}
+    # cache shape: { zip: { model_name: { id: miles } } }
+    zip_cache = cache.get(curr_zip, {}).get(model_name, {})
+
+    # If the session cache is for a different zip, clear it.
+    if session.get("prox_zip") != curr_zip:
+        zip_cache = {}
+        cache = {curr_zip: {model_name: {}}}
+        session["prox_zip"] = curr_zip
+
+    # fill or reuse
+    changed = False
+    for obj in items:
+        miles = zip_cache.get(obj.id)
+        if miles is None:
+            try:
+                obj_lat = float(obj.latitude) if obj.latitude not in (None, "N/A") else None
+                obj_lon = float(obj.longitude) if obj.longitude not in (None, "N/A") else None
+            except Exception:
+                obj_lat = obj_lon = None
+            miles = _haversine_miles(lat, lon, obj_lat, obj_lon)
+            zip_cache[obj.id] = miles
+            changed = True
+        # attach transient attribute for serializer
+        setattr(obj, "proximity", miles)
+
+    # persist small cache
+    if changed or cache.get(curr_zip, {}).get(model_name) is not zip_cache:
+        cache.setdefault(curr_zip, {})[model_name] = zip_cache
+        session["prox_cache"] = cache
 
 def calculate_proximity(model, user_lat, user_long):
     # Columns (cast in case they're stored as strings)
@@ -297,8 +368,7 @@ def filter_and_sort(model):
     order = (request.args.get("order") or "asc").lower()
     cost = (request.args.get("cost") or "all").lower()  
     open_today = (request.args.get("open_today") or "either").lower()
-    zip = (request.args.get("zip") or "78709").lower()  
-    ulat, ulon = latlon_from_zip(zip)
+    ulat, ulon = g.user_lat, g.user_lon
     q = model.query
 
     if cost == "free" and hasattr(model, "cost"):
@@ -318,7 +388,7 @@ def filter_and_sort(model):
     types = _parse_multi_arg("types")             # AE only
 
     # ---------- model-specific filters ----------
-    from sqlalchemy import and_, or_
+    from sqlalchemy import or_
 
     # STATES
     if hasattr(model, "state") and states:
@@ -329,6 +399,8 @@ def filter_and_sort(model):
         elif model is VisitorCenter:
             # VC.state is single token; normalize to lower() and IN
             q = q.filter(func.lower(VisitorCenter.state).in_(states))
+        elif model is ActivityEvent:
+            q = q.filter(func.lower(ActivityEvent.state).in_(states))
 
     # AMENITIES (VisitorCenter only; OR semantics across checked amenities)
     if (model is VisitorCenter) and amenities:
@@ -348,14 +420,27 @@ def filter_and_sort(model):
         if model is GreenSpace:
             q = q.filter(or_(
                 func.lower(GreenSpace.name).like(f"%{search}%"),
+                func.lower(GreenSpace.state).like(f"%{search}%"),
+                func.lower(GreenSpace.cost).like(f"%{search}%"),
+                func.lower(GreenSpace.todayshours).like(f"%{search}%"),
+                func.lower(GreenSpace.proximity).like(f"%{search}%"),
             ))
         elif model is VisitorCenter:
             q = q.filter(or_(
                 func.lower(VisitorCenter.name).like(f"%{search}%"),
+                func.lower(VisitorCenter.state).like(f"%{search}%"),
+                func.lower(VisitorCenter.todayshours).like(f"%{search}%"),
+                func.lower(VisitorCenter.filtered_amenities).like(f"%{search}%"),
+                func.lower(VisitorCenter.proximity).like(f"%{search}%"),
             ))
         elif model is ActivityEvent:
             q = q.filter(or_(
                 func.lower(ActivityEvent.name).like(f"%{search}%"),
+                func.lower(ActivityEvent.type).like(f"%{search}%"),
+                func.lower(ActivityEvent.date).like(f"%{search}%"),
+                func.lower(ActivityEvent.cost).like(f"%{search}%"),
+                func.lower(ActivityEvent.state).like(f"%{search}%"),
+                func.lower(ActivityEvent.proximity).like(f"%{search}%"),
             ))
 
     col = model.name
@@ -407,6 +492,7 @@ def gs_to_dict(gs, include_related=False):
         "todayshours": gs.todayshours,
         "description": gs.description,
         "image": gs.image,
+        "proximity": round(float((getattr(gs, "proximity", None))), 1) if getattr(gs, "proximity", None) is not None else "N/A",
         "created_at": gs.created_at.isoformat() if gs.created_at else None,
         "updated_at": gs.updated_at.isoformat() if gs.updated_at else None,
     }
@@ -426,7 +512,7 @@ def get_green_spaces():
     item_id = request.args.get("id", type=int)
     include_related = (request.args.get("include_related", "0").lower()
                        in ("1", "true", "yes"))
-
+    
     if item_id is not None:
         q = GreenSpace.query
         if include_related:
@@ -446,6 +532,8 @@ def get_green_spaces():
             selectinload(GreenSpace.visitor_centers),
         )
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
+    items = list(pagination.items)
+    _maybe_compute_page_proximity(items, "green_spaces")
     items = [gs_to_dict(gs, include_related=include_related) for gs in pagination.items]
     
     return jsonify({
@@ -464,16 +552,9 @@ def vc_to_dict(vc, park=None, include_related=False):
         if park is None and vc.parkcode:
             park = GreenSpace.query.filter_by(parkcode=vc.parkcode).first()
 
-    name = vc.name
-    if name == "Visitor Center" and park:
-        name = f"{park.name} Visitor Center"
-    location = park.name if park else (vc.location or name)
-
-
     data = {
         "id": vc.id,
-        "name": name,
-        "location": location,
+        "name": vc.name,
         "state": vc.state,
         "parkcode": vc.parkcode,
         "directions": vc.directions,
@@ -491,6 +572,7 @@ def vc_to_dict(vc, park=None, include_related=False):
         "filtered_amenities": vc.filtered_amenities,
         "description": vc.description,
         "image": vc.image,
+        "proximity": round(float((getattr(vc, "proximity", None))), 1) if getattr(vc, "proximity", None) is not None else "N/A",
         "created_at": vc.created_at.isoformat() if vc.created_at else None,
         "updated_at": vc.updated_at.isoformat() if vc.updated_at else None,
     }
@@ -530,6 +612,8 @@ def get_visitor_centers():
     per_page = request.args.get("per_page", 50, type=int)
     q = filter_and_sort(VisitorCenter)
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
+    items = list(pagination.items)
+    _maybe_compute_page_proximity(items, "visitor_centers")
     items = [vc_to_dict(vc, park=(vc.green_spaces or [None])[0]) for vc in pagination.items]
 
     return jsonify({
@@ -545,22 +629,16 @@ def get_visitor_centers():
 def ae_to_dict(ae, park=None, include_related=False):
     if park is None and hasattr(ae, "green_spaces"):
         park = (ae.green_spaces or [None])[0]
-    
-    latitude = ae.latitude
-    longitude = ae.longitude
-    mapurl = ae.mapurl
-    if (latitude == "N/A" or longitude == "N/A") and park:
-        latitude, longitude, mapurl = park.latitude, park.longitude, park.mapurl
 
     data = {
         "id": ae.id,
         "eventid": ae.eventid,
         "parkcode": ae.parkcode,
         "name": ae.name,
-        "latitude": latitude, 
-        "longitude": longitude, 
-        "mapurl": mapurl,
-        "location": park.name if park else ae.location,
+        "state": ae.state, 
+        "latitude": ae.latitude, 
+        "longitude": ae.longitude, 
+        "mapurl": ae.mapurl,
         "time": ae.time,
         "date": ae.date.isoformat() if ae.date else None,
         "contactphone": ae.contactphone,
@@ -572,6 +650,7 @@ def ae_to_dict(ae, park=None, include_related=False):
         "regresurl": ae.regresurl,
         "description": ae.description,
         "image": ae.image,
+        "proximity": round(float((getattr(ae, "proximity", None))), 1) if getattr(ae, "proximity", None) is not None else "N/A",
         "created_at": ae.created_at.isoformat() if ae.created_at else None,
         "updated_at": ae.updated_at.isoformat() if ae.updated_at else None,
     }
@@ -606,6 +685,8 @@ def get_activities_events():
     per_page = request.args.get("per_page", 50, type=int)
     q = filter_and_sort(ActivityEvent)
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
+    items = list(pagination.items)
+    _maybe_compute_page_proximity(items, "activities_events")
     items = [ae_to_dict(ae, park=(ae.green_spaces or [None])[0]) for ae in pagination.items]
 
     return jsonify({

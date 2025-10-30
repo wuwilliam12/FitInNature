@@ -3,6 +3,7 @@ import { useLoader } from "../utils/useLoader";
 import { useState, useMemo, useRef, useEffect } from "react";
 import FiltersDropdown from "../components/FiltersDropdown";
 import { US_STATE_ABBRS, VC_CANON_AMENITIES } from "../../contants";
+import Highlighter from "../components/Highlighter";
 
 function Centers() {
   const [fd, setFd] = useState({ cost: "", open_today: "", extra: {} });
@@ -146,13 +147,19 @@ function Centers() {
                   <div className="card h-100 shadow-sm">
                     <div className="card-body">
                       <h5 className="card-title">
-                        <strong>Name:</strong> {c.name}
+                        <strong>Name:</strong> <Highlighter text={c.name} query={debouncedSearch} />
                       </h5>
                       <ul className="list-unstyled">
-                        <li><strong>Address:</strong> {c.address || "N/A"}</li>
-                        <li><strong>State:</strong> {c.state || "N/A"}</li>
-                        <li><strong>Today's Hours:</strong> {c.todayshours || "Closed"}</li>
-                        <li><strong>Amenities:</strong> {c.filtered_amenities || "Other"}</li>
+                        <li>
+                          <strong>Today's Hours:</strong>{" "}
+                          <Highlighter text={c.todayshours || "Closed"} query={debouncedSearch} />
+                        </li>
+                        <li><strong>Proximity:</strong> <Highlighter text={(c.proximity || "N/A") + " miles"} query={debouncedSearch} /></li>
+                        <li><strong>State:</strong> <Highlighter text={c.state || "N/A"} query={debouncedSearch} /></li>
+                        <li>
+                          <strong>Amenities:</strong>{" "}
+                          <Highlighter text={c.filtered_amenities || "Other"} query={debouncedSearch} pre={true}/>
+                        </li>
                       </ul>
                     </div>
                     <div className="card-footer text-center">

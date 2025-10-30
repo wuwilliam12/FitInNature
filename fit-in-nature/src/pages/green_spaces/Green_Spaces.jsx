@@ -3,6 +3,7 @@ import { useLoader } from "../utils/useLoader";
 import { useState, useMemo, useEffect } from "react";
 import FiltersDropdown from "../components/FiltersDropdown";
 import { US_STATE_ABBRS } from "../../contants";
+import Highlighter from "../components/Highlighter";
 
 function Green_Spaces() {
   const [fd, setFd] = useState({ cost: "", open_today: "", extra: {} });
@@ -137,13 +138,19 @@ function Green_Spaces() {
                   <div className="card h-100 shadow-sm">
                     <div className="card-body">
                       <h5 className="card-title">
-                        <strong>Name:</strong> {p.name}
+                        <strong>Name:</strong> <Highlighter text={p.name} query={debouncedSearch} />
                       </h5>
                       <ul className="list-unstyled">
-                        <li><strong>Address:</strong> {p.address || "N/A"}</li>
-                        <li><strong>States:</strong> {p.state?.replaceAll(",", ", ") || "N/A"}</li>
-                        <li><strong>Cost:</strong> {p.cost || "N/A"}</li>
-                        <li><strong>Today's Hours:</strong> {p.todayshours || "Closed"}</li>
+                        <li>
+                          <strong>Today's Hours:</strong>{" "}
+                          <Highlighter text={p.todayshours || "Closed"} query={debouncedSearch} />
+                        </li>
+                        <li><strong>Proximity:</strong> <Highlighter text={(p.proximity || "N/A") + " miles"} query={debouncedSearch} /></li>
+                        <li>
+                          <strong>States:</strong>{" "}
+                          <Highlighter text={p.state?.replaceAll(",", ", ") || "N/A"} query={debouncedSearch} />
+                        </li>
+                        <li><strong>Cost:</strong> <Highlighter text={p.cost || "N/A"} query={debouncedSearch} /></li>
                       </ul>
                     </div>
                     <div className="card-footer text-center">

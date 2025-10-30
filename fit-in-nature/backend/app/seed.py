@@ -110,7 +110,7 @@ def cleanup_unrelated_instances():
     ae_deleted, ac_kept = delete_unrelated(ActivityEvent)
 
     print(
-        f"[cleanup_orphans_strict] kept parkcodes={len(related)} | "
+        f"cleanup_unrelated_instances complete | "
         f"deleted GS={gs_deleted}, VC={vc_deleted}, AE={ae_deleted} | "
         f"kept GS={gs_kept}, VC={vc_kept}, AE={ac_kept}"
     )
@@ -199,14 +199,48 @@ def compute_filtered_amenities(raw_amenities: Union[str, Sequence[str]]) -> str:
         normed = _norm(base)                # e.g., "water"
         if normed in _AMENITY_WHITELIST and normed not in seen:
             # Pretty label: title-case words, preserve slashes
-            pretty = " / ".join(
+            pretty = "/".join(
                 [" ".join(w.capitalize() for w in seg.split()) for seg in base.split("/")]
             )
             kept.append(pretty)
             seen.add(normed)
 
-    return ", ".join(kept)
+    return "\n".join(kept)
 
+from sqlalchemy import select
+
+def build_park_index():
+    rows = db.session.execute(
+        select(
+            GreenSpace.parkcode,
+            GreenSpace.name,
+            GreenSpace.latitude,
+            GreenSpace.longitude,
+            GreenSpace.mapurl,
+            GreenSpace.id,
+        )
+    ).all()
+    # { "yose": {"name": "...", "lat": "...", "lon": "...", "mapurl": "...", "id": 123} }
+    return {
+        parkcode: {
+            "name": name,
+            "lat": lat,
+            "lon": lon,
+            "mapurl": mapurl,
+            "id": gid,
+        }
+        for (parkcode, name, lat, lon, mapurl, gid) in rows
+        if parkcode
+    }
+
+# TODO add new API's to README, about page, and tech report
+def state_abbr_from_latlon(lat: float, lon: float) -> str | None:
+    url = "https://geo.fcc.gov/api/census/area"
+    r = requests.get(url, params={"lat": lat, "lon": lon, "format": "json"}, timeout=5)
+    j = r.json()
+    if j.get("results"):
+        return j["results"][0].get("state_code")  # e.g., "TX"
+    return None
 
 
 # ---------- GREEN SPACES ----------
@@ -297,6 +331,8 @@ def seed_visitor_centers():
     db.session.commit()
 
     valid = get_parkcodes(GreenSpace)
+    parks = build_park_index()
+
     total_seeded = dropped = 0
     url = f'{BASE_URL}/visitorcenters?limit=800&api_key={NPS_API_KEY}'
     response = requests.get(url)
@@ -308,13 +344,18 @@ def seed_visitor_centers():
             dropped += 1
             continue
 
+        # TODO check code
+        park_info = parks.get(vc_code)  # <— NEW
+        park_name = park_info["name"] if park_info else None
+        vc_name = vc.get('name', 'Unknown')
+        vc_name = f"{park_name} Visitor Center" if (vc_name == "Visitor Center" and park_name) else vc_name 
+
         vc_address = ', '.join([
             vc.get('addresses', [{}])[0].get('line1', ''),
             vc.get('addresses', [{}])[0].get('city', ''),
             vc.get('addresses', [{}])[0].get('stateCode', '')
         ]) if vc.get('addresses') else "Unknown"
 
-        vc_name = vc.get('name', 'Unknown')
         vc_latitude, vc_longitude, vc_mapurl = extract_lat_lng(vc)
         vc_directions = vc.get('directionsInfo', 'Unknown')
         vc_directionsurl = vc.get('directionsUrl', 'Unknown')
@@ -380,10 +421,13 @@ def seed_activities_events():
     db.session.commit()
 
     valid = get_parkcodes(GreenSpace)
+    parks = build_park_index()
+    
     total_seeded = dropped = 0
     page = 1
     today = datetime.strptime(date.today().strftime('%Y-%m-%d'), '%Y-%m-%d').date()
 
+    print(f"Seeding activities/events from /events...")
     while True:
         events_url = f'{BASE_URL}/events?pageNumber={page}&api_key={NPS_API_KEY}'
         events_response = requests.get(events_url)
@@ -397,6 +441,13 @@ def seed_activities_events():
             if not event_code or event_code not in valid:
                 dropped += 1
                 continue
+
+            park_info = parks.get(event_code)  # <— NEW
+            event_latitude, event_longitude, event_mapurl = extract_lat_lng(event)
+            if (not event_latitude or event_latitude == "N/A" or not event_longitude or event_longitude == "N/A") and park_info:
+                event_latitude = park_info["lat"]
+                event_longitude = park_info["lon"]
+                event_mapurl = park_info["mapurl"]
 
             event_date = "Unknown"
             if event.get('datestart'):
@@ -414,10 +465,8 @@ def seed_activities_events():
                     if t.get('timestart') and t.get('timeend'):
                         event_times += [f"{t.get('timestart')} - {t.get('timeend')}"]
 
-
             event_name = event.get('title', 'Unknown')
             event_eventid = event.get('id', 'Unknown')
-            event_latitude, event_longitude, event_mapurl = extract_lat_lng(event)
             event_contactphone, event_contactemail = extract_contacts(event, event.get('contacttelephonenumber'), event.get('contactemailaddress'))
             event_category = event.get('category', 'Unknown')
             event_type = event.get('types', ['Event'])[0] if event.get('types') else 'Other'
@@ -426,7 +475,8 @@ def seed_activities_events():
             event_description = event.get('description', 'Unknown')
             event_image = extract_image(event.get("images"))
 
-            event_attributes = [event_name, event_code, event_date, event_times]
+            event_attributes = [event_name, event_code, event_latitude, event_longitude, 
+                                event_date, event_times]
             event_media = [event_contactphone, event_contactemail, event_infourl, event_regresurl, 
                            event_image, event_mapurl]
             if (not is_incomplete(event_attributes)) and not is_incomplete(event_media, len(event_media) - 2) \
@@ -439,6 +489,7 @@ def seed_activities_events():
                     name=event_name,
                     eventid=event_eventid,
                     parkcode=event_code,
+                    state=state_abbr_from_latlon(event_latitude, event_longitude),
                     latitude=event_latitude, 
                     longitude=event_longitude, 
                     mapurl=event_mapurl,
@@ -462,6 +513,7 @@ def seed_activities_events():
                 db.session.add(activity_event)
                 total_seeded += 1
 
+        print(f"    Seeded page {page} of activities/events from /events, total_seeded={total_seeded}")
         page += 1
 
     db.session.commit()
