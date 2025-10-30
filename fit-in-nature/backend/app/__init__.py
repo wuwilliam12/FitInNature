@@ -1,3 +1,4 @@
+from datetime import timedelta
 from flask import Flask
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
@@ -52,6 +53,10 @@ def create_app():
         from .relate import backfill_relationships
         with app.app_context():
             backfill_relationships()
+
+    # TODO check code
+    app.config["SECRET_KEY"] = "change-me"
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
 
     print("Flask app created successfully!")
     return app

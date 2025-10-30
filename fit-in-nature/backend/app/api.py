@@ -1,6 +1,6 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 from .models import GreenSpace, VisitorCenter, ActivityEvent, Review
-from sqlalchemy import case, func
+from sqlalchemy import Float, case, cast, func, or_
 import ast
 from sqlalchemy.orm import selectinload
 from . import db
@@ -100,41 +100,39 @@ def format_hours(hours):
 # TODO check code
 # TODO add new API's to README, about page, and tech report
 import requests
-import math
 
-# def latlon_from_zip(zip_code: str) -> tuple[float|None, float|None]:
-#     r = requests.get(f"https://api.zippopotam.us/us/{zip_code}", timeout=5)
-#     if r.status_code != 200:
-#         return None, None
-#     j = r.json()
-#     place = j["places"][0]
-#     return float(place["latitude"]), float(place["longitude"])
+def latlon_from_zip(zip_code: str) -> tuple[float|None, float|None]:
+    r = requests.get(f"https://api.zippopotam.us/us/{zip_code}", timeout=5)
+    if r.status_code != 200:
+        return None, None
+    j = r.json()
+    place = j["places"][0]
+    return float(place["latitude"]), float(place["longitude"])
 
-# user_zip = "78705" # TODO fix: should be changable by user and saved during individual sessions
-# user_lat, user_long = latlon_from_zip(user_zip)
+def calculate_proximity(modelClass, user_lat, user_long):
+    # Cast in case your lat/lon are stored as strings
+    lat = cast(getattr(modelClass, "latitude"), Float)
+    lon = cast(getattr(modelClass, "longitude"), Float)
 
-# def calculate_proximity(lat, lon):
-#     """Great-circle distance using the Haversine formula."""
-#     lat = float(lat)
-#     lon = float(lon)
-#     if user_lat and user_long:
-#         R_km = 6371.0088
-#         φ1, φ2 = math.radians(lat), math.radians(user_lat)
-#         Δφ = math.radians(user_lat - lat)
-#         Δλ = math.radians(user_long - lon)
+    # NULL guard: distance is NULL if lat/lon are NULL
+    any_null = or_(lat.is_(None), lon.is_(None))
 
-#         a = math.sin(Δφ/2)**2 + math.cos(φ1) * math.cos(φ2) * math.sin(Δλ/2)**2
-#         c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-#         km = R_km * c
-#         return km
-#     return "N/A"
+    # Cheap proxy distance good enough for sorting (works in SQLite/MySQL/Postgres)
+    # You can use ABS(dx) + ABS(dy) or (dx*dx + dy*dy).both sort identically.
+    dx = lat - float(user_lat)
+    dy = lon - float(user_long)
+    dist = (func.abs(dx) + func.abs(dy))
 
+    # Return both the expression and a nulls-last flag
+    return dist, any_null
 
 def filter_and_sort(modelClass, modelName):
     initialSort = "date" if modelName == "activities-events" else "name"
     sort = (request.args.get("sort") or initialSort).lower()
     order = (request.args.get("order") or "asc").lower()
     cost = (request.args.get("cost") or "all").lower()  
+    zip = (request.args.get("zip") or "78709").lower()  
+    ulat, ulon = latlon_from_zip(zip)
     q = modelClass.query
 
     if cost == "free" and hasattr(modelClass, "cost"):
@@ -143,20 +141,25 @@ def filter_and_sort(modelClass, modelName):
         q = q.filter(~modelClass.cost.ilike("%free%"))
 
     col = modelClass.name
+    nulls_last = None
+
     if sort == "date" and hasattr(modelClass, "date"):
         col = modelClass.date
     elif sort == "type" and hasattr(modelClass, "type"):
         col = modelClass.type
     elif sort == "state" and hasattr(modelClass, "state"):
         col = modelClass.state
-    elif sort == "proximity" and hasattr(modelClass, "proximity"):
-        col = modelClass.proximity
-        
-    nulls_last = case((col.is_(None), 1), else_=0)
-    if order == "asc":
-        return q.order_by(nulls_last.asc(), col.asc(), modelClass.id.desc())
-    return q.order_by(nulls_last.asc(), col.desc(), modelClass.id.asc())
+    elif sort == "proximity" and hasattr(modelClass, "latitude") and hasattr(modelClass, "longitude"):
+        dist, any_null = calculate_proximity(modelClass, ulat, ulon)
+        col = dist
+        nulls_last = case((any_null, 1), else_=0)
 
+    if nulls_last is None:
+        nulls_last = case((col.is_(None), 1), else_=0)
+
+    if order == "asc":
+        q = q.order_by(nulls_last.asc(), col.asc(), modelClass.id.desc())
+    return q.order_by(nulls_last.asc(), col.desc(), modelClass.id.asc())
 
 # ---------- GREEN SPACES ----------
 def gs_to_dict(gs, include_related=False):
@@ -169,8 +172,6 @@ def gs_to_dict(gs, include_related=False):
         "longitude": gs.longitude,
         "mapurl": gs.mapurl,
         "address": gs.address,
-        "proximity": "0",
-        # "proximity": calculate_proximity(gs.latitude, gs.longitude),
         "state": re.sub(r",\s*", ",", gs.state or "") or None,
         "directions": gs.directions,
         "directionsurl": gs.directionsurl,
@@ -225,7 +226,7 @@ def get_green_spaces():
         )
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     items = [gs_to_dict(gs, include_related=include_related) for gs in pagination.items]
-
+    
     return jsonify({
         "items": items,
         "page": pagination.page,
@@ -259,8 +260,6 @@ def vc_to_dict(vc, park=None, include_related=False):
         "longitude": vc.longitude,
         "mapurl": vc.mapurl,
         "address": vc.address,
-        "proximity": "0",
-        # "proximity": calculate_proximity(vc.latitude, vc.longitude),
         "hours": format_hours(vc.hours),
         "url": vc.url,
         "contactphone": vc.contactphone,
@@ -338,8 +337,6 @@ def ae_to_dict(ae, park=None, include_related=False):
         "longitude": longitude, 
         "mapurl": mapurl,
         "location": park.name if park else ae.location,
-        "proximity": "0",
-        # "proximity": calculate_proximity(latitude, longitude),
         "time": ae.time,
         "date": ae.date.isoformat() if ae.date else None,
         "contactphone": ae.contactphone,
@@ -412,3 +409,19 @@ def get_reviews():
     except Exception as e:
         print("Error fetching reviews:", e)
         return jsonify({"error": "Internal Server Error"}), 500
+    
+
+# TODO check code
+@api_bp.route("/user/zip", methods=["POST"])
+def set_user_zip():
+    data = request.get_json(silent=True) or {}
+    zip_code = (data.get("zip") or "").strip()
+    if not zip_code.isdigit() or len(zip_code) != 5:
+        return jsonify({"error": "Invalid ZIP"}), 400
+    session.permanent = True
+    session["zip"] = zip_code
+    return jsonify({"ok": True, "zip": zip_code}), 200
+
+@api_bp.route("/user/zip", methods=["GET"])
+def get_user_zip():
+    return jsonify({"zip": session.get("zip")}), 200

@@ -10,6 +10,7 @@ function Green_Spaces() {
     sort, setSort,
     order, setOrder,
     costFilter, setCostFilter,
+    zip, setZip,
     page, setPage,
     totalPages, totalItems,
   } = useLoader({ model: "green-spaces" });
@@ -31,21 +32,12 @@ function Green_Spaces() {
         ) : (
           <>
             {/* controls */}
-            <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+            <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap">
               <p className="mb-3 mb-md-0">
                 <strong>Total green spaces:</strong> {totalItems}
               </p>
 
               <div className="d-flex flex-wrap align-items-center">
-                {/* Search input */}
-                <input
-                  type="text"
-                  placeholder="Search by name..."
-                  value={searchTerm}
-                  onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
-                  className="form-control me-3 w-auto"
-                />
-
                 <label className="me-2"><strong>Sort by:</strong></label>
                 <select
                   id="sort"
@@ -79,6 +71,38 @@ function Green_Spaces() {
               </div>
             </div>
 
+            <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+              <div className="d-flex justify-content-front align-items-center ">
+                {/* Search input */}
+                  <input
+                    type="text"
+                    placeholder="Search by name..."
+                    value={searchTerm}
+                    onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                    className="d-flex justify-content-front form-control me-3 w-auto"
+                  />
+              </div>
+
+              <div className="d-flex justify-content-end align-items-center ">
+                <label htmlFor="zip" className="me-2">ZIP Code:</label>
+                <input 
+                  id="zip"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="\\d{5}"
+                  placeholder={zip}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && e.target.value.length === 5) {
+                      setZip(e.target.value); localStorage.setItem("userZip", e.target.value); setPage(1); 
+                    }
+                  }}
+                  className="border rounded px-2 py-1 form-control w-25 me-3"
+                />
+                
+                {/* <FiltersDropdown filters={filters} onChange={setFilters} /> */}
+                {/* <div className="mt-3">Query string for API: <code>?{qs}</code></div> */}
+              </div>
+            </div>
 
             {/* grid */}
             <div className="row">

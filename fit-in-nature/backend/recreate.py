@@ -1,29 +1,55 @@
+# backend/recreate.py
 from sqlalchemy import text
-from app import create_app, models as _models
+from app import create_app
 from app.db import db
+
+LEGACY_TABLES = [
+    "visitor_center_green_spaces",
+    "green_space_activities_events",
+    "visitor_center_activities_events",
+]
+
+def _disable_fks(conn, dialect):
+    if dialect == "sqlite":
+        # must run on the same connection, outside an explicit transaction
+        conn.exec_driver_sql("PRAGMA foreign_keys = OFF")
+    elif dialect in ("mysql", "mariadb"):
+        conn.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
+    elif dialect in ("postgresql",):
+        # PG doesn't have a global toggle; relying on drop order from SQLAlchemy
+        pass
+
+def _enable_fks(conn, dialect):
+    if dialect == "sqlite":
+        conn.exec_driver_sql("PRAGMA foreign_keys = ON")
+    elif dialect in ("mysql", "mariadb"):
+        conn.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
+    elif dialect in ("postgresql",):
+        pass
 
 def main():
     app = create_app()
-
     with app.app_context():
-
-        # TODO check code
         engine = db.engine
-        with engine.begin() as conn:
-            # 1) Disable FKs so we can drop anything in any order
-            conn.execute(text("SET FOREIGN_KEY_CHECKS=0;"))
+        dialect = engine.dialect.name
 
-            # 2) Drop the legacy association tables that are no longer in models.py
-            conn.execute(text("DROP TABLE IF EXISTS visitor_center_green_spaces"))
-            conn.execute(text("DROP TABLE IF EXISTS green_space_activities_events"))
-            conn.execute(text("DROP TABLE IF EXISTS visitor_center_activities_events"))
+        # Use a single connection for the whole sequence so PRAGMAs apply.
+        with engine.connect() as conn:
+            # 1) Temporarily relax FKs (when supported)
+            _disable_fks(conn, dialect)
 
-            # 3) Now drop everything the ORM knows about and recreate
-            db.drop_all()
-            db.create_all()
+            # 2) Drop legacy association tables that aren’t in models anymore
+            for tbl in LEGACY_TABLES:
+                conn.exec_driver_sql(f"DROP TABLE IF EXISTS {tbl}")
 
-            # 4) Re-enable FKs
-            conn.execute(text("SET FOREIGN_KEY_CHECKS=1;"))
+            # 3) Reflect current metadata and drop/create everything SQLAlchemy knows
+            #    (bind=conn ensures we stay on the same connection)
+            db.metadata.reflect(bind=conn)
+            db.metadata.drop_all(bind=conn)
+            db.metadata.create_all(bind=conn)
+
+            # 4) Re-enable FK checks
+            _enable_fks(conn, dialect)
 
         print("Tables recreated")
 

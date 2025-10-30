@@ -12,12 +12,14 @@ export function useLoader({ model }) {
     const initialOrder = searchParams.get("order") || "asc";
     const initialCost = model === "visitor-centers" ? 
         "" : searchParams.get("cost") || "all";
+    const initialZip = localStorage.getItem("userZip") || searchParams.get("zip") || "78705";
 
     const [instances, setInstances] = useState([]);
     const [loading, setLoading] = useState(true);
     const [sort, setSort] = useState(initialSort);
     const [order, setOrder] = useState(initialOrder);
     const [costFilter, setCostFilter] = useState(initialCost);
+    const [zip, setZip] = useState(initialZip);
     const [page, setPage] = useState(initialPage);
     const [totalPages, setTotalPages] = useState(1);
     const [totalItems, setTotalItems] = useState(0);
@@ -30,12 +32,13 @@ export function useLoader({ model }) {
         next.set("order", order);
         if (model !== "visitor-centers") 
             next.set("cost", costFilter);
+        next.set("zip", zip);
 
         // Only update if something changed
         if (next.toString() !== searchParams.toString()) 
             setSearchParams(next, { replace: true }); 
         
-    }, [page, sort, order, costFilter, perPage, searchParams, setSearchParams]);
+    }, [page, sort, order, model, costFilter, zip, perPage, searchParams, setSearchParams]);
 
     // Fetch meta
     useEffect(() => {
@@ -72,6 +75,7 @@ export function useLoader({ model }) {
                 sort: sort,
                 order: order,
                 cost: costFilter,
+                zip: zip,
             });
         
             const res = await fetch(`${baseUrl}/api/${model}?${params}`, { signal });
@@ -124,7 +128,7 @@ export function useLoader({ model }) {
             if (timerId) 
                 clearTimeout(timerId);
         };
-    }, [model, page, perPage, sort, order, costFilter, meta.any_data]);
+    }, [model, page, perPage, sort, order, zip, costFilter, meta.any_data]);
 
     return {
         instances: instances, 
@@ -135,6 +139,8 @@ export function useLoader({ model }) {
         setOrder: setOrder,
         costFilter: costFilter, 
         setCostFilter: setCostFilter,
+        zip: zip, 
+        setZip: setZip,
         page: page, 
         setPage: setPage,
         totalPages: totalPages, 
