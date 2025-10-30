@@ -3,7 +3,7 @@ import json
 import os
 from flask import Blueprint, jsonify, request, session
 from .models import GreenSpace, VisitorCenter, ActivityEvent, Review
-from sqlalchemy import Float, case, cast, func, literal, or_
+from sqlalchemy import Float, case, cast, func, literal, or_, and_
 import ast
 from sqlalchemy.orm import selectinload
 from . import db
@@ -236,7 +236,7 @@ def format_hours(hours):
         else:
             formatted_hours += [(abbr, "Closed")]
 
-    return "\n".join(f"{abbr}: {times}" for abbr, times in formatted_hours), formatted_hours[datetime.now().weekday()]
+    return "\n".join(f"{abbr}: {times}" for abbr, times in formatted_hours)
 
 # TODO check code
 # TODO add new API's to README, about page, and tech report
@@ -306,12 +306,12 @@ def filter_and_sort(model):
     elif cost == "paid" and hasattr(model, "cost"):
         q = q.filter(~model.cost.ilike("%free%"))
 
-    if open_today == "yes" and hasattr(model, "todayshours"):
-        q = q.filter(~model.todayshours.ilike(f"%Closed%"))
-    elif open_today == "no" and hasattr(model, "todayshours"):
-        q = q.filter(model.todayshours.ilike(f"%Closed%"))
-
     # TODO check code
+    if open_today == "yes" and hasattr(model, "todayshours"):
+        q = q.filter(~model.todayshours.ilike("%closed%"))
+    elif open_today == "no" and hasattr(model, "todayshours"):
+        q = q.filter(model.todayshours.ilike("%closed%"))
+
     # NEW: read multi-select filters (checkbox groups)
     states = _parse_multi_arg("states")           # ?states=tx,ca
     amenities = _parse_multi_arg("amenities")     # VC only
@@ -363,12 +363,13 @@ def filter_and_sort(model):
         nulls_last = case((col.is_(None), 1), else_=0)
 
     if order == "asc":
-        q = q.order_by(nulls_last.asc(), col.asc(), model.id.desc())
-    return q.order_by(nulls_last.asc(), col.desc(), model.id.asc())
+        q = q.order_by(nulls_last.asc(), col.asc(), model.id.asc())
+    else:
+        q = q.order_by(nulls_last.asc(), col.desc(), model.id.desc())
+    return q
 
 # ---------- GREEN SPACES ----------
 def gs_to_dict(gs, include_related=False):
-    hours, todayshours = format_hours(gs.hours)
     data = {
         "id": gs.id,
         "name": gs.name,
@@ -389,8 +390,8 @@ def gs_to_dict(gs, include_related=False):
         "contactemail": gs.contactemail,
         "phone": gs.contactphone,
         "email": gs.contactemail,
-        "hours": hours,
-        "todayshours": todayshours,
+        "hours": format_hours(gs.hours),
+        "todayshours": gs.todayshours,
         "description": gs.description,
         "image": gs.image,
         "created_at": gs.created_at.isoformat() if gs.created_at else None,
@@ -455,17 +456,7 @@ def vc_to_dict(vc, park=None, include_related=False):
         name = f"{park.name} Visitor Center"
     location = park.name if park else (vc.location or name)
 
-    # filtered_amenities = [s for s in re.sub(", ", "", vc.amenities) if s.lower() in _AMENITY_WHITELIST]
-    filtered_amenities = re.sub(", ", "", vc.amenities)
-    filtered_amenities = re.split(",", filtered_amenities)
-    filtered_amenities_1 = []
-    # filtered_amenities = vc.amenities
-    for item in filtered_amenities:
-        collapsed = _norm(_before_dash(item))
-        if collapsed in _AMENITY_WHITELIST:
-            filtered_amenities_1 += [collapsed]
 
-    hours, todayshours = format_hours(vc.hours)
     data = {
         "id": vc.id,
         "name": name,
@@ -478,13 +469,13 @@ def vc_to_dict(vc, park=None, include_related=False):
         "longitude": vc.longitude,
         "mapurl": vc.mapurl,
         "address": vc.address,
-        "hours": hours,
-        "todayshours": todayshours,
+        "hours": format_hours(vc.hours),
+        "todayshours": vc.todayshours,
         "url": vc.url,
         "contactphone": vc.contactphone,
         "contactemail": vc.contactemail,
         "amenities": vc.amenities,
-        "filtered_amenities": filtered_amenities,
+        "filtered_amenities": vc.filtered_amenities,
         "description": vc.description,
         "image": vc.image,
         "created_at": vc.created_at.isoformat() if vc.created_at else None,

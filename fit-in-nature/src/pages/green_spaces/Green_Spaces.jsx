@@ -5,11 +5,7 @@ import FiltersDropdown from "../components/FiltersDropdown";
 import { US_STATE_ABBRS } from "../../contants";
 
 function Green_Spaces() {
-  const [fd, setFd] = useState({ cost: "", extra: {} });
-  const stableExtra = useMemo(() => fd.extra, [fd.extra]); // identity only changes when content changes
-
-  const loader = useLoader({ model: "green-spaces", extra: stableExtra });
-  
+  const [fd, setFd] = useState({ cost: "", open_today: "", extra: {} });
 
   const {
     instances: spaces,
@@ -17,13 +13,17 @@ function Green_Spaces() {
     sort, setSort,
     order, setOrder,
     costFilter, setCostFilter,
+    todayFilter, setTodayFilter,
     zip, setZip,
     page, setPage,
     totalPages, totalItems,
   } = useLoader({ model: "green-spaces", extra: fd.extra });
 
   const [searchTerm, setSearchTerm] = useState("");
-  useEffect(() => { setPage(1); }, [fd.extra, costFilter, setPage]);
+  const filtersSig = useMemo(
+    () => JSON.stringify({ extra: fd.extra, cost: costFilter, today: todayFilter }),
+    [fd.extra, costFilter, todayFilter]
+  );
 
   return (
     <div className="container py-5">
@@ -45,7 +45,7 @@ function Green_Spaces() {
               <select
                 id="sort"
                 value={sort}
-                onChange={(e) => { setSort(e.target.value); setPage(1); }}
+                onChange={(e) => { setSort(e.target.value); }}
                 className="form-select d-inline-block w-auto"
               >
                 <option value="name">Name</option>
@@ -66,7 +66,7 @@ function Green_Spaces() {
                 type="text"
                 placeholder="Search by name..."
                 value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                onChange={(e) => { setSearchTerm(e.target.value); }}
                 className="form-control me-3 w-auto"
               />
             </div>
@@ -81,7 +81,7 @@ function Green_Spaces() {
                 placeholder={zip}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && e.target.value.length === 5) {
-                    setZip(e.target.value); localStorage.setItem("userZip", e.target.value); setPage(1);
+                    setZip(e.target.value); localStorage.setItem("userZip", e.target.value); 
                   }
                 }}
                 className="border rounded px-2 py-1 form-control w-25 me-3"
@@ -90,12 +90,13 @@ function Green_Spaces() {
               <FiltersDropdown
                 model="green-spaces"
                 initialCost={costFilter}
+                initialToday={todayFilter}
                 modelOptions={{ states: US_STATE_ABBRS }}
-                onChange={({ cost, extra }) => {
-                  setFd({ cost, extra });
+                onChange={({ cost, open_today, extra }) => {
+                  setFd({ cost, open_today, extra });
                   // push cost into loader state
                   setCostFilter(cost);
-                  setPage(1);
+                  setTodayFilter(open_today);
                 }}
               />
             </div>
@@ -112,10 +113,10 @@ function Green_Spaces() {
                     <div className="card-body">
                       <h5 className="card-title"><strong>Name:</strong> {p.name}</h5>
                       <ul className="list-unstyled">
-                        <li><strong>Today's Hours:</strong> {String(p.todayshours).substring(4) || "Closed"}</li>
                         <li><strong>Address:</strong> {p.address || "N/A"}</li>
-                        <li><strong>States:</strong> {p.state || "N/A"}</li>
+                        <li><strong>States:</strong> {p.state.replaceAll(",", ", ") || "N/A"}</li>
                         <li><strong>Cost:</strong> {p.cost || "N/A"}</li>
+                        <li><strong>Today's Hours:</strong> {p.todayshours || "Closed"}</li>
                         <li><strong>Phone: </strong>{p.contactphone !== "N/A" ? <a href={`tel:${p.contactphone}`}>{p.contactphone}</a> : "N/A"}</li>
                         <li><strong>Email: </strong>{p.contactemail !== "N/A" ? <a href={`mailto:${p.contactemail}`}>{p.contactemail}</a> : "N/A"}</li>
                       </ul>

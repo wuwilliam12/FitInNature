@@ -22,6 +22,7 @@ export function useLoader({ model, extra = {} }) {
   const initSort  = (initSP.get("sort") || (model === "activities-events" ? "date" : "name")).toLowerCase();
   const initOrder = (initSP.get("order") || "asc").toLowerCase();
   const initCost  = model === "visitor-centers" ? "" : (initSP.get("cost") || "all").toLowerCase();
+  const initToday  = model === "activities-events" ? "" : (initSP.get("open_today") || "either").toLowerCase();
   const initZip   = localStorage.getItem("userZip") || initSP.get("zip") || "78705";
 
   const [instances, setInstances] = useState([]);
@@ -29,6 +30,7 @@ export function useLoader({ model, extra = {} }) {
   const [sort, setSort] = useState(initSort);
   const [order, setOrder] = useState(initOrder);
   const [costFilter, setCostFilter] = useState(initCost);
+  const [todayFilter, setTodayFilter] = useState(initToday);
   const [zip, setZip] = useState(initZip);
   const [page, setPage] = useState(initPage);
   const [totalPages, setTotalPages] = useState(1);
@@ -64,6 +66,10 @@ export function useLoader({ model, extra = {} }) {
         // Always include cost so it’s visible in URL (even when "all")
         if (model !== "visitor-centers") {
           p.set("cost", costFilter || "all");
+        }
+
+        if (model !== "activities-events") {
+          p.set("open_today", todayFilter || "either");
         }
 
         // Include filters only if they have at least one value
@@ -116,7 +122,7 @@ export function useLoader({ model, extra = {} }) {
 
     return () => controller.abort();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, page, perPage, sort, order, zip, costFilter, extraSig]);
+  }, [model, page, perPage, sort, order, zip, costFilter, todayFilter, extraSig]);
 
   return {
     instances,
@@ -124,6 +130,7 @@ export function useLoader({ model, extra = {} }) {
     sort, setSort,
     order, setOrder,
     costFilter, setCostFilter,
+    todayFilter, setTodayFilter,
     zip, setZip,
     page, setPage,
     totalPages, totalItems,

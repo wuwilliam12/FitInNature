@@ -1,10 +1,11 @@
 import os
+from typing import Union
 from . import create_app, db
 from .models import GreenSpace, VisitorCenter, ActivityEvent
 import requests
 from datetime import datetime, date
-from sqlalchemy import select
-import re, json, ast
+from sqlalchemy import Sequence, select
+import re, json
 from .relate import backfill_relationships
 
 NPS_API_KEY = 'J6wJAjKJBXacLpp4IBySSXPzyrgndIHdqRWw1ye8'
@@ -57,9 +58,14 @@ def extract_lat_lng(data):
 
 def extract_hours(operatingHours):
     hours = []
+    todayshours = ""
     if operatingHours and len(operatingHours) > 0 and operatingHours[0].get('standardHours'):
             hours = operatingHours[0].get('standardHours', 'Unknown')
-    return hours
+            weekday_names = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+            today = weekday_names[datetime.now().weekday()]
+            if hours[today]:
+                todayshours = hours[today]
+    return hours, todayshours
 
 def extract_image(imagesurls):
     image = "N/A"
@@ -176,6 +182,31 @@ COLLECT = {
     "visitorcenter_amenities": set(),  # filtered + hyphen-collapsed + normalized
 }
 
+def compute_filtered_amenities(raw_amenities: Union[str, Sequence[str]]) -> str:
+    """
+    From raw 'amenities' (CSV/JSON/list) produce a short, readable,
+    comma-separated string that includes only *filterable* amenities.
+    - collapse text before " - "
+    - normalize and match against your canonical amenity set
+    - dedupe while preserving first-seen order
+    - pretty-case the output (Title Case + keep slashes)
+    """
+    items = _to_items(raw_amenities)
+    seen, kept = set(), []
+
+    for item in items:
+        base = _before_dash(item)           # e.g., "Water - Drinking/Potable" -> "Water"
+        normed = _norm(base)                # e.g., "water"
+        if normed in _AMENITY_WHITELIST and normed not in seen:
+            # Pretty label: title-case words, preserve slashes
+            pretty = " / ".join(
+                [" ".join(w.capitalize() for w in seg.split()) for seg in base.split("/")]
+            )
+            kept.append(pretty)
+            seen.add(normed)
+
+    return ", ".join(kept)
+
 
 
 # ---------- GREEN SPACES ----------
@@ -201,7 +232,7 @@ def seed_green_spaces():
         park_state = park.get('states', "Unknown")
         park_directions = park.get('directionsInfo', 'Unknown')
         park_directionsurl = park.get('directionsUrl', 'Unknown')
-        park_hours = extract_hours(park.get('operatingHours'))
+        park_hours, park_todayshours = extract_hours(park.get('operatingHours'))
         park_url = park.get('url', 'Unknown')
         park_phone, park_email = extract_contacts(park.get('contacts'))
         park_description=  park.get('description', 'Unknown')
@@ -210,7 +241,7 @@ def seed_green_spaces():
         park_image = extract_image(park.get("images"))
 
         park_attributes = [park_name, park_parkcode, park_latitude, park_longitude, park_address, 
-                           park_hours, park_state]
+                           park_hours, park_todayshours, park_state]
         park_media = [park_url, park_directionsurl, park_phone, park_email, park_image, park_mapurl]
         if not is_incomplete(park_attributes) and not is_incomplete(park_media, len(park_media) - 2):
             # TODO check code
@@ -239,6 +270,7 @@ def seed_green_spaces():
                 directionsurl=park_directionsurl,
 
                 hours=str(park_hours),
+                todayshours=park_todayshours,
 
                 cost=("$" + park.get('cost', [{}])[0].get('cost')) if park.get('cost') else 'Free',
                 
@@ -286,16 +318,17 @@ def seed_visitor_centers():
         vc_latitude, vc_longitude, vc_mapurl = extract_lat_lng(vc)
         vc_directions = vc.get('directionsInfo', 'Unknown')
         vc_directionsurl = vc.get('directionsUrl', 'Unknown')
-        vc_hours = extract_hours(vc.get('operatingHours'))
+        vc_hours, vc_todayshours = extract_hours(vc.get('operatingHours'))
         vc_state = vc.get('addresses', [{}])[0].get('stateCode') if vc.get('addresses') else "Unknown"
         vc_url = vc.get('url', 'Unknown')
         vc_phone, vc_email = extract_contacts(vc.get('contacts'))
         vc_description = vc.get('description', 'Unknown')
         vc_amenities = ', '.join(vc.get('amenities', []))
+        filtered_label = compute_filtered_amenities(vc_amenities)
         vc_image = extract_image(vc.get("images"))
 
-        vc_attributes = [vc_name, vc_code, vc_latitude, vc_longitude, vc_address, vc_state, vc_hours, 
-                         vc_amenities]
+        vc_attributes = [vc_name, vc_code, vc_latitude, vc_longitude, vc_address, vc_state, 
+                         vc_hours, vc_todayshours, vc_amenities]
         vc_media = [vc_directionsurl, vc_phone, vc_email, vc_image, vc_mapurl]
         if not is_incomplete(vc_attributes) and not is_incomplete(vc_media, len(vc_media) - 2):
             # TODO check code
@@ -322,6 +355,7 @@ def seed_visitor_centers():
                 state=vc_state,
 
                 hours=str(vc_hours),
+                todayshours=vc_todayshours,
 
                 url=vc_url,
                 contactphone=vc_phone,
@@ -329,6 +363,7 @@ def seed_visitor_centers():
 
                 description=vc_description,
                 amenities=vc_amenities,
+                filtered_amenities=filtered_label,
 
                 image=vc_image
             )

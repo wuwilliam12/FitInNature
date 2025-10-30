@@ -34,6 +34,7 @@ const STATE_NAME_BY_ABBR = {
 export default function FiltersDropdown({
   model,               // "green-spaces" | "visitor-centers" | "activities-events"
   initialCost = "all", // ignored for VC
+  initialToday = "Either", 
   onChange,            // function ({ cost, extra })
   modelOptions = {},   // { states?: string[], amenities?: string[], types?: string[] }
 }) {
@@ -54,6 +55,7 @@ export default function FiltersDropdown({
 
   // selections (amenities/types default to ALL; states default ALL too)
   const [cost, setCost] = useState(persisted?.cost ?? initialCost);
+  const [open_today, setToday] = useState(persisted?.open_today ?? initialToday);
   const [statesSel, setStatesSel] = useState(() =>
     new Set(persisted?.states?.length ? normalizeArray(persisted.states) : allStates)
   );
@@ -162,17 +164,18 @@ export default function FiltersDropdown({
   useEffect(() => {
     const payload = {
       cost,
+      open_today,
       states: Array.from(statesSel).sort(),
       amenities: Array.from(amenSel).sort(),
       types: Array.from(typesSel).sort(),
     };
     saveLS(lsKey, payload);
-  }, [lsKey, cost, statesSel, amenSel, typesSel]);
+  }, [lsKey, cost, open_today, statesSel, amenSel, typesSel]);
 
   // Emit to parent (debounced a bit to avoid double refresh feel)
   const lastSigRef = useRef("");
   useEffect(() => {
-    const payload = { cost, extra };
+    const payload = { cost, open_today, extra };
     const sig = JSON.stringify(payload);
     if (sig === lastSigRef.current) return;
     const id = setTimeout(() => {
@@ -180,7 +183,7 @@ export default function FiltersDropdown({
       if (typeof onChange === "function") onChange(payload);
     }, 120);
     return () => clearTimeout(id);
-  }, [cost, extra, onChange]);
+  }, [cost, open_today,extra, onChange]);
 
   const smallItemStyle = { lineHeight: 1.1, margin: "2px 0", fontSize: "0.85rem" };
 
@@ -221,6 +224,27 @@ export default function FiltersDropdown({
                       className="form-check-input me-1"
                       checked={cost === opt}
                       onChange={() => setCost(opt)}
+                    />
+                    {opt[0].toUpperCase() + opt.slice(1)}
+                  </label>
+                ))}
+              </div>
+            </li>
+          )}
+
+          {/* OPEN TODAY (not for activities-events) */}
+          {model !== "activities-events" && (
+            <li className="px-3 py-2">
+              <div className="fw-semibold mb-1" style={{ fontSize: "0.9rem" }}>Open Today</div>
+              <div className="d-flex gap-2 flex-wrap" style={{ fontSize: "0.85rem" }}>
+                {["either", "yes", "no"].map((opt) => (
+                  <label key={opt} className="form-check-label me-2" style={smallItemStyle}>
+                    <input
+                      type="radio"
+                      name="open_today"
+                      className="form-check-input me-1"
+                      checked={open_today === opt}
+                      onChange={() => setToday(opt)}
                     />
                     {opt[0].toUpperCase() + opt.slice(1)}
                   </label>
@@ -326,20 +350,23 @@ export default function FiltersDropdown({
                 </div>
               </div>
               <div style={{ maxHeight: 220, overflowY: "auto" }}>
-                {allTypes.map((t) => (
-                  <div key={t} className="form-check" style={smallItemStyle}>
-                    <input
-                      className="form-check-input"
-                      type="checkbox"
-                      id={`ty-${t}`}
-                      checked={typesSel.has(t)}
-                      onChange={() => setTypesSel((prev) => toggleInSet(prev, t))}
-                    />
-                    <label className="form-check-label" htmlFor={`ty-${t}`}>
-                      {t}
-                    </label>
-                  </div>
-                ))}
+                {allTypes.map((t) => {
+                  const label = t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+                  return (
+                    <div key={t} className="form-check" style={smallItemStyle}>
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id={`ty-${t}`}
+                        checked={typesSel.has(t)}
+                        onChange={() => setTypesSel((prev) => toggleInSet(prev, t))}
+                      />
+                      <label className="form-check-label" htmlFor={`ty-${t}`}>
+                        {label}
+                      </label>
+                    </div>
+                  );
+                })}
               </div>
             </li>
           )}

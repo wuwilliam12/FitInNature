@@ -1,27 +1,36 @@
 import { Link } from "react-router-dom";
 import { useLoader } from "../utils/useLoader";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import FiltersDropdown from "../components/FiltersDropdown";
 import { US_STATE_ABBRS, VC_CANON_AMENITIES } from "../../contants";
 
 function Centers() {
-  const [fd, setFd] = useState({ cost: "", extra: {} });
-  const stableExtra = useMemo(() => fd.extra, [fd.extra]); // identity only changes when content changes
-
-  const loader = useLoader({ model: "visitor-centers", extra: stableExtra });
+  const [fd, setFd] = useState({ cost: "", open_today: "", extra: {} });
 
   const {
     instances: centers,
     loading,
     sort, setSort,
     order, setOrder,
+    todayFilter, setTodayFilter,
     zip, setZip,
     page, setPage,
     totalPages, totalItems,
   } = useLoader({ model: "visitor-centers", extra: fd.extra });
 
   const [searchTerm, setSearchTerm] = useState("");
-  useEffect(() => { setPage(1); }, [fd.extra, setPage]);
+  const filtersSig = useMemo(
+    () => JSON.stringify({ extra: fd.extra, today: todayFilter }),
+    [fd.extra, todayFilter]
+  );
+  const prevFiltersSig = useRef(filtersSig);
+
+  useEffect(() => {
+    if (prevFiltersSig.current !== filtersSig) {
+      prevFiltersSig.current = filtersSig;
+      setPage(1);
+    }
+  }, [filtersSig, setPage]);
 
   return (
     <div className="container py-5">
@@ -42,7 +51,7 @@ function Centers() {
               <select
                 id="sort"
                 value={sort}
-                onChange={(e) => { setSort(e.target.value); setPage(1); }}
+                onChange={(e) => { setSort(e.target.value); }}
                 className="form-select d-inline-block w-auto"
               >
                 <option value="name">Name</option>
@@ -63,7 +72,7 @@ function Centers() {
                 type="text"
                 placeholder="Search by name..."
                 value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                onChange={(e) => { setSearchTerm(e.target.value); }}
                 className="form-control me-3 w-auto"
               />
             </div>
@@ -80,7 +89,6 @@ function Centers() {
                   if (e.key === "Enter" && e.target.value.length === 5) {
                     setZip(e.target.value);
                     localStorage.setItem("userZip", e.target.value);
-                    setPage(1);
                   }
                 }}
                 className="border rounded px-2 py-1 form-control w-25 me-3"
@@ -89,9 +97,11 @@ function Centers() {
               <FiltersDropdown
                 model="visitor-centers"
                 initialCost=""
+                initialToday={todayFilter}
                 modelOptions={{ states: US_STATE_ABBRS, amenities: VC_CANON_AMENITIES }}
-                onChange={({ cost: _ignored, extra }) => {
-                  setFd({ cost: "", extra });
+                onChange={({ cost: _ignored, open_today, extra }) => {
+                  setFd({ cost: "", open_today, extra });
+                  setTodayFilter(open_today);
                 }}
               />
             </div>
@@ -105,7 +115,6 @@ function Centers() {
             {centers
               .filter((c) => c.name.toLowerCase().includes(searchTerm.toLowerCase()))
               .map((c) => {
-                const amenitiesText = c.filtered_amenities || c.amenities || "N/A";
                 return (
                   <div key={c.id} className="col-md-4 mb-4">
                     <div className="card h-100 shadow-sm">
@@ -114,7 +123,8 @@ function Centers() {
                         <ul className="list-unstyled">
                           <li><strong>State:</strong> {c.state || "N/A"}</li>
                           <li><strong>Address:</strong> {c.address || "N/A"}</li>
-                          <li><strong>Amenities:</strong> {amenitiesText}</li>
+                          <li><strong>Today's Hours:</strong> {c.todayshours || "Closed"}</li>
+                          <li><strong>Amenities:</strong> {c.filtered_amenities || "Other"}</li>
                           <li><strong>Phone:</strong> {c.contactphone && c.contactphone !== "N/A" ? <a href={`tel:${c.contactphone}`}>{c.contactphone}</a> : "N/A"}</li>
                           <li><strong>Email:</strong> {c.contactemail && c.contactemail !== "N/A" ? <a href={`mailto:${c.contactemail}`}>{c.contactemail}</a> : "N/A"}</li>
                         </ul>

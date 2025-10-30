@@ -7,10 +7,7 @@ import FiltersDropdown from "../components/FiltersDropdown";
 import { AE_KNOWN_TYPES } from "../../contants";
 
 function Events() {
-  const [fd, setFd] = useState({ cost: "", extra: {} });
-  const stableExtra = useMemo(() => fd.extra, [fd.extra]); // identity only changes when content changes
-
-  const loader = useLoader({ model: "activities-events", extra: stableExtra });
+  const [fd, setFd] = useState({ cost: "", open_today: "", extra: {} });
 
   const {
     instances: events,
@@ -24,7 +21,10 @@ function Events() {
   } = useLoader({ model: "activities-events", extra: fd.extra });
 
   const [searchTerm, setSearchTerm] = useState("");
-  useEffect(() => { setPage(1); }, [fd.extra, costFilter, setPage]);
+  const filtersSig = useMemo(
+    () => JSON.stringify({ extra: fd.extra, cost: costFilter }),
+    [fd.extra, costFilter]
+  );
 
   return (
     <div className="container py-5">
@@ -49,7 +49,7 @@ function Events() {
               <select
                 id="sort"
                 value={sort}
-                onChange={(e) => { setSort(e.target.value); setPage(1); }}
+                onChange={(e) => { setSort(e.target.value); }}
                 className="form-select d-inline-block w-auto"
               >
                 <option value="date">Date</option>
@@ -71,7 +71,7 @@ function Events() {
                 type="text"
                 placeholder="Search by name..."
                 value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                onChange={(e) => { setSearchTerm(e.target.value); }}
                 className="form-control me-3 w-auto"
               />
             </div>
@@ -86,7 +86,7 @@ function Events() {
                 placeholder={zip}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && e.target.value.length === 5) {
-                    setZip(e.target.value); localStorage.setItem("userZip", e.target.value); setPage(1);
+                    setZip(e.target.value); localStorage.setItem("userZip", e.target.value);
                   }
                 }}
                 className="border rounded px-2 py-1 form-control w-25 me-3"
@@ -95,11 +95,11 @@ function Events() {
               <FiltersDropdown
                 model="activities-events"
                 initialCost={costFilter}
+                initialToday=""
                 modelOptions={{ types: AE_KNOWN_TYPES }}
-                onChange={({ cost, extra }) => {
-                  setFd({ cost, extra });
+                onChange={({ cost, open_today: _ignored, extra }) => {
+                  setFd({ cost, open_today: "", extra });
                   setCostFilter(cost);
-                  setPage(1);
                 }}
               />
             </div>
