@@ -14,7 +14,6 @@ function stableStringify(obj) {
 export function useLoader({ model, extra = {} }) {
   const perPage = 15;
 
-  // Read URL once for defaults
   const initSP = new URLSearchParams(
     typeof window !== "undefined" ? window.location.search : ""
   );
@@ -36,7 +35,6 @@ export function useLoader({ model, extra = {} }) {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
 
-  // Use a stable signature for deps, but keep a real object for building the URL
   const extraSig = useMemo(() => stableStringify(extra), [extra]);
   const extraObj = useMemo(() => extra, [extraSig]);
 
@@ -54,7 +52,6 @@ export function useLoader({ model, extra = {} }) {
 
     (async () => {
       try {
-        // Build query directly from current state
         const p = new URLSearchParams({
           page: String(page),
           per_page: String(perPage),
@@ -63,7 +60,6 @@ export function useLoader({ model, extra = {} }) {
           zip,
         });
 
-        // Always include cost so it’s visible in URL (even when "all")
         if (model !== "visitor-centers") {
           p.set("cost", costFilter || "all");
         }
@@ -72,7 +68,6 @@ export function useLoader({ model, extra = {} }) {
           p.set("open_today", todayFilter || "either");
         }
 
-        // Include filters only if they have at least one value
         if (Array.isArray(extraObj.states) && extraObj.states.length) {
           p.set("states", extraObj.states.join(","));
         }
@@ -83,9 +78,19 @@ export function useLoader({ model, extra = {} }) {
           p.set("types", extraObj.types.join(","));
         }
 
+        Object.entries(extraObj).forEach(([key, val]) => {
+          if (
+            !["states", "amenities", "types"].includes(key) && 
+            val !== undefined &&
+            val !== null &&
+            val !== ""
+          ) {
+            p.set(key, String(val));
+          }
+        });
+
         const qs = p.toString();
 
-        // One-way URL sync (no loops)
         if (typeof window !== "undefined") {
           const nextUrl = `${window.location.pathname}?${qs}`;
           const current = `${window.location.pathname}${window.location.search}`;
@@ -123,6 +128,7 @@ export function useLoader({ model, extra = {} }) {
     return () => controller.abort();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, page, perPage, sort, order, zip, costFilter, todayFilter, extraSig]);
+
 
   return {
     instances,

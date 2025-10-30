@@ -343,7 +343,20 @@ def filter_and_sort(model):
     if (model is ActivityEvent) and types:
         q = q.filter(func.lower(ActivityEvent.type).in_(types))
 
-
+    search = (request.args.get("search") or "").strip().lower()
+    if search:
+        if model is GreenSpace:
+            q = q.filter(or_(
+                func.lower(GreenSpace.name).like(f"%{search}%"),
+            ))
+        elif model is VisitorCenter:
+            q = q.filter(or_(
+                func.lower(VisitorCenter.name).like(f"%{search}%"),
+            ))
+        elif model is ActivityEvent:
+            q = q.filter(or_(
+                func.lower(ActivityEvent.name).like(f"%{search}%"),
+            ))
 
     col = model.name
     nulls_last = None

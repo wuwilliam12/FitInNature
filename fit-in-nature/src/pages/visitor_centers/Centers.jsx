@@ -7,6 +7,14 @@ import { US_STATE_ABBRS, VC_CANON_AMENITIES } from "../../contants";
 function Centers() {
   const [fd, setFd] = useState({ cost: "", open_today: "", extra: {} });
 
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 350);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
   const {
     instances: centers,
     loading,
@@ -16,9 +24,18 @@ function Centers() {
     zip, setZip,
     page, setPage,
     totalPages, totalItems,
-  } = useLoader({ model: "visitor-centers", extra: fd.extra });
+  } = useLoader({
+    model: "visitor-centers",
+    extra: {
+      ...fd.extra,
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    },
+  });
 
-  const [searchTerm, setSearchTerm] = useState("");
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, setPage]);
+
   const filtersSig = useMemo(
     () => JSON.stringify({ extra: fd.extra, today: todayFilter }),
     [fd.extra, todayFilter]
@@ -38,20 +55,25 @@ function Centers() {
 
       {loading ? (
         <div className="text-center">
-          <div className="spinner-border" role="status"><span className="visually-hidden">Loading...</span></div>
+          <div className="spinner-border" role="status">
+            <span className="visually-hidden">Loading...</span>
+          </div>
           <p>Loading visitor centers...</p>
         </div>
       ) : (
         <>
           {/* Controls */}
           <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap">
-            <p className="mb-3 mb-md-0"><strong>Total visitor centers:</strong> {totalItems}</p>
+            <p className="mb-3 mb-md-0">
+              <strong>Total visitor centers:</strong> {totalItems}
+            </p>
+
             <div className="d-flex flex-wrap align-items-center">
               <label className="me-2"><strong>Sort by:</strong></label>
               <select
                 id="sort"
                 value={sort}
-                onChange={(e) => { setSort(e.target.value); }}
+                onChange={(e) => setSort(e.target.value)}
                 className="form-select d-inline-block w-auto"
               >
                 <option value="name">Name</option>
@@ -60,19 +82,23 @@ function Centers() {
               </select>
 
               <label className="ms-3 me-2"><strong>Order:</strong></label>
-              <button className="btn btn-outline-secondary" onClick={() => setOrder(order === "desc" ? "asc" : "desc")}>
+              <button
+                className="btn btn-outline-secondary"
+                onClick={() => setOrder(order === "desc" ? "asc" : "desc")}
+              >
                 {order === "desc" ? "Z-A" : "A-Z"}
               </button>
             </div>
           </div>
 
+          {/* Search + Filters */}
           <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap">
             <div className="d-flex align-items-center">
               <input
                 type="text"
                 placeholder="Search by name..."
                 value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); }}
+                onChange={(e) => setSearchTerm(e.target.value)}
                 className="form-control me-3 w-auto"
               />
             </div>
@@ -98,7 +124,10 @@ function Centers() {
                 model="visitor-centers"
                 initialCost=""
                 initialToday={todayFilter}
-                modelOptions={{ states: US_STATE_ABBRS, amenities: VC_CANON_AMENITIES }}
+                modelOptions={{
+                  states: US_STATE_ABBRS,
+                  amenities: VC_CANON_AMENITIES,
+                }}
                 onChange={({ cost: _ignored, open_today, extra }) => {
                   setFd({ cost: "", open_today, extra });
                   setTodayFilter(open_today);
@@ -109,42 +138,70 @@ function Centers() {
 
           {/* Grid */}
           <div className="row">
-            {centers.filter((c) => c.name.toLowerCase().includes(searchTerm.toLowerCase())).length < 1 &&
-              <p>No visitor centers found matching your search</p>}
-
-            {centers
-              .filter((c) => c.name.toLowerCase().includes(searchTerm.toLowerCase()))
-              .map((c) => {
-                return (
-                  <div key={c.id} className="col-md-4 mb-4">
-                    <div className="card h-100 shadow-sm">
-                      <div className="card-body">
-                        <h5 className="card-title"><strong>Name:</strong> {c.name}</h5>
-                        <ul className="list-unstyled">
-                          <li><strong>Address:</strong> {c.address || "N/A"}</li>
-                          <li><strong>State:</strong> {c.state || "N/A"}</li>
-                          <li><strong>Today's Hours:</strong> {c.todayshours || "Closed"}</li>
-                          <li><strong>Amenities:</strong> {c.filtered_amenities || "Other"}</li>
-                        </ul>
-                      </div>
-                      <div className="card-footer text-center">
-                        <Link to={`/models/visitor_centers/instances/${c.id}`} className="btn btn-primary">
-                          View {c.name}
-                        </Link>
-                      </div>
+            {centers.length < 1 ? (
+              <p>No visitor centers found.</p>
+            ) : (
+              centers.map((c) => (
+                <div key={c.id} className="col-md-4 mb-4">
+                  <div className="card h-100 shadow-sm">
+                    <div className="card-body">
+                      <h5 className="card-title">
+                        <strong>Name:</strong> {c.name}
+                      </h5>
+                      <ul className="list-unstyled">
+                        <li><strong>Address:</strong> {c.address || "N/A"}</li>
+                        <li><strong>State:</strong> {c.state || "N/A"}</li>
+                        <li><strong>Today's Hours:</strong> {c.todayshours || "Closed"}</li>
+                        <li><strong>Amenities:</strong> {c.filtered_amenities || "Other"}</li>
+                      </ul>
+                    </div>
+                    <div className="card-footer text-center">
+                      <Link
+                        to={`/models/visitor_centers/instances/${c.id}`}
+                        className="btn btn-primary"
+                      >
+                        View {c.name}
+                      </Link>
                     </div>
                   </div>
-                );
-              })}
+                </div>
+              ))
+            )}
           </div>
 
           {/* Pagination */}
           <div className="d-flex justify-content-center align-items-center mt-4 gap-2">
-            <button className="btn btn-outline-secondary" disabled={page <= 1} onClick={() => setPage(1)}>« Start</button>
-            <button className="btn btn-outline-secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>‹ Prev</button>
-            <span className="mx-2">Page <strong>{page}</strong> of <strong>{totalPages}</strong></span>
-            <button className="btn btn-outline-secondary" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Next ›</button>
-            <button className="btn btn-outline-secondary" disabled={page >= totalPages} onClick={() => setPage(totalPages)}>End »</button>
+            <button
+              className="btn btn-outline-secondary"
+              disabled={page <= 1}
+              onClick={() => setPage(1)}
+            >
+              « Start
+            </button>
+            <button
+              className="btn btn-outline-secondary"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              ‹ Prev
+            </button>
+            <span className="mx-2">
+              Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+            </span>
+            <button
+              className="btn btn-outline-secondary"
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next ›
+            </button>
+            <button
+              className="btn btn-outline-secondary"
+              disabled={page >= totalPages}
+              onClick={() => setPage(totalPages)}
+            >
+              End »
+            </button>
           </div>
         </>
       )}
