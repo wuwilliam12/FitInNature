@@ -95,3 +95,22 @@ details.amenities[open] > .amenities-full {
   margin-top: 0.25rem;
 }
 
+/* Fixed width for the summary paragraph; still clamps on small screens */
+.fin-summary-fixed {
+  width: 100ch;        /* or clamp(28ch, 40vw, 48ch) */
+  max-width: 100%;
+  white-space: pre-wrap;  /* keep the line breaks */
+  word-break: break-word; /* allow long tokens to wrap */
+}
+
+/* (from earlier) keep wrapping sane */
+.fin-wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.fin-summary-xs {
+  font-size: 0.75rem;     /* ~12px */
+  line-height: 1.2;
+  color: var(--bs-secondary-color, #6c757d); /* stays muted */
+}

@@ -1,5 +1,4 @@
-// TODO check code
-// src/components/FiltersDropdown.jsx
+// TODO DELETE
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 /* ---------- utils ---------- */
