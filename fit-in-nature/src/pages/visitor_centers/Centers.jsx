@@ -85,7 +85,7 @@ function Centers() {
           />
 
           {/* Grid */}
-          <div className="row">
+          <div className="row mt-5">
             {centers.length < 1 ? (
               <p>No visitor centers found.</p>
             ) : (

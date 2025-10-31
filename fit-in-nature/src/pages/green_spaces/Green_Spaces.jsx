@@ -71,7 +71,7 @@ function Green_Spaces() {
           />
 
           {/* Grid */}
-          <div className="row">
+          <div className="row mt-5">
             {spaces.length < 1 ? (
               <p>No green spaces found.</p>
             ) : (

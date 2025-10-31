@@ -73,9 +73,9 @@ function Events() {
             initialToday=""
             initialContacts=""
           />
-          
+
           {/* Grid */}
-          <div className="row">
+          <div className="row mt-5">
             {events.length < 1 ? (
               <p>No activities/events found.</p>
             ) : (
