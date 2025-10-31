@@ -81,6 +81,7 @@ function Event_Instance() {
         </div>
 
         <p><strong>Type:</strong> {event.type || "N/A"}</p>
+        <p><strong>State:</strong> {event.state || "N/A"}</p>
         <p><strong>Date:</strong> {event.date || "TBD"}</p>
         <p><strong>Time:</strong> {event.time || "TBD"}</p>
         <p><strong>Cost:</strong> {event.priceLabel || event.cost || "N/A"}</p>

@@ -61,3 +61,37 @@ mark {
   background: #fff3cd; /* tweak as you like */
   border-radius: 2px;
 }
+
+/* Adjustable width via CSS var */
+:root {
+  --amenities-preview-width: 32ch;  /* tweak as you like */
+}
+
+.amenities-summary {
+  /* keep layout tidy; let the marker show by default */
+  display: block;
+  cursor: pointer;
+}
+
+/* single-line, fixed-size, ellipsis preview */
+.amenities-preview {
+  display: inline-block;
+  max-width: var(--amenities-preview-width);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: baseline;
+  font-size: 90%;
+}
+
+/* when <details> is open, hide the inline preview */
+details.amenities[open] .amenities-preview {
+  display: none;
+}
+
+/* optional spacing for the expanded content */
+details.amenities[open] > pre,
+details.amenities[open] > .amenities-full {
+  margin-top: 0.25rem;
+}
+

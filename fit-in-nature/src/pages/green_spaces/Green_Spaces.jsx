@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import { useLoader } from "../utils/useLoader";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import FiltersDropdown from "../components/FiltersDropdown";
-import { US_STATE_ABBRS } from "../../contants";
+import { US_STATE_ABBRS, GS_DESIGNATIONS } from "../../contants";
 import Highlighter from "../components/Highlighter";
 
 function Green_Spaces() {
-  const [fd, setFd] = useState({ cost: "", open_today: "", extra: {} });
+  const [fd, setFd] = useState({ cost: "", open_today: "", contacts: "", extra: {} });
 
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -38,11 +38,6 @@ function Green_Spaces() {
     setPage(1);
   }, [debouncedSearch, setPage]);
 
-  const filtersSig = useMemo(
-    () => JSON.stringify({ extra: fd.extra, cost: costFilter, today: todayFilter }),
-    [fd.extra, costFilter, todayFilter]
-  );
-
   return (
     <div className="container py-5">
       <h1>Green Spaces</h1>
@@ -71,6 +66,7 @@ function Green_Spaces() {
                 className="form-select d-inline-block w-auto"
               >
                 <option value="name">Name</option>
+                <option value="designation">Designation</option>
                 <option value="state">States</option>
                 <option value="proximity">Proximity</option>
               </select>
@@ -118,9 +114,10 @@ function Green_Spaces() {
                 model="green-spaces"
                 initialCost={costFilter}
                 initialToday={todayFilter}
-                modelOptions={{ states: US_STATE_ABBRS }}
-                onChange={({ cost, open_today, extra }) => {
-                  setFd({ cost, open_today, extra });
+                initialContacts=""
+                modelOptions={{ states: US_STATE_ABBRS, designations: GS_DESIGNATIONS }}
+                onChange={({ cost, open_today, contacts: _ignored, extra }) => {
+                  setFd({ cost, open_today, contacts: "", extra });
                   setCostFilter(cost);
                   setTodayFilter(open_today);
                 }}
@@ -138,14 +135,15 @@ function Green_Spaces() {
                   <div className="card h-100 shadow-sm">
                     <div className="card-body">
                       <h5 className="card-title">
-                        <strong>Name:</strong> <Highlighter text={p.name} query={debouncedSearch} />
+                        <Highlighter text={p.name} query={debouncedSearch} strong={true}/>
                       </h5>
                       <ul className="list-unstyled">
+                        <li><strong>Designation:</strong>{" "}<Highlighter text={p.designation || "N/A"} query={debouncedSearch} /></li>
                         <li>
                           <strong>Today's Hours:</strong>{" "}
                           <Highlighter text={p.todayshours || "Closed"} query={debouncedSearch} />
                         </li>
-                        <li><strong>Proximity:</strong> <Highlighter text={(p.proximity || "N/A") + " miles"} query={debouncedSearch} /></li>
+                        <li><strong>Proximity: </strong>{(p.proximity || "N/A") + " miles"}</li>
                         <li>
                           <strong>States:</strong>{" "}
                           <Highlighter text={p.state?.replaceAll(",", ", ") || "N/A"} query={debouncedSearch} />

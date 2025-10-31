@@ -3,7 +3,7 @@ import math
 import os
 from flask import Blueprint, jsonify, request, session
 from .models import GreenSpace, VisitorCenter, ActivityEvent, Review
-from sqlalchemy import Float, case, cast, func, literal, or_
+from sqlalchemy import Float, and_, case, cast, func, literal, or_
 import ast
 from sqlalchemy.orm import selectinload
 from . import db
@@ -17,9 +17,28 @@ api_bp = Blueprint("api", __name__)
 from functools import lru_cache
 from flask import g
 import requests
+from collections import OrderedDict
 
 DEFAULT_ZIP = "78709"
 DEFAULT_COORDS = (30.2672, -97.7431)
+
+
+# In-process LRU cache: key = (zip, model_name, obj_id) -> miles
+_PROX_LRU = OrderedDict()
+_PROX_LRU_MAX = 5000  # tune as you like
+
+def _prox_lru_get(key):
+    if key in _PROX_LRU:
+        val = _PROX_LRU.pop(key)
+        _PROX_LRU[key] = val  # move to MRU
+        return val
+    return None
+
+def _prox_lru_set(key, val):
+    _PROX_LRU[key] = val
+    # evict LRU
+    if len(_PROX_LRU) > _PROX_LRU_MAX:
+        _PROX_LRU.popitem(last=False)
 
 @lru_cache(maxsize=512)
 def geocode_zip(zip_code: str) -> tuple[float|None, float|None]:
@@ -55,10 +74,6 @@ def _resolve_user_location():
     if lat is None or lon is None:
         lat, lon = DEFAULT_COORDS
 
-    # also persist (optional, handy for UI that reads /user/zip)
-    session["lat"] = lat
-    session["lon"] = lon
-
     # make available to the rest of this request
     g.user_zip = eff_zip
     g.user_lat = lat
@@ -66,6 +81,10 @@ def _resolve_user_location():
 
 @api_bp.before_app_request
 def _inject_user_location():
+    session.pop("prox_cache", None)
+    session.pop("prox_zip", None)
+    session.pop("lat", None)
+    session.pop("lon", None)
     _resolve_user_location()
 
 
@@ -114,10 +133,9 @@ LOOKUPS = {
     "greenspace_states": set(map(_norm, _LOOKUPS_RAW.get("greenspace_states", []))),
     "visitorcenter_states": set(map(_norm, _LOOKUPS_RAW.get("visitorcenter_states", []))),
     "activity_event_states": set(map(_norm, _LOOKUPS_RAW.get("activity_event_states", []))),
+    "greenspace_designations": set(map(_norm, _LOOKUPS_RAW.get("greenspace_designations", []))),
     "visitorcenter_amenities": set(map(_norm, _LOOKUPS_RAW.get("visitorcenter_amenities", []))),
     "activity_event_types": set(map(_norm, _LOOKUPS_RAW.get("activity_event_types", []))),
-    "greenspace_topics": set(map(_norm, _LOOKUPS_RAW.get("greenspace_topics", []))),
-    "greenspace_activities": set(map(_norm, _LOOKUPS_RAW.get("greenspace_activities", []))),
 }
 
 # For sending to FE, keep the sorted originals (lowercased)
@@ -139,8 +157,7 @@ def get_filters_catalog():
     return jsonify({
         "green_spaces": {
             "states": LOOKUPS_FOR_UI.get("greenspace_states", []),
-            "topics": LOOKUPS_FOR_UI.get("greenspace_topics", []),
-            "activities": LOOKUPS_FOR_UI.get("greenspace_activities", []),
+            "designations": LOOKUPS_FOR_UI.get("greenspace_designations", []),
         },
         "visitor_centers": {
             "states": LOOKUPS_FOR_UI.get("visitorcenter_states", []),
@@ -148,7 +165,7 @@ def get_filters_catalog():
         },
         "activities_events": {
             "types": LOOKUPS_FOR_UI.get("activity_event_types", []),
-            "states": LOOKUPS_FOR_UI.get("activities_events_states", []),
+            "states": LOOKUPS_FOR_UI.get("activity_event_states", []),
         },
     }), 200
 
@@ -282,28 +299,12 @@ def _haversine_miles(lat1: float, lon1: float, lat2: float, lon2: float) -> floa
         return None
 
 def _maybe_compute_page_proximity(items, model_name: str):
-    """
-    items: list of ORM instances for the current page (<= per_page)
-    Adds .proximity (float miles) to each item when the user's zip changed,
-    else reuses per-zip per-model cache stored in session for the current page.
-    """
     curr_zip = g.user_zip
     lat, lon  = g.user_lat, g.user_lon
 
-    cache = session.get("prox_cache") or {}
-    # cache shape: { zip: { model_name: { id: miles } } }
-    zip_cache = cache.get(curr_zip, {}).get(model_name, {})
-
-    # If the session cache is for a different zip, clear it.
-    if session.get("prox_zip") != curr_zip:
-        zip_cache = {}
-        cache = {curr_zip: {model_name: {}}}
-        session["prox_zip"] = curr_zip
-
-    # fill or reuse
-    changed = False
     for obj in items:
-        miles = zip_cache.get(obj.id)
+        key = (curr_zip, model_name, obj.id)
+        miles = _prox_lru_get(key)
         if miles is None:
             try:
                 obj_lat = float(obj.latitude) if obj.latitude not in (None, "N/A") else None
@@ -311,15 +312,8 @@ def _maybe_compute_page_proximity(items, model_name: str):
             except Exception:
                 obj_lat = obj_lon = None
             miles = _haversine_miles(lat, lon, obj_lat, obj_lon)
-            zip_cache[obj.id] = miles
-            changed = True
-        # attach transient attribute for serializer
+            _prox_lru_set(key, miles)
         setattr(obj, "proximity", miles)
-
-    # persist small cache
-    if changed or cache.get(curr_zip, {}).get(model_name) is not zip_cache:
-        cache.setdefault(curr_zip, {})[model_name] = zip_cache
-        session["prox_cache"] = cache
 
 def calculate_proximity(model, user_lat, user_long):
     # Columns (cast in case they're stored as strings)
@@ -368,6 +362,7 @@ def filter_and_sort(model):
     order = (request.args.get("order") or "asc").lower()
     cost = (request.args.get("cost") or "all").lower()  
     open_today = (request.args.get("open_today") or "either").lower()
+    contacts = (request.args.get("contacts") or "all").lower()
     ulat, ulon = g.user_lat, g.user_lon
     q = model.query
 
@@ -382,10 +377,16 @@ def filter_and_sort(model):
     elif open_today == "no" and hasattr(model, "todayshours"):
         q = q.filter(model.todayshours.ilike("%closed%"))
 
+    elif contacts == "phone" and hasattr(model, "contactphone"):
+        q = q.filter(~model.contactphone.ilike("%n/a%"))
+    elif contacts == "email" and hasattr(model, "contactemail"):
+        q = q.filter(~model.contactemail.ilike("%n/a%"))
+
     # NEW: read multi-select filters (checkbox groups)
-    states = _parse_multi_arg("states")           # ?states=tx,ca
-    amenities = _parse_multi_arg("amenities")     # VC only
-    types = _parse_multi_arg("types")             # AE only
+    states = _parse_multi_arg("states")             # ?states=tx,ca
+    amenities = _parse_multi_arg("amenities")       # VC only
+    types = _parse_multi_arg("types")               # AE only
+    designations = _parse_multi_arg("designations") # GS only
 
     # ---------- model-specific filters ----------
     from sqlalchemy import or_
@@ -415,32 +416,36 @@ def filter_and_sort(model):
     if (model is ActivityEvent) and types:
         q = q.filter(func.lower(ActivityEvent.type).in_(types))
 
+    # DESIGNATIONS (GreenSpace only; OR semantics)
+    if (model is GreenSpace) and designations:
+        q = q.filter(func.lower(GreenSpace.designation).in_(designations))
+
     search = (request.args.get("search") or "").strip().lower()
     if search:
         if model is GreenSpace:
             q = q.filter(or_(
                 func.lower(GreenSpace.name).like(f"%{search}%"),
+                func.lower(GreenSpace.designation).like(f"%{search}%"),
+                func.lower(GreenSpace.todayshours).like(f"%{search}%"),
                 func.lower(GreenSpace.state).like(f"%{search}%"),
                 func.lower(GreenSpace.cost).like(f"%{search}%"),
-                func.lower(GreenSpace.todayshours).like(f"%{search}%"),
-                func.lower(GreenSpace.proximity).like(f"%{search}%"),
             ))
         elif model is VisitorCenter:
             q = q.filter(or_(
                 func.lower(VisitorCenter.name).like(f"%{search}%"),
-                func.lower(VisitorCenter.state).like(f"%{search}%"),
+                func.lower(VisitorCenter.contactphone).like(f"%{search}%"),
+                func.lower(VisitorCenter.contactemail).like(f"%{search}%"),
                 func.lower(VisitorCenter.todayshours).like(f"%{search}%"),
+                func.lower(VisitorCenter.state).like(f"%{search}%"),
                 func.lower(VisitorCenter.filtered_amenities).like(f"%{search}%"),
-                func.lower(VisitorCenter.proximity).like(f"%{search}%"),
             ))
         elif model is ActivityEvent:
             q = q.filter(or_(
                 func.lower(ActivityEvent.name).like(f"%{search}%"),
                 func.lower(ActivityEvent.type).like(f"%{search}%"),
                 func.lower(ActivityEvent.date).like(f"%{search}%"),
-                func.lower(ActivityEvent.cost).like(f"%{search}%"),
                 func.lower(ActivityEvent.state).like(f"%{search}%"),
-                func.lower(ActivityEvent.proximity).like(f"%{search}%"),
+                func.lower(ActivityEvent.cost).like(f"%{search}%"),
             ))
 
     col = model.name
@@ -450,6 +455,8 @@ def filter_and_sort(model):
         col = model.date
     elif sort == "type" and hasattr(model, "type"):
         col = model.type
+    elif sort == "designation" and hasattr(model, "designation"):
+        col = model.designation
     elif sort == "state" and hasattr(model, "state"):
         col = model.state
     elif sort == "proximity" and hasattr(model, "latitude") and hasattr(model, "longitude"):
@@ -471,7 +478,6 @@ def gs_to_dict(gs, include_related=False):
     data = {
         "id": gs.id,
         "name": gs.name,
-        "type": gs.type,
         "parkcode": gs.parkcode,
         "latitude": gs.latitude,
         "longitude": gs.longitude,
@@ -492,6 +498,7 @@ def gs_to_dict(gs, include_related=False):
         "todayshours": gs.todayshours,
         "description": gs.description,
         "image": gs.image,
+        "designation": gs.designation,
         "proximity": round(float((getattr(gs, "proximity", None))), 1) if getattr(gs, "proximity", None) is not None else "N/A",
         "created_at": gs.created_at.isoformat() if gs.created_at else None,
         "updated_at": gs.updated_at.isoformat() if gs.updated_at else None,

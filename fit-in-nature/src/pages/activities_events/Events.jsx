@@ -8,7 +8,7 @@ import { AE_KNOWN_TYPES, US_STATE_ABBRS } from "../../contants";
 import Highlighter from "../components/Highlighter";
 
 function Events() {
-  const [fd, setFd] = useState({ cost: "", open_today: "", extra: {} });
+  const [fd, setFd] = useState({ cost: "", open_today: "", contacts: "", extra: {} });
 
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -38,11 +38,6 @@ function Events() {
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch, setPage]);
-
-  const filtersSig = useMemo(
-    () => JSON.stringify({ extra: fd.extra, cost: costFilter }),
-    [fd.extra, costFilter]
-  );
 
   return (
     <div className="container py-5">
@@ -126,9 +121,10 @@ function Events() {
                 model="activities-events"
                 initialCost={costFilter}
                 initialToday=""
+                initialContacts=""
                 modelOptions={{ types: AE_KNOWN_TYPES, states: US_STATE_ABBRS }}
-                onChange={({ cost, open_today: _ignored, extra }) => {
-                  setFd({ cost, open_today: "", extra });
+                onChange={({ cost, open_today: _ignored, contacts: _ignore, extra }) => {
+                  setFd({ cost, open_today: "", contacts: "", extra });
                   setCostFilter(cost);
                 }}
               />
@@ -146,7 +142,7 @@ function Events() {
                     <div className="card-body">
                       <h5 className="card-title row">
                         <div className="col-9">
-                          <strong>Name:</strong> <Highlighter text={ev.name} query={debouncedSearch} />
+                          <Highlighter text={ev.name} query={debouncedSearch} strong={true}/>
                         </div>
                         <div className="col-3 d-flex justify-content-end">
                           <BookmarksIcons eventId={ev.id} />
@@ -155,7 +151,7 @@ function Events() {
                       <ul className="list-unstyled">
                         <li><strong>Type:</strong> <Highlighter text={ev.type || "N/A"} query={debouncedSearch} /></li>
                         <li><strong>Date:</strong> <Highlighter text={ev.date || "TBD"} query={debouncedSearch} /></li>
-                        <li><strong>Proximity:</strong> <Highlighter text={(ev.proximity || "N/A") + " miles"} query={debouncedSearch} /></li>
+                        <li><strong>Proximity: </strong>{(ev.proximity || "N/A") + " miles"}</li>
                         <li><strong>State:</strong> <Highlighter text={ev.state || "N/A"} query={debouncedSearch} /></li>
                         <li><strong>Cost:</strong> <Highlighter text={ev.cost || "Free"} query={debouncedSearch} /></li>
                         

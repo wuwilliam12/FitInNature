@@ -6,7 +6,7 @@ import { US_STATE_ABBRS, VC_CANON_AMENITIES } from "../../contants";
 import Highlighter from "../components/Highlighter";
 
 function Centers() {
-  const [fd, setFd] = useState({ cost: "", open_today: "", extra: {} });
+  const [fd, setFd] = useState({ cost: "", open_today: "", contacts: "", extra: {} });
 
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -22,6 +22,7 @@ function Centers() {
     sort, setSort,
     order, setOrder,
     todayFilter, setTodayFilter,
+    contactsFilter, setContactsFilter,
     zip, setZip,
     page, setPage,
     totalPages, totalItems,
@@ -38,10 +39,11 @@ function Centers() {
   }, [debouncedSearch, setPage]);
 
   const filtersSig = useMemo(
-    () => JSON.stringify({ extra: fd.extra, today: todayFilter }),
-    [fd.extra, todayFilter]
+    () => JSON.stringify({ extra: fd.extra, today: todayFilter, contacts: contactsFilter }),
+    [fd.extra, contactsFilter, todayFilter]
   );
   const prevFiltersSig = useRef(filtersSig);
+  
 
   useEffect(() => {
     if (prevFiltersSig.current !== filtersSig) {
@@ -125,13 +127,15 @@ function Centers() {
                 model="visitor-centers"
                 initialCost=""
                 initialToday={todayFilter}
+                initialContacts={contactsFilter}
                 modelOptions={{
                   states: US_STATE_ABBRS,
                   amenities: VC_CANON_AMENITIES,
                 }}
-                onChange={({ cost: _ignored, open_today, extra }) => {
-                  setFd({ cost: "", open_today, extra });
+                onChange={({ cost: _ignored, open_today, contacts, extra }) => {
+                  setFd({ cost: "", open_today, contacts, extra });
                   setTodayFilter(open_today);
+                  setContactsFilter(contacts);
                 }}
               />
             </div>
@@ -147,20 +151,37 @@ function Centers() {
                   <div className="card h-100 shadow-sm">
                     <div className="card-body">
                       <h5 className="card-title">
-                        <strong>Name:</strong> <Highlighter text={c.name} query={debouncedSearch} />
+                        <Highlighter text={c.name} query={debouncedSearch} strong={true}/>
                       </h5>
                       <ul className="list-unstyled">
+                        <li><strong>Contact: </strong><Highlighter text={"N/A"} query={debouncedSearch} 
+                          contact={true} phone={String(c.contactphone)} email={String(c.contactemail)}
+                        /></li>
                         <li>
                           <strong>Today's Hours:</strong>{" "}
                           <Highlighter text={c.todayshours || "Closed"} query={debouncedSearch} />
                         </li>
-                        <li><strong>Proximity:</strong> <Highlighter text={(c.proximity || "N/A") + " miles"} query={debouncedSearch} /></li>
+                        <li><strong>Proximity: </strong>{(c.proximity || "N/A") + " miles"}</li>
                         <li><strong>State:</strong> <Highlighter text={c.state || "N/A"} query={debouncedSearch} /></li>
-                        <li>
-                          <strong>Amenities:</strong>{" "}
-                          <Highlighter text={c.filtered_amenities || "Other"} query={debouncedSearch} pre={true}/>
-                        </li>
+                        
+                        <li><details className="amenities">
+                          <summary className="amenities-summary">
+                            <strong>Amenities:</strong>{" "}
+                            <span className="amenities-preview">
+                              <Highlighter
+                                text={String(c.filtered_amenities).replaceAll("\n", ", ") || "Other"}
+                                query={debouncedSearch}
+                              />
+                            </span>
+                          </summary>
+                          <Highlighter
+                            text={c.filtered_amenities || "Other"}
+                            query={debouncedSearch}
+                            pre={true}
+                          />
+                        </details></li>
                       </ul>
+
                     </div>
                     <div className="card-footer text-center">
                       <Link

@@ -54,6 +54,7 @@ function App() {
           location: p.location || "Unavailable",
           phone: p.contactphone || "N/A",
           email: p.contactemail || "N/A",
+          designation: p.designation || "N/A",
           description: `A ${p.type} with activities: ${p.activities || 'Various'}. Topics: ${p.topics || 'Various'}.`,
           parkCode: p.id.toString(),
           url: "#",

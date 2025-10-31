@@ -34,7 +34,6 @@ class GreenSpace(db.Model, TimestampMixin):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     parkcode: Mapped[str | None] = mapped_column(String(64), index=True, unique=True)
-    type: Mapped[str | None] = mapped_column(String(64), index=True)
     latitude: Mapped[str | None] = mapped_column(Text)
     longitude: Mapped[str | None] = mapped_column(Text)
     mapurl: Mapped[str | None] = mapped_column(Text)
@@ -52,6 +51,7 @@ class GreenSpace(db.Model, TimestampMixin):
     todayshours: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     image: Mapped[str] = mapped_column(Text)
+    designation: Mapped[str] = mapped_column(Text)
     proximity: Mapped[str | None] = mapped_column(Text)
 
     # Relationships

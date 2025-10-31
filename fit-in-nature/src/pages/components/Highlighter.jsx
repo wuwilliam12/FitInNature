@@ -8,9 +8,7 @@ import { useMemo } from "react";
  * - minToken: ignore tiny tokens (e.g., 1-char)
  * - pre: when true, wrap output in <pre> (no extra spacing)
  */
-export default function Highlighter({ text, query, minToken = 2, pre = false }) {
-  if (text == null) return <>{"N/A"}</>;
-
+export default function Highlighter({ text, query, minToken = 2, strong = false, pre = false, contact = false, phone = "N/A", email = "N/A" }) {
   const { regex } = useMemo(() => {
     const q = (query || "").trim();
     if (!q) return { regex: null };
@@ -21,7 +19,9 @@ export default function Highlighter({ text, query, minToken = 2, pre = false }) 
 
     return { regex: new RegExp(`(${toks.join("|")})`, "ig") };
   }, [query, minToken]);
-
+    
+  if (text == null) return <>{"N/A"}</>;
+  
   let content;
 
   if (!regex) {
@@ -43,11 +43,19 @@ export default function Highlighter({ text, query, minToken = 2, pre = false }) 
   }
 
   // When pre=true, wrap the content in <pre> without adding extra spacing
-  return pre ? (
-    <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit" }}>
-      {content}
-    </pre>
-  ) : (
-    content
-  );
+  if (strong)
+    return <strong>{content}</strong>;
+  else if (pre) 
+    return <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit" }}>{content}</pre>;
+  else if (contact) {
+    if (phone !== "N/A" && email !== "N/A")
+        return <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit" }}>
+                <a href={`tel:${phone}`}>{phone}</a>{" | "}<a href={`mailto:${email}`}>{email}</a>
+            </pre>;
+    else if (phone !== "N/A")
+        return <a href={`tel:${phone}`}>{phone}</a>;
+    else if (email !== "N/A")
+        return <a href={`tel:${email}`}>{email}</a>;
+  }
+  return content;
 }

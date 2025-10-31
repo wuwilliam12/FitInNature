@@ -71,6 +71,7 @@ function Green_Space_Instance() {
     <>
       <div className="container py-5">
         <h1>{space.name}</h1>
+        <p><strong>Designation:</strong> {space.designation || "N/A"}</p>
         <p><strong>Address:</strong> {space.address || "N/A"}</p>
         <p><strong>States:</strong> {space.state || "N/A"}</p>
         <p><strong>Cost:</strong> {space.cost  || "N/A"}</p>

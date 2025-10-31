@@ -172,12 +172,50 @@ _AMENITY_WHITELIST = {
     ]
 }
 
+# ---- Canonical designation mapping ----
+_DESIGNATION_MAP = {
+    "national and state parks": "Park",
+    "national park": "Park",
+    "park": "Park",
+
+    "parkway": "Parkway",
+
+    "national battlefield": "Battlefield",
+    "national battlefield park": "Battlefield",
+
+    "national historic site": "Historic Site",
+    "national historic trail": "Historic Site",
+
+    "national historical park": "Historical Park",
+    "national historical park and preserve": "Historical Park",
+    "part of colonial national historical park": "Historical Park",
+
+    "national military park": "Military Park",
+
+    "national monument": "Monument",
+    "national monument and historic shrine": "Monument",
+
+    "national preserve": "Preserve",
+
+    "national seashore": "National Seashore",
+
+    "national recreation area": "Recreation Area",
+    "national river & recreation area": "Recreation Area",
+}
+
+def canonical_designation(raw: str | None) -> str:
+    n = _norm(_before_dash(raw or ""))
+    if not n:
+        return "other"
+    return _DESIGNATION_MAP.get(n, n)  # fall back to normalized original
+
+
 # --- Global collectors (filled during seeding) ---
 COLLECT = {
+    "activity_event_states": set(),
     "activity_event_types": set(),
-    "greenspace_topics": set(),
-    "greenspace_activities": set(),
     "greenspace_states": set(),
+    "greenspace_designations": set(),
     "visitorcenter_states": set(),
     "visitorcenter_amenities": set(),  # filtered + hyphen-collapsed + normalized
 }
@@ -273,26 +311,20 @@ def seed_green_spaces():
         park_activities = ', '.join([a.get('name', '') for a in park.get('activities', [])])
         park_topics = ', '.join([t.get('name', '') for t in park.get('topics', [])])
         park_image = extract_image(park.get("images"))
+        park_designation = canonical_designation(park.get('designation', 'Unknown'))
 
-        park_attributes = [park_name, park_parkcode, park_latitude, park_longitude, park_address, 
-                           park_hours, park_todayshours, park_state]
+        park_attributes = [park_name, park_parkcode, park_latitude, park_longitude, 
+                           park_todayshours, park_state, park_designation]
         park_media = [park_url, park_directionsurl, park_phone, park_email, park_image, park_mapurl]
         if not is_incomplete(park_attributes) and not is_incomplete(park_media, len(park_media) - 2):
             # TODO check code
-            # collect topics/activities (comma-separated string)
-            for t in _to_items(park_topics):
-                COLLECT["greenspace_topics"].add(_norm(_before_dash(t)))
-
-            for a in _to_items(park_activities):
-                COLLECT["greenspace_activities"].add(_norm(_before_dash(a)))
-
             # collect states (parks may have "CA, NV" etc.)
             for st in _to_items(park_state):  # handles "A, B, C" as well
                 COLLECT["greenspace_states"].add(_norm(st))
+            COLLECT["greenspace_designations"].add(_norm(_before_dash(park_designation)))
 
             space = GreenSpace(
                 name=park_name,
-                type='Park',
                 parkcode=park_parkcode,
 
                 latitude=park_latitude, 
@@ -316,7 +348,8 @@ def seed_green_spaces():
                 activities=park_activities,
                 topics=park_topics,
 
-                image=park_image
+                image=park_image,
+                designation=park_designation
             )
             db.session.add(space)
             total_seeded += 1
@@ -368,8 +401,8 @@ def seed_visitor_centers():
         filtered_label = compute_filtered_amenities(vc_amenities)
         vc_image = extract_image(vc.get("images"))
 
-        vc_attributes = [vc_name, vc_code, vc_latitude, vc_longitude, vc_address, vc_state, 
-                         vc_hours, vc_todayshours, vc_amenities]
+        vc_attributes = [vc_name, vc_code, vc_latitude, vc_longitude, vc_state, 
+                         vc_todayshours, vc_amenities]
         vc_media = [vc_directionsurl, vc_phone, vc_email, vc_image, vc_mapurl]
         if not is_incomplete(vc_attributes) and not is_incomplete(vc_media, len(vc_media) - 2):
             # TODO check code
@@ -467,6 +500,7 @@ def seed_activities_events():
 
             event_name = event.get('title', 'Unknown')
             event_eventid = event.get('id', 'Unknown')
+            event_state = state_abbr_from_latlon(event_latitude, event_longitude)
             event_contactphone, event_contactemail = extract_contacts(event, event.get('contacttelephonenumber'), event.get('contactemailaddress'))
             event_category = event.get('category', 'Unknown')
             event_type = event.get('types', ['Event'])[0] if event.get('types') else 'Other'
@@ -475,8 +509,8 @@ def seed_activities_events():
             event_description = event.get('description', 'Unknown')
             event_image = extract_image(event.get("images"))
 
-            event_attributes = [event_name, event_code, event_latitude, event_longitude, 
-                                event_date, event_times]
+            event_attributes = [event_name, event_code, event_state, event_latitude, event_longitude, 
+                                event_category, event_date, event_times]
             event_media = [event_contactphone, event_contactemail, event_infourl, event_regresurl, 
                            event_image, event_mapurl]
             if (not is_incomplete(event_attributes)) and not is_incomplete(event_media, len(event_media) - 2) \
@@ -484,12 +518,13 @@ def seed_activities_events():
                     and (event_type != "Other") and (event_date >= today):
                 # TODO check code
                 COLLECT["activity_event_types"].add(_norm(_before_dash(event_type)))
+                COLLECT["activity_event_states"].add(_norm(_before_dash(event_state)))
 
                 activity_event = ActivityEvent(
                     name=event_name,
                     eventid=event_eventid,
                     parkcode=event_code,
-                    state=state_abbr_from_latlon(event_latitude, event_longitude),
+                    state=event_state,
                     latitude=event_latitude, 
                     longitude=event_longitude, 
                     mapurl=event_mapurl,

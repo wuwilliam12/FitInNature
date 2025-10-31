@@ -22,6 +22,7 @@ export function useLoader({ model, extra = {} }) {
   const initOrder = (initSP.get("order") || "asc").toLowerCase();
   const initCost  = model === "visitor-centers" ? "" : (initSP.get("cost") || "all").toLowerCase();
   const initToday  = model === "activities-events" ? "" : (initSP.get("open_today") || "either").toLowerCase();
+  const initContacts  = model !== "visitor-centers" ? "" : (initSP.get("contacts") || "all").toLowerCase();
   const initZip   = localStorage.getItem("userZip") || initSP.get("zip") || "78705";
 
   const [instances, setInstances] = useState([]);
@@ -30,6 +31,7 @@ export function useLoader({ model, extra = {} }) {
   const [order, setOrder] = useState(initOrder);
   const [costFilter, setCostFilter] = useState(initCost);
   const [todayFilter, setTodayFilter] = useState(initToday);
+  const [contactsFilter, setContactsFilter] = useState(initContacts);
   const [zip, setZip] = useState(initZip);
   const [page, setPage] = useState(initPage);
   const [totalPages, setTotalPages] = useState(1);
@@ -68,6 +70,10 @@ export function useLoader({ model, extra = {} }) {
           p.set("open_today", todayFilter || "either");
         }
 
+        if (model === "visitor-centers") {
+          p.set("contacts", contactsFilter || "all");
+        }
+
         if (Array.isArray(extraObj.states) && extraObj.states.length) {
           p.set("states", extraObj.states.join(","));
         }
@@ -77,10 +83,13 @@ export function useLoader({ model, extra = {} }) {
         if (Array.isArray(extraObj.types) && extraObj.types.length) {
           p.set("types", extraObj.types.join(","));
         }
+        if (Array.isArray(extraObj.designations) && extraObj.designations.length) {
+          p.set("designations", extraObj.designations.join(","));
+        }
 
         Object.entries(extraObj).forEach(([key, val]) => {
           if (
-            !["states", "amenities", "types"].includes(key) && 
+            !["states", "amenities", "types", "designations"].includes(key) && 
             val !== undefined &&
             val !== null &&
             val !== ""
@@ -127,7 +136,7 @@ export function useLoader({ model, extra = {} }) {
 
     return () => controller.abort();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, page, perPage, sort, order, zip, costFilter, todayFilter, extraSig]);
+  }, [model, page, perPage, sort, order, zip, costFilter, todayFilter, contactsFilter, extraSig]);
 
 
   return {
@@ -137,6 +146,7 @@ export function useLoader({ model, extra = {} }) {
     order, setOrder,
     costFilter, setCostFilter,
     todayFilter, setTodayFilter,
+    contactsFilter, setContactsFilter,
     zip, setZip,
     page, setPage,
     totalPages, totalItems,
