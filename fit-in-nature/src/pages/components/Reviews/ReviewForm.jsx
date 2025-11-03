@@ -80,6 +80,10 @@ function ReviewForm({ onClose, targetType, targetId }) {
           </div>
 
           <div className="modal-body">
+            <p id="modalDescription" className="visually-hidden">
+              Use this form to submit a new review including rating and text.
+            </p>
+
             <div className="container py-4 px-4">
               <div className="card shadow border-0 rounded-2">
                 <div className="card-body p-4">
@@ -97,7 +101,9 @@ function ReviewForm({ onClose, targetType, targetId }) {
                     </div>
                   ) : (
                     <>
-                      <h2 className="text-center p-2">Tell us about your experience!</h2>
+                      <h2 id="modalTitle" className="text-center p-2">
+                        Tell us about your experience!
+                      </h2>
                       <form onSubmit={handleSubmit}>
                         {/* Star rating */}
                         <div className="mb-3">
