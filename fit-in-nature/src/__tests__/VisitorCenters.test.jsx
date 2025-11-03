@@ -1,7 +1,7 @@
 import React from "react";
 import { BrowserRouter } from "react-router-dom";
 import { render, screen, waitFor } from "@testing-library/react";
-import Centers from "../pages/visitor_centers/Centers";
+import Visitor_Centers from "../pages/visitor_centers/Visitor_Centers";
 
 const mockPayload = {
   items: [
@@ -16,7 +16,7 @@ const mockPayload = {
 const renderCenters = () =>
   render(
     <BrowserRouter>
-      <Centers />
+      <Visitor_Centers />
     </BrowserRouter>
   );
 

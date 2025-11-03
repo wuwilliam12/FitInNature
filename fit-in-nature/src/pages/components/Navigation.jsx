@@ -1,7 +1,8 @@
+import React from 'react';
 import './Navigation.css';
 
-import { Link } from "react-router-dom";
-import { useUser } from "../../contexts/UserContext";
+import { Link } from 'react-router-dom';
+import { useUser } from '../../contexts/UserContext';
 
 function Navigation() {
   const { user } = useUser();
@@ -12,21 +13,54 @@ function Navigation() {
       <nav className="navbar navbar-expand-lg">
         <div className="container">
           <Link className="navbar-brand" to="/">
-            <img src="/logo.png" width="40" height="40" alt="" className="d-inline-block align-top p-1"></img>
-            <img src="/FitInNature.png" width="150" height="40" alt="" className="d-inline-block align-top p-1"></img>
+            <img
+              src="/logo.png"
+              width="40"
+              height="40"
+              alt=""
+              className="d-inline-block align-top p-1"
+            ></img>
+            <img
+              src="/FitInNature.png"
+              width="150"
+              height="40"
+              alt=""
+              className="d-inline-block align-top p-1"
+            ></img>
           </Link>
 
-          <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+          <button
+            className="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarNav"
+          >
             <span className="navbar-toggler-icon"></span>
           </button>
 
           <div className="collapse navbar-collapse" id="navbarNav">
             <ul className="navbar-nav ms-auto align-items-center">
               {/* Links to pages */}
-              <li className="nav-item"><Link className="nav-link" to="/about">About</Link></li>
-              <li className="nav-item"><Link className="nav-link" to="/models/green_spaces">Green Spaces</Link></li>
-              <li className="nav-item"><Link className="nav-link" to="/models/visitor_centers">Visitor Centers</Link></li>
-              <li className="nav-item"><Link className="nav-link" to="/models/activities_events">Activities/Events</Link></li>
+              <li className="nav-item">
+                <Link className="nav-link" to="/about">
+                  About
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link className="nav-link" to="/models/green_spaces">
+                  Green Spaces
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link className="nav-link" to="/models/visitor_centers">
+                  Visitor Centers
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link className="nav-link" to="/models/activities_events">
+                  Activities/Events
+                </Link>
+              </li>
 
               {/* Profile */}
               <li className="nav-item">
@@ -35,7 +69,9 @@ function Navigation() {
                     Profile
                   </Link>
                 ) : (
-                  <Link className="btn btn-outline-primary btn-md rounded-pill ms-2" to="/login"
+                  <Link
+                    className="btn btn-outline-primary btn-md rounded-pill ms-2"
+                    to="/login"
                     style={{
                       // outline color + text
                       '--bs-btn-color': 'var(--color-deep-charcoal)',
@@ -58,7 +94,7 @@ function Navigation() {
         </div>
       </nav>
     </>
-  )
+  );
 }
 
 export default Navigation;

@@ -1,29 +1,31 @@
 // TODO check code
 // src/utils/useLoader.js
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 /* ---------- helpers ---------- */
 function stableStringify(obj) {
   // JSON stringify with stable key order
-  if (obj == null || typeof obj !== "object") return JSON.stringify(obj);
-  if (Array.isArray(obj)) return "[" + obj.map(stableStringify).join(",") + "]";
+  if (obj == null || typeof obj !== 'object') return JSON.stringify(obj);
+  if (Array.isArray(obj)) return '[' + obj.map(stableStringify).join(',') + ']';
   const keys = Object.keys(obj).sort();
-  return "{" + keys.map(k => JSON.stringify(k) + ":" + stableStringify(obj[k])).join(",") + "}";
+  return '{' + keys.map((k) => JSON.stringify(k) + ':' + stableStringify(obj[k])).join(',') + '}';
 }
 
 export function useLoader({ model, extra = {} }) {
   const perPage = 15;
 
-  const initSP = new URLSearchParams(
-    typeof window !== "undefined" ? window.location.search : ""
-  );
-  const initPage  = Math.max(1, parseInt(initSP.get("page") || "1", 10) || 1);
-  const initSort  = (initSP.get("sort") || (model === "activities-events" ? "date" : "name")).toLowerCase();
-  const initOrder = (initSP.get("order") || "asc").toLowerCase();
-  const initCost  = model === "visitor-centers" ? "" : (initSP.get("cost") || "all").toLowerCase();
-  const initToday  = model === "activities-events" ? "" : (initSP.get("open_today") || "either").toLowerCase();
-  const initContacts  = model !== "visitor-centers" ? "" : (initSP.get("contacts") || "all").toLowerCase();
-  const initZip   = localStorage.getItem("userZip") || initSP.get("zip") || "78705";
+  const initSP = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+  const initPage = Math.max(1, parseInt(initSP.get('page') || '1', 10) || 1);
+  const initSort = (
+    initSP.get('sort') || (model === 'activities-events' ? 'date' : 'name')
+  ).toLowerCase();
+  const initOrder = (initSP.get('order') || 'asc').toLowerCase();
+  const initCost = model === 'visitor-centers' ? '' : (initSP.get('cost') || 'all').toLowerCase();
+  const initToday =
+    model === 'activities-events' ? '' : (initSP.get('open_today') || 'either').toLowerCase();
+  const initContacts =
+    model !== 'visitor-centers' ? '' : (initSP.get('contacts') || 'all').toLowerCase();
+  const initZip = localStorage.getItem('userZip') || initSP.get('zip') || '78705';
 
   const [instances, setInstances] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,17 +40,17 @@ export function useLoader({ model, extra = {} }) {
   const [totalItems, setTotalItems] = useState(0);
 
   const extraSig = useMemo(() => stableStringify(extra), [extra]);
-  const extraObj = useMemo(() => extra, [extraSig]);
+  const extraObj = useMemo(() => extra, [extra]);
 
-  const lastUrlQSRef = useRef("");
+  const lastUrlQSRef = useRef('');
 
   useEffect(() => {
     setLoading(true);
 
     const baseUrl =
-      process.env.NODE_ENV === "production"
-        ? "https://cs373-backend.fitinnature.me"
-        : "http://localhost:8080";
+      process.env.NODE_ENV === 'production'
+        ? 'https://cs373-backend.fitinnature.me'
+        : 'http://localhost:8080';
 
     const controller = new AbortController();
 
@@ -62,37 +64,37 @@ export function useLoader({ model, extra = {} }) {
           zip,
         });
 
-        if (model !== "visitor-centers") {
-          p.set("cost", costFilter || "all");
+        if (model !== 'visitor-centers') {
+          p.set('cost', costFilter || 'all');
         }
 
-        if (model !== "activities-events") {
-          p.set("open_today", todayFilter || "either");
+        if (model !== 'activities-events') {
+          p.set('open_today', todayFilter || 'either');
         }
 
-        if (model === "visitor-centers") {
-          p.set("contacts", contactsFilter || "all");
+        if (model === 'visitor-centers') {
+          p.set('contacts', contactsFilter || 'all');
         }
 
         if (Array.isArray(extraObj.states) && extraObj.states.length) {
-          p.set("states", extraObj.states.join(","));
+          p.set('states', extraObj.states.join(','));
         }
         if (Array.isArray(extraObj.amenities) && extraObj.amenities.length) {
-          p.set("amenities", extraObj.amenities.join(","));
+          p.set('amenities', extraObj.amenities.join(','));
         }
         if (Array.isArray(extraObj.types) && extraObj.types.length) {
-          p.set("types", extraObj.types.join(","));
+          p.set('types', extraObj.types.join(','));
         }
         if (Array.isArray(extraObj.designations) && extraObj.designations.length) {
-          p.set("designations", extraObj.designations.join(","));
+          p.set('designations', extraObj.designations.join(','));
         }
 
         Object.entries(extraObj).forEach(([key, val]) => {
           if (
-            !["states", "amenities", "types", "designations"].includes(key) && 
+            !['states', 'amenities', 'types', 'designations'].includes(key) &&
             val !== undefined &&
             val !== null &&
-            val !== ""
+            val !== ''
           ) {
             p.set(key, String(val));
           }
@@ -100,18 +102,18 @@ export function useLoader({ model, extra = {} }) {
 
         const qs = p.toString();
 
-        if (typeof window !== "undefined") {
+        if (typeof window !== 'undefined') {
           const nextUrl = `${window.location.pathname}?${qs}`;
           const current = `${window.location.pathname}${window.location.search}`;
           if (nextUrl !== current) {
-            window.history.replaceState({}, "", nextUrl);
+            window.history.replaceState({}, '', nextUrl);
             lastUrlQSRef.current = `?${qs}`;
           }
         }
 
         const res = await fetch(`${baseUrl}/api/${model}?${qs}`, {
           signal: controller.signal,
-          redirect: "manual",
+          redirect: 'manual',
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
@@ -135,20 +137,27 @@ export function useLoader({ model, extra = {} }) {
     })();
 
     return () => controller.abort();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, page, perPage, sort, order, zip, costFilter, todayFilter, contactsFilter, extraSig]);
-
 
   return {
     instances,
     loading,
-    sort, setSort,
-    order, setOrder,
-    costFilter, setCostFilter,
-    todayFilter, setTodayFilter,
-    contactsFilter, setContactsFilter,
-    zip, setZip,
-    page, setPage,
-    totalPages, totalItems,
+    sort,
+    setSort,
+    order,
+    setOrder,
+    costFilter,
+    setCostFilter,
+    todayFilter,
+    setTodayFilter,
+    contactsFilter,
+    setContactsFilter,
+    zip,
+    setZip,
+    page,
+    setPage,
+    totalPages,
+    totalItems,
   };
 }

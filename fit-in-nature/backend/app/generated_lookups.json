@@ -1,5 +1,5 @@
 {
-  "_generated_at": "2025-10-30T19:13:35",
+  "_generated_at": "2025-11-03T15:42:24",
   "activity_event_states": [
     "ar",
     "az",
@@ -19,12 +19,10 @@
     "ma",
     "md",
     "me",
-    "mn",
     "mo",
     "ms",
     "nc",
     "ne",
-    "nh",
     "nj",
     "nm",
     "nv",
@@ -39,12 +37,9 @@
     "ut",
     "va",
     "vi",
-    "vt",
-    "wa",
-    "wv"
+    "wa"
   ],
   "activity_event_types": [
-    "boat cruise",
     "bus tour",
     "campfire/evening program",
     "children’s program",

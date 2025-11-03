@@ -8,7 +8,7 @@ export async function fetchMemberStats() {
     if (!res.ok) throw new Error(`GitLab ${res.status}`);
     return await res.json(); // just return the raw contributors list
   } catch (e) {
-    console.error("fetchMemberStats error:", e);
+    console.error('fetchMemberStats error:', e);
     return [];
   }
 }
@@ -21,6 +21,7 @@ export async function getIssuesAuthored(username) {
   const all = [];
 
   try {
+    /* eslint-disable-next-line no-constant-condition */
     while (true) {
       const url = `${BASE}/issues?state=all&author_username=${encodeURIComponent(
         username
@@ -36,7 +37,7 @@ export async function getIssuesAuthored(username) {
       page += 1;
     }
   } catch (e) {
-    console.error("getIssuesAuthored error:", e);
+    console.error('getIssuesAuthored error:', e);
   }
 
   return all;
@@ -50,6 +51,7 @@ export async function getIssuesClosed(username) {
   const all = [];
 
   try {
+    /* eslint-disable-next-line no-constant-condition */
     while (true) {
       const url = `${BASE}/issues?state=closed&author_username=${encodeURIComponent(
         username
@@ -65,7 +67,7 @@ export async function getIssuesClosed(username) {
       page += 1;
     }
   } catch (e) {
-    console.error("getIssuesClosed error:", e);
+    console.error('getIssuesClosed error:', e);
   }
 
   return all;
@@ -79,6 +81,7 @@ export async function getIssuesAssigned(username) {
   const all = [];
 
   try {
+    /* eslint-disable-next-line no-constant-condition */
     while (true) {
       const url = `${BASE}/issues?state=all&assignee_username=${encodeURIComponent(
         username
@@ -94,7 +97,7 @@ export async function getIssuesAssigned(username) {
       page += 1;
     }
   } catch (e) {
-    console.error("getIssuesAssigned error:", e);
+    console.error('getIssuesAssigned error:', e);
   }
 
   return all;
@@ -108,6 +111,7 @@ export async function getIssuesClosedAssigned(username) {
   const all = [];
 
   try {
+    /* eslint-disable-next-line no-constant-condition */
     while (true) {
       const url = `${BASE}/issues?state=closed&assignee_username=${encodeURIComponent(
         username
@@ -123,7 +127,7 @@ export async function getIssuesClosedAssigned(username) {
       page += 1;
     }
   } catch (e) {
-    console.error("getIssuesClosedAssigned error:", e);
+    console.error('getIssuesClosedAssigned error:', e);
   }
 
   return all;

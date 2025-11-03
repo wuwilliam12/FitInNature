@@ -93,12 +93,7 @@ function EventForm() {
       </div>
 
       {/* Modal for event submission */}
-      <div
-        className="modal fade"
-        id="eventModal"
-        tabIndex="-1"
-        aria-hidden="true"
-      >
+      <div className="modal fade" id="eventModal" tabIndex="-1" aria-hidden="true">
         <div className="modal-dialog modal-xl">
           <div className="modal-content">
             <div className="modal-header">
@@ -128,9 +123,7 @@ function EventForm() {
                         </div>
                       ) : (
                         <>
-                          <h2 className="text-center p-2">
-                            Enter In Event Details
-                          </h2>
+                          <h2 className="text-center p-2">Enter In Event Details</h2>
                           <form onSubmit={handleSubmit}>
                             {/* Event name input */}
                             <div className="mb-3">
@@ -163,10 +156,7 @@ function EventForm() {
 
                             {/* Event location input */}
                             <div className="mb-3">
-                              <label
-                                htmlFor="eventLocation"
-                                className="form-label"
-                              >
+                              <label htmlFor="eventLocation" className="form-label">
                                 Location:
                               </label>
                               <input
@@ -174,19 +164,14 @@ function EventForm() {
                                 className="form-control"
                                 id="eventLocation"
                                 value={eventLocation}
-                                onChange={(e) =>
-                                  setEventLocation(e.target.value)
-                                }
+                                onChange={(e) => setEventLocation(e.target.value)}
                                 placeholder="Enter the location"
                               />
                             </div>
 
                             {/* Event price input */}
                             <div className="mb-3">
-                              <label
-                                htmlFor="eventPrice"
-                                className="form-label"
-                              >
+                              <label htmlFor="eventPrice" className="form-label">
                                 Price:
                               </label>
                               <input
@@ -216,30 +201,21 @@ function EventForm() {
 
                             {/* Media upload (optional) */}
                             <div className="mb-4">
-                              <label
-                                htmlFor="eventPictures"
-                                className="form-label"
-                              >
-                                Upload Picture URLs (separate multiple URLs with
-                                commas):
+                              <label htmlFor="eventPictures" className="form-label">
+                                Upload Picture URLs (separate multiple URLs with commas):
                               </label>
                               <input
                                 type="text"
                                 className="form-control"
                                 id="eventPictures"
                                 value={eventPictures}
-                                onChange={(e) =>
-                                  setEventPictures(e.target.value)
-                                }
+                                onChange={(e) => setEventPictures(e.target.value)}
                               />
                             </div>
 
                             {/* Submit button */}
                             <div className="d-grid">
-                              <button
-                                type="submit"
-                                className="btn btn-primary btn-lg rounded-pill"
-                              >
+                              <button type="submit" className="btn btn-primary btn-lg rounded-pill">
                                 Submit Event
                               </button>
                             </div>

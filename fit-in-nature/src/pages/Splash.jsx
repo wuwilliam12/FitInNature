@@ -1,3 +1,4 @@
+import React from 'react';
 import './Universal.css';
 import './Splash.css';
 
@@ -5,7 +6,6 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 
 function Splash() {
-
   return (
     <>
       <div className="">
@@ -37,6 +37,7 @@ function Splash() {
                       <img src="/img/slide3.jpg" className="carousel-img" alt="Third slide" />
                     </div>
                     <div className="carousel-caption d-none d-md-block">
+                      {/* eslint-disable-next-line react/no-unescaped-entities */}
                       <h3>"Have you seen the trees?"</h3>
                       <p>Greenlight for socialization</p>
                     </div>
@@ -44,11 +45,21 @@ function Splash() {
                 </div>
 
                 {/* Carousel controls */}
-                <button className="carousel-control-prev" type="button" data-bs-target="#mainCarousel" data-bs-slide="prev">
+                <button
+                  className="carousel-control-prev"
+                  type="button"
+                  data-bs-target="#mainCarousel"
+                  data-bs-slide="prev"
+                >
                   <span className="carousel-control-prev-icon" aria-hidden="true"></span>
                   <span className="visually-hidden">Previous</span>
                 </button>
-                <button className="carousel-control-next" type="button" data-bs-target="#mainCarousel" data-bs-slide="next">
+                <button
+                  className="carousel-control-next"
+                  type="button"
+                  data-bs-target="#mainCarousel"
+                  data-bs-slide="next"
+                >
                   <span className="carousel-control-next-icon" aria-hidden="true"></span>
                   <span className="visually-hidden">Next</span>
                 </button>
@@ -59,8 +70,12 @@ function Splash() {
             <div className="col-sm-5 d-flex align-items-center">
               <div className="container p-4">
                 <h1>Find your place in a greener life.</h1>
-                <p>Discover new opportunities and visitor centers in your places closer to nature!</p>
-                <a href="/about" className="btn btn-success about-btn">Find Out More About Us!</a>
+                <p>
+                  Discover new opportunities and visitor centers in your places closer to nature!
+                </p>
+                <a href="/about" className="btn btn-success about-btn">
+                  Find Out More About Us!
+                </a>
               </div>
             </div>
           </div>
@@ -90,7 +105,9 @@ function Splash() {
                 ></div>
 
                 <div className="position-absolute top-50 start-50 translate-middle text-white text-center p-4 rounded">
-                  <h1 className="fs-1 fw-bold mb-3" style={{ color: "white" }}>Greener Pastures</h1>
+                  <h1 className="fs-1 fw-bold mb-3" style={{ color: 'white' }}>
+                    Greener Pastures
+                  </h1>
                   <p className="fs-3">Find parks and greenspaces near you.</p>
                 </div>
               </div>
