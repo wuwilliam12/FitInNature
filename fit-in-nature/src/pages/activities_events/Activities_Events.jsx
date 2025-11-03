@@ -1,7 +1,7 @@
 // TODO check code
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useModel } from '../../hooks/useModel';
+import { useModel } from '../../util/useModel';
 import { AE_KNOWN_TYPES, US_STATE_ABBRS } from '../../contants';
 import Highlighter from '../components/Highlighter';
 import ModelControls from '../components/ModelControls';

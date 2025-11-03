@@ -1,7 +1,6 @@
 // TODO check code
-// src/hooks/useModel.js
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLoader } from '../util/useLoader';
+import { useLoader } from './useLoader';
 
 /* ---------- tiny utils ---------- */
 const normalizeArray = (arr) =>
@@ -23,7 +22,7 @@ const saveLS = (k, v) => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
   } catch {
-    // Do nothing
+    // Ignore
   }
 };
 

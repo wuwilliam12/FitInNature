@@ -45,7 +45,7 @@ export async function getForecastByLatLon(lat, lon) {
       if (typeof current === 'number') currentF = Math.round((current * 9) / 5 + 32);
     }
   } catch {
-    // Do nothing
+    // Ignore
   }
 
   const daily = await fetchJson(forecastUrl);
@@ -81,7 +81,7 @@ export async function getForecastByLatLon(lat, lon) {
         }
       }
     } catch {
-      // Do nothing
+      // Ignore
     }
   }
 

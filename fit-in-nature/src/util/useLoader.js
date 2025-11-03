@@ -1,5 +1,4 @@
 // TODO check code
-// src/utils/useLoader.js
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 /* ---------- helpers ---------- */

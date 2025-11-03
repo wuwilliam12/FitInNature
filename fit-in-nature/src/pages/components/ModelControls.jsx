@@ -23,6 +23,23 @@ const SORTS = {
 };
 
 export default function ModelControls({ m, model, totalLabel }) {
+  const storageKey = `fin.filtersOpen.${model}`;
+  const [filtersOpen, setFiltersOpen] = React.useState(() => {
+    try {
+      return localStorage.getItem(storageKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, filtersOpen ? '1' : '0');
+    } catch {
+      // Ignore
+    }
+  }, [filtersOpen, storageKey]);
+
   const sortOptions = SORTS[model] || [];
   const small = { lineHeight: 1.1, margin: '2px 0', fontSize: '0.85rem' };
 
@@ -30,7 +47,7 @@ export default function ModelControls({ m, model, totalLabel }) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef(null);
   const menuRef = useRef(null);
-  const toggleMenu = () => setOpen((v) => !v);
+  // const toggleMenu = () => setOpen((v) => !v); // TODO delete
   const closeMenu = () => setOpen(false);
   useEffect(() => {
     if (!open) return;
@@ -42,25 +59,25 @@ export default function ModelControls({ m, model, totalLabel }) {
     document.addEventListener('mousedown', onDocMouseDown);
     return () => document.removeEventListener('mousedown', onDocMouseDown);
   }, [open]);
-  const onMenuKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      closeMenu();
-      requestAnimationFrame(() => btnRef.current?.focus());
-    }
-  };
-  const onButtonKeyDown = (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      setOpen(true);
-      requestAnimationFrame(() => {
-        const firstFocusable = menuRef.current?.querySelector(
-          'input,button,select,textarea,[tabindex]:not([tabindex="-1"])'
-        );
-        firstFocusable?.focus();
-      });
-    }
-  };
+  // const onMenuKeyDown = (e) => {
+  //   if (e.key === 'Escape') {
+  //     e.stopPropagation();
+  //     closeMenu();
+  //     requestAnimationFrame(() => btnRef.current?.focus());
+  //   }
+  // };
+  // const onButtonKeyDown = (e) => {
+  //   if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+  //     e.preventDefault();
+  //     setOpen(true);
+  //     requestAnimationFrame(() => {
+  //       const firstFocusable = menuRef.current?.querySelector(
+  //         'input,button,select,textarea,[tabindex]:not([tabindex="-1"])'
+  //       );
+  //       firstFocusable?.focus();
+  //     });
+  //   }
+  // };  // TODO delete
 
   const allChosen = (sel, all) => sel.size < 1 || all.every((s) => sel.has(s));
   const summaryLines = [
@@ -84,6 +101,21 @@ export default function ModelControls({ m, model, totalLabel }) {
       !allChosen(m.designationsSel, m.allDesignations) &&
       `Designations: ${Array.from(m.designationsSel).join(', ')}`,
   ].filter(Boolean);
+
+  // --- Debounced search draft ---
+  const [searchDraft, setSearchDraft] = React.useState(m.searchTerm);
+
+  // Debounce: only write to the real model state after 500ms idle
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (searchDraft.trim() !== m.searchTerm) {
+        m.setSearchTerm(searchDraft.trim());
+        // optional: jump to page 1 when search changes
+        if (typeof m.setPage === 'function') m.setPage(1);
+      }
+    }, 500);
+    return () => clearTimeout(id);
+  }, [searchDraft, m]);
 
   return (
     <>
@@ -124,13 +156,13 @@ export default function ModelControls({ m, model, totalLabel }) {
       </div>
 
       {/* Row 2 */}
-      <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+      <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap">
         <div className="d-flex align-items-center">
           <input
             type="text"
             placeholder="Search by name..."
-            value={m.searchTerm}
-            onChange={(e) => m.setSearchTerm(e.target.value)}
+            value={searchDraft}
+            onChange={(e) => setSearchDraft(e.target.value)}
             className="form-control me-3 w-auto"
           />
         </div>
@@ -157,25 +189,17 @@ export default function ModelControls({ m, model, totalLabel }) {
           {/* Filters dropdown */}
           <div className="dropdown" style={{ position: 'relative' }}>
             <button
-              ref={btnRef}
               type="button"
               className="btn btn-outline-secondary dropdown-toggle"
-              aria-haspopup="true"
-              aria-expanded={open ? 'true' : 'false'}
-              aria-controls="fin-filters-menu"
-              onClick={toggleMenu}
-              onKeyDown={onButtonKeyDown}
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((o) => !o)}
             >
               Filters
             </button>
 
-            {open && (
+            {filtersOpen && (
               <ul
-                id="fin-filters-menu"
-                ref={menuRef}
                 role="menu"
-                aria-label="Filters"
-                tabIndex={-1}
                 className="dropdown-menu dropdown-menu-end show"
                 style={{
                   display: 'block',
@@ -187,8 +211,13 @@ export default function ModelControls({ m, model, totalLabel }) {
                   whiteSpace: 'normal',
                   zIndex: 1000,
                 }}
-                onKeyDown={onMenuKeyDown}
+                // keep it open no matter what
+                onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => {
+                  // prevent Enter/Space/Escape from bubbling to any global handler
+                  if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') e.stopPropagation();
+                }}
               >
                 {/* COST */}
                 {model !== 'visitor-centers' && (
