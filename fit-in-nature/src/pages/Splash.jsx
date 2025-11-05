@@ -80,7 +80,6 @@ function Splash() {
             </div>
           </div>
 
-          {/* Add random map pins that link to location instances later? */}
           <a className="row" href="/models/green_spaces">
             <div className="col-12 p-0">
               <div className="position-relative">
