@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useUser } from '../../contexts/UserContext';
 import { fetchWithAuth } from '../../api/getWithToken';
 
-import BookmarksIcons from '../../components/BookmarkIcons/BookmarksIcons';
+import BookmarksIcons from '../../components/BookmarksIcons/BookmarksIcons';
 import LoadingIndicator from '../../components/Interactions';
 import toast from 'react-hot-toast';
 
