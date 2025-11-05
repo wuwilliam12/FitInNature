@@ -1,0 +1,18 @@
+# Dependencies and build
+node_modules/
+build/
+dist/
+
+# Backend and test directories
+backend/
+venv/
+acceptance_tests/
+
+# Generated files or assets
+public/
+
+# Config and metadata
+package-lock.json
+docker-compose.yml
+Dockerfile
+README.md

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from flask import Flask
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
@@ -7,12 +8,11 @@ from .api import api_bp
 from .auth import auth_bp
 import logging
 from flask_migrate import Migrate
-from .relate import backfill_relationships
 
 migrate = Migrate()
 
 # Enable logging
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 
 # Enable JWT tokens for auth
 jwt = JWTManager()
@@ -48,11 +48,15 @@ def create_app():
         db.create_all()  # create tables for non-seeded models
         print("Database initialization complete")
     
-    @app.cli.command("backfill-links")
-    def backfill_links_cmd():
-        """Backfill VC↔GS, GS↔AE, VC↔AE join tables."""
-        backfill_relationships()
-        print("Relationship backfill complete.")
-    
+    @app.cli.command("backfill-relationships")
+    def backfill_relationships_cli():
+        from .relate import backfill_relationships
+        with app.app_context():
+            backfill_relationships()
+
+    # TODO check code
+    app.config["SECRET_KEY"] = "change-me"
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
+
     print("Flask app created successfully!")
     return app

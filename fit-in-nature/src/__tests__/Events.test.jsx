@@ -1,7 +1,7 @@
 import React from "react";
 import { BrowserRouter } from "react-router-dom";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import Events from "../pages/activities_events/Events";
+import Activities_Events from "../pages/activities_events/Activities_Events";
 import { UserContext } from "../contexts/UserContext";
 
 const eventsPayload = {
@@ -43,7 +43,7 @@ const renderEvents = () =>
           setUser: jest.fn(),
         }}
       >
-        <Events />
+        <Activities_Events />
       </UserContext.Provider>
     </BrowserRouter>
   );

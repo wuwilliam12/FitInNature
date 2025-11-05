@@ -80,6 +80,26 @@ Responsibilities:
     - Estimated completion time: 15 hours
     - Actual completion time: 30 hours
 
+### Phase 3: Estimated/Actual Times
+- Meghana Chinta
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+- Aarish Rajwani
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+- Noga Rosenberg
+    - Estimated completion time: 40 hours
+    - Actual completion time: ... hours
+- Asrith Sreeram
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+- William R. Wu
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+- User Stories
+    - Estimated completion time: ... hours
+    - Actual completion time: ... hours
+
 ### Git Info
 - GitLab URL: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05
 - Git SHA: 06e01b36164bed92a374f9225cd4d08271bce0d0
@@ -112,22 +132,22 @@ Responsibilities:
 
 ### URLs of data sources that we programmatically scrape
 
-- Models: [https://www.nps.gov/subjects/developer/api-documentation.htm\#/](https://www.nps.gov/subjects/developer/api-documentation.htm#/)
-- Weather: [https://api.weather.gov/](https://api.weather.gov/)
+- Models: [https://www.nps.gov/subjects/developer/api-documentation.htm\#/](https://www.nps.gov/subjects/developer/api-documentation.htm#/)   
+- Weather: [https://api.weather.gov/](https://api.weather.gov/)  
 - Nearest transit options (stops, etc): [https://www.transit.land/documentation/rest-api](https://www.transit.land/documentation/rest-api)
 
 
 ### Three models
 
-1. Visitor Centers
-2. Green Spaces (parks, trails, …)
+1. Visitor Centers  
+2. Green Spaces (parks, trails, …)  
 3. Activities/Events
 
 
 ### Estimate of the number of instances of each model
 
-1. About 200 instances
-2. About 400 instances
+1. About 200 instances  
+2. About 400 instances  
 3. About 1000 instances
 
 
@@ -136,28 +156,30 @@ Responsibilities:
 
 #### Visitor Centers
 
-- Name
-- State
-- Location
-- Hours
-- Amenities
+- Name  
+- State  
+- Proximity  
+- Amenities  
+- Available contacts  
+- Today’s hours
 
 #### Green Spaces
 
-- Name
-- State
-- Location
-- Activities
-- Topics
-- Entrance fees
+- Name  
+- State  
+- Proximity  
+- Designation  
+- Cost  
+- Today’s hours
 
 #### Activities/Events
 
-- Name
-- Location
-- Time
-- Date
-- Type
+- Name  
+- State  
+- Proximity  
+- Time  
+- Date  
+- Type  
 - Cost
 
 
@@ -166,30 +188,29 @@ Responsibilities:
 
 #### Visitor Centers
 
-- Green Spaces: Visitor Centers associated with those specific Green Spaces
+- Green Spaces: Visitor Centers associated with those specific Green Spaces  
 - Activities/Events: Visitor Centers associated with the Green Spaces where those specific Activities/Events are being held
 
 #### Green Spaces
 
-- Visitor Centers: Green Spaces that are associated with those specific Visitor Centers
+- Visitor Centers: Green Spaces that are associated with those specific Visitor Centers  
 - Activities/Events: Green Spaces where specific Activities/Events take place.
 
 #### Activities/Events
 
-- Visitor Centers: Activities/Events held  in specific Green Spaces that are associated with those specific Visitor Centers
+- Visitor Centers: Activities/Events held  in specific Green Spaces that are associated with those specific Visitor Centers  
 - Green Spaces: Activities/Events that take place in specific Green Spaces
 
 
 
 ### Types of media for each model
 
-- Model 1: text, map, and website link
-- Model 2: text, images, and maps
-- Model 3: text, images, and website link
-
+- Model 1: text, map, images, and website link  
+- Model 2: text, map, images, and website link  
+- Model 3: text, map, images, and website link
 
 ### Questions that your site will answer
 
-- What green spaces run by the National Parks Service are in your area?
-- What activities/events do green spaces under the National Parks Service provide?
+- What green spaces run by the National Parks Service are in your area?  
+- What activities/events do green spaces under the National Parks Service provide?  
 - What visitor centers can be accessed to gain more information on activities/events in certain green spaces?

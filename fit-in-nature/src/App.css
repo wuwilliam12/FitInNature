@@ -36,3 +36,81 @@
     transform: rotate(360deg);
   }
 }
+
+
+/* TODO chech code */
+/* Compact dropdown lists */
+.dropdown-compact .option-list {
+  display: block;           /* single column */
+}
+.dropdown-compact .option-row {
+  display: block;           /* each option on its own line */
+  font-size: 0.9rem;        /* smaller text */
+  line-height: 1.1;         /* tighter spacing */
+  margin: 4px 0;            /* less vertical space */
+}
+.dropdown-compact .xsmall {
+  font-size: 0.8rem;
+}
+
+/* global highlight fix */
+mark {
+  padding: 0;
+  margin: 0;
+  line-height: inherit;
+  background: #fff3cd; /* tweak as you like */
+  border-radius: 2px;
+}
+
+/* Adjustable width via CSS var */
+:root {
+  --amenities-preview-width: 32ch;  /* tweak as you like */
+}
+
+.amenities-summary {
+  /* keep layout tidy; let the marker show by default */
+  display: block;
+  cursor: pointer;
+}
+
+/* single-line, fixed-size, ellipsis preview */
+.amenities-preview {
+  display: inline-block;
+  max-width: var(--amenities-preview-width);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: baseline;
+  font-size: 90%;
+}
+
+/* when <details> is open, hide the inline preview */
+details.amenities[open] .amenities-preview {
+  display: none;
+}
+
+/* optional spacing for the expanded content */
+details.amenities[open] > pre,
+details.amenities[open] > .amenities-full {
+  margin-top: 0.25rem;
+}
+
+/* Fixed width for the summary paragraph; still clamps on small screens */
+.fin-summary-fixed {
+  width: 100ch;        /* or clamp(28ch, 40vw, 48ch) */
+  max-width: 100%;
+  white-space: pre-wrap;  /* keep the line breaks */
+  word-break: break-word; /* allow long tokens to wrap */
+}
+
+/* (from earlier) keep wrapping sane */
+.fin-wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.fin-summary-xs {
+  font-size: 0.75rem;     /* ~12px */
+  line-height: 1.2;
+  color: var(--bs-secondary-color, #6c757d); /* stays muted */
+}

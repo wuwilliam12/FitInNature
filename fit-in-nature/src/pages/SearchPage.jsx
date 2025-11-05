@@ -1,0 +1,234 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import Highlighter from '../components/Highlighter';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+
+export default function SearchPage() {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const baseUrl =
+    process.env.NODE_ENV === 'production'
+      ? 'https://cs373-backend.fitinnature.me'
+      : 'http://localhost:8080';
+
+  const fetchResults = async (searchQuery) => {
+    if (!searchQuery.trim()) return;
+    setLoading(true);
+    try {
+      const res = await axios.get(`${baseUrl}/api/search?q=${encodeURIComponent(searchQuery)}`);
+      setResults(res.data);
+    } catch (err) {
+      console.error('Error fetching search results:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // auto-run when coming from Splash (/search?q=foo)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const q = params.get('q');
+    if (q) {
+      setQuery(q);
+      fetchResults(q);
+    }
+  }, [location.search]);
+
+  // manual search
+  const handleSearch = (e) => {
+    e.preventDefault();
+    navigate(`/search?q=${encodeURIComponent(query)}`);
+    fetchResults(query);
+  };
+
+  // ---------- GREEN SPACES ----------
+  const renderGreenSpaces = (items) => (
+    <div className="row mt-4">
+      {items.map((p) => (
+        <div key={p.id} className="col-md-4 mb-4">
+          <div className="card h-100 shadow-sm">
+            <div className="card-body">
+              <h5 className="card-title">
+                <Highlighter text={p.name} query={query} strong />
+              </h5>
+              <ul className="list-unstyled">
+                <li>
+                  <strong>Designation:</strong>{' '}
+                  <Highlighter text={p.designation || 'N/A'} query={query} />
+                </li>
+                <li>
+                  {/* eslint-disable-next-line react/no-unescaped-entities */}
+                  <strong>Today's Hours:</strong>{' '}
+                  <Highlighter text={p.todayshours || 'Closed'} query={query} />
+                </li>
+                <li>
+                  <strong>Proximity:</strong> {(p.proximity || 'N/A') + ' miles'}
+                </li>
+                <li>
+                  <strong>States:</strong>{' '}
+                  <Highlighter text={p.state?.replaceAll(',', ', ') || 'N/A'} query={query} />
+                </li>
+                <li>
+                  <strong>Cost:</strong> <Highlighter text={p.cost || 'N/A'} query={query} />
+                </li>
+              </ul>
+            </div>
+            <div className="card-footer text-center">
+              <Link to={`/models/green_spaces/instances/${p.id}`} className="btn btn-primary">
+                View {p.name}
+              </Link>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  // ---------- VISITOR CENTERS ----------
+  const renderVisitorCenters = (items) => (
+    <div className="row mt-4">
+      {items.map((c) => (
+        <div key={c.id} className="col-md-4 mb-4">
+          <div className="card h-100 shadow-sm">
+            <div className="card-body">
+              <h5 className="card-title">
+                <Highlighter text={c.name} query={query} strong />
+              </h5>
+              <ul className="list-unstyled">
+                <li>
+                  <strong>Contact:</strong>{' '}
+                  <Highlighter
+                    text={'N/A'}
+                    query={query}
+                    contact
+                    phone={String(c.contactphone)}
+                    email={String(c.contactemail)}
+                  />
+                </li>
+                <li>
+                  {/* eslint-disable-next-line react/no-unescaped-entities */}
+                  <strong>Today's Hours:</strong>{' '}
+                  <Highlighter text={c.todayshours || 'Closed'} query={query} />
+                </li>
+                <li>
+                  <strong>Proximity:</strong> {(c.proximity || 'N/A') + ' miles'}
+                </li>
+                <li>
+                  <strong>State:</strong> <Highlighter text={c.state || 'N/A'} query={query} />
+                </li>
+                <li>
+                  <details className="amenities">
+                    <summary className="amenities-summary">
+                      <strong>Amenities:</strong>{' '}
+                      <span className="amenities-preview">
+                        <Highlighter
+                          text={String(c.filtered_amenities).replaceAll('\n', ', ') || 'Other'}
+                          query={query}
+                        />
+                      </span>
+                    </summary>
+                    <Highlighter text={c.filtered_amenities || 'Other'} query={query} pre />
+                  </details>
+                </li>
+              </ul>
+            </div>
+            <div className="card-footer text-center">
+              <Link to={`/models/visitor_centers/instances/${c.id}`} className="btn btn-primary">
+                View {c.name}
+              </Link>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  // ---------- ACTIVITIES / EVENTS ----------
+  const renderActivitiesEvents = (items) => (
+    <div className="row mt-4">
+      {items.map((ev) => (
+        <div key={ev.id} className="col-md-4 mb-4">
+          <div className="card h-100 shadow-sm">
+            <div className="card-body">
+              <h5 className="card-title">
+                <Highlighter text={ev.name} query={query} strong />
+              </h5>
+              <ul className="list-unstyled">
+                <li>
+                  <strong>Type:</strong> <Highlighter text={ev.type || 'N/A'} query={query} />
+                </li>
+                <li>
+                  <strong>Date:</strong> <Highlighter text={ev.date || 'TBD'} query={query} />
+                </li>
+                <li>
+                  <strong>Proximity:</strong> {(ev.proximity || 'N/A') + ' miles'}
+                </li>
+                <li>
+                  <strong>State:</strong> <Highlighter text={ev.state || 'N/A'} query={query} />
+                </li>
+                <li>
+                  <strong>Cost:</strong> <Highlighter text={ev.cost || 'Free'} query={query} />
+                </li>
+              </ul>
+            </div>
+            <div className="card-footer text-center">
+              <Link to={`/models/activities_events/instances/${ev.id}`} className="btn btn-primary">
+                View {ev.name}
+              </Link>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  // ---------- RENDER ----------
+  return (
+    <div className="container py-5">
+      <h1>Search the Site</h1>
+
+      <form onSubmit={handleSearch} className="d-flex mb-4">
+        <input
+          type="text"
+          className="form-control me-2"
+          placeholder="Search all models..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <button className="btn btn-success" type="submit">
+          Search
+        </button>
+      </form>
+
+      {loading && <p>Loading...</p>}
+
+      {results && (
+        <>
+          {results['green-spaces']?.items?.length > 0 && (
+            <>
+              <h2>Green Spaces</h2>
+              {renderGreenSpaces(results['green-spaces'].items)}
+            </>
+          )}
+          {results['visitor-centers']?.items?.length > 0 && (
+            <>
+              <h2>Visitor Centers</h2>
+              {renderVisitorCenters(results['visitor-centers'].items)}
+            </>
+          )}
+          {results['activities-events']?.items?.length > 0 && (
+            <>
+              <h2>Activities & Events</h2>
+              {renderActivitiesEvents(results['activities-events'].items)}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,10 +1,15 @@
-import React, { useEffect, useState, useMemo } from "react";
-import { fetchMemberStats, getIssuesAuthored, getIssuesClosed,
-  getIssuesAssigned, getIssuesClosedAssigned } from "../api/gitlabStats";
-import TEAM from "../data/teamData";
+import React, { useEffect, useState, useMemo } from 'react';
+import {
+  fetchMemberStats,
+  getIssuesAuthored,
+  getIssuesClosed,
+  getIssuesAssigned,
+  getIssuesClosedAssigned,
+} from '../api/gitlabStats';
+import TEAM from '../data/teamData';
 
 function norm(s) {
-  return (s || "").toLowerCase().trim();
+  return (s || '').toLowerCase().trim();
 }
 
 function findContributorForMember(member, contributors) {
@@ -21,7 +26,7 @@ function findContributorForMember(member, contributors) {
   found = contributors.find((c) => norm(c.name) === wantUser);
   if (found) return found;
 
-  const loose = (s) => norm(s).replace(/\./g, "").replace(/\s+/g, " ");
+  const loose = (s) => norm(s).replace(/\./g, '').replace(/\s+/g, ' ');
   found = contributors.find((c) => loose(c.name) === loose(member.name));
   if (found) return found;
 
@@ -86,11 +91,7 @@ function About() {
   );
 
   const totalCommits = useMemo(
-    () =>
-      (contributors || []).reduce(
-        (sum, c) => sum + (Number(c?.commits) || 0),
-        0
-      ),
+    () => (contributors || []).reduce((sum, c) => sum + (Number(c?.commits) || 0), 0),
     [contributors]
   );
 
@@ -136,21 +137,18 @@ function About() {
         {/* Project Overview */}
         <h1 className="mb-4 text-center">Project Overview</h1>
         <p>
-          <strong>FitInNature</strong> is a website created to spread awareness and promote 
-          accessibility between all that National Parks have to offer to resource-limited 
-          individuals, ranging from low-income to historically marginalized to nature-restricted. 
-          FitInNature makes finding a variety of green spaces, environmental preserves, and 
-          historical monuments all across the US, along with the visitor resources and 
+          <strong>FitInNature</strong> is a website created to spread awareness and promote
+          accessibility between all that National Parks have to offer to resource-limited
+          individuals, ranging from low-income to historically marginalized to nature-restricted.
+          FitInNature makes finding a variety of green spaces, environmental preserves, and
+          historical monuments all across the US, along with the visitor resources and
           events/activities each has to offer.
         </p>
 
         {/* Data Sources */}
         <div className="mt-5">
           <h2>Data Sources</h2>
-          <p>
-            We collect and integrate data from several public APIs and event
-            platforms.
-          </p>
+          <p>We collect and integrate data from several public APIs and event platforms.</p>
           <div className="list-group">
             <a
               href="https://www.nps.gov/subjects/developer/api-documentation.htm"
@@ -161,8 +159,8 @@ function About() {
               <strong>National Parks Service API:</strong>
               <br />
               <small className="text-muted">
-                Provides information about green spaces, events, and 
-              visitor centers managed by the National Parks service
+                Provides information about green spaces, events, and visitor centers managed by the
+                National Parks service
               </small>
             </a>
 
@@ -187,13 +185,14 @@ function About() {
             >
               <strong>Transitland v2 REST API:</strong>
               <br />
-              <small className="text-muted">
-                Provides information on nearest transit stops
-              </small>
+              <small className="text-muted">Provides information on nearest transit stops</small>
             </a>
-            
+
             <p>
-              The interesting result of integrating disparate data is that we were able to utilize a variety of resources to collect and organize them inot one informational website. We were particularly suprised at how many opporitunities are being offered by green spaces to explore and engage with fun events and centers.
+              The interesting result of integrating disparate data is that we were able to utilize a
+              variety of resources to collect and organize them inot one informational website. We
+              were particularly suprised at how many opporitunities are being offered by green
+              spaces to explore and engage with fun events and centers.
             </p>
           </div>
         </div>
@@ -203,27 +202,22 @@ function About() {
           <h2>Tools Used</h2>
           <ul>
             <li>
-              <strong>GitLab</strong> – Source control, collaboration, and CI/CD
-              pipelines
+              <strong>GitLab</strong> – Source control, collaboration, and CI/CD pipelines
             </li>
             <li>
-              <strong>React</strong> – Frontend framework for building
-              interactive UI
+              <strong>React</strong> – Frontend framework for building interactive UI
             </li>
             <li>
-              <strong>REST APIs</strong> – Data integration from external
-              sources
+              <strong>REST APIs</strong> – Data integration from external sources
             </li>
             <li>
-              <strong>AWS</strong> – Hosting, deployment, and cloud
-              infrastructure
+              <strong>AWS</strong> – Hosting, deployment, and cloud infrastructure
             </li>
             <li>
-              <strong>Bootstrap</strong> – Styling and responsive layout for
-              clean design
+              <strong>Bootstrap</strong> – Styling and responsive layout for clean design
             </li>
             <li>
-              <strong>Docker</strong> – Container applications used on the frontend/backend 
+              <strong>Docker</strong> – Container applications used on the frontend/backend
             </li>
             <li>
               <strong>MySQL</strong> – Database management system (RDBMS)
@@ -232,16 +226,24 @@ function About() {
               <strong>Web Framework:</strong>
               <ul>
                 <li>
-                  <small><strong>Python</strong> – Backend language</small>
+                  <small>
+                    <strong>Python</strong> – Backend language
+                  </small>
                 </li>
                 <li>
-                  <small><strong>Flask</strong> – Web framework</small>
+                  <small>
+                    <strong>Flask</strong> – Web framework
+                  </small>
                 </li>
                 <li>
-                  <small><strong>Flask-CORS</strong> – Resource sharing</small>
+                  <small>
+                    <strong>Flask-CORS</strong> – Resource sharing
+                  </small>
                 </li>
                 <li>
-                  <small><strong>SQLAlchemy </strong> – ORM</small>
+                  <small>
+                    <strong>SQLAlchemy </strong> – ORM
+                  </small>
                 </li>
               </ul>
             </li>
@@ -249,16 +251,24 @@ function About() {
               <strong>Unit Testing:</strong>
               <ul>
                 <li>
-                  <small><strong>Postman</strong> – RESTful API unit tests</small>
+                  <small>
+                    <strong>Postman</strong> – RESTful API unit tests
+                  </small>
                 </li>
                 <li>
-                  <small><strong>Jest</strong> – JavaScript unit tests (better suited for React)</small>
+                  <small>
+                    <strong>Jest</strong> – JavaScript unit tests (better suited for React)
+                  </small>
                 </li>
                 <li>
-                  <small><strong>PyTest</strong> – Python unit tests</small>
+                  <small>
+                    <strong>PyTest</strong> – Python unit tests
+                  </small>
                 </li>
                 <li>
-                  <small><strong>Selenium</strong> – GUI acceptance tests</small>
+                  <small>
+                    <strong>Selenium</strong> – GUI acceptance tests
+                  </small>
                 </li>
               </ul>
             </li>
@@ -311,24 +321,34 @@ function About() {
             <div className="col text-center text-md-end">
               {[
                 {
-                  title: "Code",
+                  title: 'Code',
                   badges: [
-                    { label: "Commits", value: totalCommits, color: "primary", text: "light" },
-                    { label: "Unit Tests", value: totalUnitTests, color: "warning", text: "dark" },
+                    { label: 'Commits', value: totalCommits, color: 'primary', text: 'light' },
+                    { label: 'Unit Tests', value: totalUnitTests, color: 'warning', text: 'dark' },
                   ],
                 },
                 {
-                  title: "Authored Issues",
+                  title: 'Authored Issues',
                   badges: [
-                    { label: "Total", value: totalAuthoredIssues, color: "info", text: "light" },
-                    { label: "Closed", value: totalClosedAuthoredIssues, color: "info-subtle", text: "dark" },
+                    { label: 'Total', value: totalAuthoredIssues, color: 'info', text: 'light' },
+                    {
+                      label: 'Closed',
+                      value: totalClosedAuthoredIssues,
+                      color: 'info-subtle',
+                      text: 'dark',
+                    },
                   ],
                 },
                 {
-                  title: "Assigned Issues",
+                  title: 'Assigned Issues',
                   badges: [
-                    { label: "Total", value: totalAssignedIssues, color: "success", text: "light" },
-                    { label: "Closed", value: totalClosedAssignedIssues, color: "success-subtle", text: "dark" },
+                    { label: 'Total', value: totalAssignedIssues, color: 'success', text: 'light' },
+                    {
+                      label: 'Closed',
+                      value: totalClosedAssignedIssues,
+                      color: 'success-subtle',
+                      text: 'dark',
+                    },
                   ],
                 },
               ].map((group, gi) => (
@@ -338,10 +358,7 @@ function About() {
                 >
                   <span className="fw-semibold text-muted me-1">{group.title}:</span>
                   {group.badges.map((badge, bi) => (
-                    <span
-                      key={bi}
-                      className={`badge bg-${badge.color} text-${badge.text}`}
-                    >
+                    <span key={bi} className={`badge bg-${badge.color} text-${badge.text}`}>
                       {badge.label}: {badge.value}
                     </span>
                   ))}
@@ -353,11 +370,7 @@ function About() {
 
         {loading && (
           <div className="text-center my-4">
-            <div
-              className="spinner-border"
-              role="status"
-              aria-label="Loading..."
-            />
+            <div className="spinner-border" role="status" aria-label="Loading..." />
           </div>
         )}
 
@@ -382,10 +395,10 @@ function About() {
                     className="card-img-top"
                     style={{
                       height: 240,
-                      width: "100%",
-                      objectFit: "contain",
-                      objectPosition: "center",
-                      backgroundColor: "#f8f9fa",
+                      width: '100%',
+                      objectFit: 'contain',
+                      objectPosition: 'center',
+                      backgroundColor: '#f8f9fa',
                     }}
                   />
 
@@ -397,9 +410,7 @@ function About() {
 
                     {/* Code Stats */}
                     <div className="d-flex flex-wrap gap-2 mb-3">
-                      <span className="badge bg-primary text-light">
-                        Commits: {commits}
-                      </span>
+                      <span className="badge bg-primary text-light">Commits: {commits}</span>
                       <span className="badge bg-warning text-dark">
                         Unit Tests: {member.unitTests ?? 0}
                       </span>

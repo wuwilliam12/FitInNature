@@ -1,0 +1,18 @@
+# Ignore build artifacts and dependencies
+node_modules/
+dist/
+build/
+
+# Ignore backend and environment directories
+backend/
+venv/
+
+# Ignore test output or external test folders
+acceptance_tests/
+
+# Ignore config files themselves
+.eslintignore
+.prettierignore
+
+# Ignore public assets
+public/
