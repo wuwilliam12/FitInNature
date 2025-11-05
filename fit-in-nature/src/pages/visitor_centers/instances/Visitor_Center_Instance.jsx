@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import Media from '../../components/Media';
-import ForecastCard from '../../components/ForecastCard';
-import TransitRoutes from '../../components/TransitRoutes';
+import Media from '../../../components/Media';
+import ForecastCard from '../../../components/ForecastCard';
+import TransitRoutes from '../../../components/TransitRoutes';
 
 const API_BASE =
   process.env.NODE_ENV === 'production'

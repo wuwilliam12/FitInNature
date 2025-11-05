@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { getForecastByLatLon } from '../../api/getForecast';
+import { getForecastByLatLon } from '../api/getForecast';
 
 export default function ForecastCard({ lat, lon }) {
   const [state, setState] = useState({ data: null, status: 'idle', err: null });

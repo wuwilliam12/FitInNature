@@ -2,7 +2,7 @@ import React from 'react';
 import './Navigation.css';
 
 import { Link } from 'react-router-dom';
-import { useUser } from '../../contexts/UserContext';
+import { useUser } from '../contexts/UserContext';
 
 function Navigation() {
   const { user } = useUser();

@@ -1,5 +1,4 @@
 import React from 'react';
-import '../Universal.css';
 
 function Media({ showMap, mapSrc, showImg, imgSrc }) {
   return (

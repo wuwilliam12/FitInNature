@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-import { getReviews } from '../../../api/getReviews';
+import { getReviews } from '../../api/getReviews';
 
 import ReviewForm from './ReviewForm';
 import ReviewSummary from './ReviewSummary';

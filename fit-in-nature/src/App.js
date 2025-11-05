@@ -5,19 +5,24 @@ import { useEffect, useState, createContext } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
-import Navigation from './pages/components/Navigation';
+import Navigation from './components/Navigation';
+import Footer from './components/Footer';
 
 import Splash from './pages/Splash';
 import About from './pages/About';
 import SearchPage from './pages/SearchPage';
+
 import Visitor_Centers from './pages/visitor_centers/Visitor_Centers';
+import Visitor_Center_Instance from './pages/visitor_centers/instances/Visitor_Center_Instance';
 import Green_Spaces from './pages/green_spaces/Green_Spaces';
 import Green_Space_Instance from './pages/green_spaces/instances/Green_Space_Instance';
 import Activities_Events from './pages/activities_events/Activities_Events';
 import Activity_Event_Instance from './pages/activities_events/instances/Activity_Event_Instance';
-import ProfilePage, { ForgotPassword, LoginPage, SignUpPage } from './pages/Profile/ProfilePage';
-import Footer from './pages/components/Footer';
-import Visitor_Center_Instance from './pages/visitor_centers/instances/Visitor_Center_Instance';
+
+import ProfilePage from './pages/Profile/Profile';
+import ForgotPasswordPage from './pages/Profile/ForgotPassword';
+import LoginPage from './pages/Profile/Login';
+import SignUpPage from './pages/Profile/SignUp';
 
 import { UserProvider } from './contexts/UserContext';
 
@@ -195,7 +200,7 @@ function App() {
                       {/* Unprotected routes */}
                       <Route path="/login" element={<LoginPage />} />
                       <Route path="/signup" element={<SignUpPage />} />
-                      <Route path="/forgot_password" element={<ForgotPassword />} />
+                      <Route path="/forgot_password" element={<ForgotPasswordPage />} />
                     </Routes>
                   </main>
 

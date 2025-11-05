@@ -3,8 +3,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useModel } from '../../util/useModel';
 import { US_STATE_ABBRS, VC_CANON_AMENITIES } from '../../contants';
-import Highlighter from '../components/Highlighter';
-import ModelControls from '../components/ModelControls';
+import Highlighter from '../../components/Highlighter';
+import ModelControls from '../../components/ModelControls';
 
 export default function Visitor_Centers() {
   const model = 'visitor-centers';

@@ -1,5 +1,4 @@
 import React from 'react';
-import '../Universal.css';
 import './Footer.css';
 
 function Footer() {

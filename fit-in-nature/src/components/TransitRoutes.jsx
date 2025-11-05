@@ -1,4 +1,4 @@
-import { fetchNearbyRoutes } from '../.././api/getTransportationData';
+import { fetchNearbyRoutes } from '../api/getTransportationData';
 import React, { useEffect, useState } from 'react';
 
 function getRouteTypeName(routeType) {

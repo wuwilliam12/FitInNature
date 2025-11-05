@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { fetchWithAuth } from '../../../api/getWithToken';
-import { BASE_URL } from '../../../api/config';
-import { handleApiResponse } from '../../../util/handleApiResponse';
+import { fetchWithAuth } from '../../api/getWithToken';
+import { BASE_URL } from '../../api/config';
+import { handleApiResponse } from '../../util/handleApiResponse';
 import toast from 'react-hot-toast';
 
 import ReviewStarRating from './ReviewStarRating';

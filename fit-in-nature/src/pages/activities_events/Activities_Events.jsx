@@ -3,10 +3,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useModel } from '../../util/useModel';
 import { AE_KNOWN_TYPES, US_STATE_ABBRS } from '../../contants';
-import Highlighter from '../components/Highlighter';
-import ModelControls from '../components/ModelControls';
-import EventForm from '../components/ActivitiesEventsForm/EventForm';
-import { BookmarksIcons } from '../Profile/ProfilePage';
+import Highlighter from '../../components/Highlighter';
+import ModelControls from '../../components/ModelControls';
+import EventForm from '../../components/ActivitiesEventsForm/EventForm';
+import BookmarksIcons from '../../components/BookmarksIcons/BookmarksIcons';
 
 export default function Activities_Events() {
   const model = 'activities-events';

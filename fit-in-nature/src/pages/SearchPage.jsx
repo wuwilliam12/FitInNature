@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import Highlighter from './components/Highlighter';
+import Highlighter from '../components/Highlighter';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 export default function SearchPage() {
