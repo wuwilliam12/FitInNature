@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './Universal.css';
 import './Splash.css';
 
@@ -6,6 +6,16 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 
 function Splash() {
+  const [query, setQuery] = useState('');
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (trimmed) {
+      window.location.href = `/search?q=${encodeURIComponent(trimmed)}`;
+    }
+  };
+
   return (
     <>
       <div className="">
@@ -37,8 +47,7 @@ function Splash() {
                       <img src="/img/slide3.jpg" className="carousel-img" alt="Third slide" />
                     </div>
                     <div className="carousel-caption d-none d-md-block">
-                      {/* eslint-disable-next-line react/no-unescaped-entities */}
-                      <h3>"Have you seen the trees?"</h3>
+                      <h3>Have you seen the trees?</h3>
                       <p>Greenlight for socialization</p>
                     </div>
                   </div>
@@ -66,20 +75,34 @@ function Splash() {
               </div>
             </div>
 
-            {/* Introduction Section */}
+            {/* Introduction Section with search */}
             <div className="col-sm-5 d-flex align-items-center">
               <div className="container p-4">
                 <h1>Find your place in a greener life.</h1>
                 <p>
                   Discover new opportunities and visitor centers in your places closer to nature!
                 </p>
-                <a href="/about" className="btn btn-success about-btn">
+                <a href="/about" className="btn btn-success about-btn mb-3">
                   Find Out More About Us!
                 </a>
+
+                <form onSubmit={handleSearch} className="d-flex mt-2">
+                  <input
+                    type="text"
+                    className="form-control me-2"
+                    placeholder="Search website..."
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  <button type="submit" className="btn btn-success">
+                    Search
+                  </button>
+                </form>
               </div>
             </div>
           </div>
 
+          {/* Explore green spaces */}
           <a className="row" href="/models/green_spaces">
             <div className="col-12 p-0">
               <div className="position-relative">
@@ -89,8 +112,6 @@ function Splash() {
                   className="img-fluid w-100"
                   style={{ height: '60vh', objectFit: 'cover' }}
                 />
-
-                {/* Gradiented overlay */}
                 <div
                   className="position-absolute top-0 start-0 w-100 h-100"
                   style={{
@@ -113,7 +134,7 @@ function Splash() {
             </div>
           </a>
 
-          {/* Bottom Cards - placeholders until we can add sliding instance stuff */}
+          {/* Bottom Cards */}
           <div className="row mt-3 g-4 pb-5">
             {/* Card Events */}
             <div className="col-12 col-md-6 d-flex">

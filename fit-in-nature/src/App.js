@@ -9,7 +9,7 @@ import Navigation from './pages/components/Navigation';
 
 import Splash from './pages/Splash';
 import About from './pages/About';
-
+import SearchPage from './pages/SearchPage';
 import Visitor_Centers from './pages/visitor_centers/Visitor_Centers';
 import Green_Spaces from './pages/green_spaces/Green_Spaces';
 import Green_Space_Instance from './pages/green_spaces/instances/Green_Space_Instance';
@@ -162,6 +162,7 @@ function App() {
                     <Routes>
                       <Route path="/" element={<Splash />} />
                       <Route path="/about" element={<About />} />
+                      <Route path="/search" element={<SearchPage />} />
 
                       <Route path="/models/visitor_centers" element={<Visitor_Centers />} />
                       <Route

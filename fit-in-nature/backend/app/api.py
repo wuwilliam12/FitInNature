@@ -781,3 +781,42 @@ def set_user_zip():
 @api_bp.route("/user/zip", methods=["GET"])
 def get_user_zip():
     return jsonify({"zip": session.get("zip")}), 200
+
+
+@api_bp.route("/search", methods=["GET"])
+def global_search():
+    search = (request.args.get("q") or "").strip().lower()
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 50, type=int)
+
+    if not search:
+        return jsonify({"error": "Missing query"}), 400
+
+    results = {}
+    models = {
+        "green-spaces": (GreenSpace, gs_to_dict),
+        "visitor-centers": (VisitorCenter, vc_to_dict),
+        "activities-events": (ActivityEvent, ae_to_dict),
+    }
+
+    for key, (model, serializer) in models.items():
+        q = filter_and_sort(model).filter(
+            or_(
+                func.lower(model.name).like(f"%{search}%"),
+                func.lower(model.description).like(f"%{search}%"),
+            )
+        )
+
+        pagination = q.paginate(page=page, per_page=per_page, error_out=False)
+        items = list(pagination.items)
+        _maybe_compute_page_proximity(items, key)
+
+        results[key] = {
+            "items": [serializer(item) for item in items],
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.pages,
+            "total_items": pagination.total,
+        }
+
+    return jsonify(results), 200
