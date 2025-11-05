@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { fetchWithAuth } from '../../../api/getWithToken';
+import { BASE_URL } from '../../../api/config';
+import { handleApiResponse } from '../../../util/handleApiResponse';
 import toast from 'react-hot-toast';
 
 import ReviewStarRating from './ReviewStarRating';
@@ -13,13 +15,13 @@ function ReviewForm({ onClose, targetType, targetId }) {
     e.preventDefault();
     setLoading(true);
 
-    try {
-      const baseUrl =
-        process.env.NODE_ENV === 'production'
-          ? 'https://cs373-backend.fitinnature.me'
-          : 'http://localhost:8080';
+    console.log('Review submitted:', {
+      rating,
+      reviewText,
+    });
 
-      const response = await fetchWithAuth(`${baseUrl}/auth/submit_review`, {
+    try {
+      const res = await fetchWithAuth(`${BASE_URL}/auth/submit_review`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -30,15 +32,8 @@ function ReviewForm({ onClose, targetType, targetId }) {
         }),
       });
 
-      if (!response.ok) {
-        const errorMsg = `Failed to submit review (status ${response.status})`;
-        toast.error(errorMsg);
-        throw new Error(errorMsg);
-      }
-
-      const result = await response.json();
-      toast.success('Review submitted successfully!');
-      console.log('Review submitted successfully:', result);
+      // Error handling
+      await handleApiResponse(res, 'Error submitting review', 'Review submitted successfully!');
 
       // Clear form
       setRating(0);
@@ -47,6 +42,7 @@ function ReviewForm({ onClose, targetType, targetId }) {
       onClose(); // close modal after success
     } catch (err) {
       console.error('Error submitting review:', err);
+      toast.error('Unable to submit review. Please try again later.');
     } finally {
       setLoading(false);
     }
@@ -127,6 +123,7 @@ function ReviewForm({ onClose, targetType, targetId }) {
                             onChange={(e) => setReviewText(e.target.value)}
                             placeholder="Share your experience..."
                             rows="3"
+                            required
                           ></textarea>
                         </div>
 

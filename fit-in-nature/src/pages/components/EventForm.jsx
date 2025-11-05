@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { fetchWithAuth } from '../../api/getWithToken';
+import { BASE_URL } from '../../api/config';
+import { handleApiResponse } from '../../util/handleApiResponse';
 import toast from 'react-hot-toast';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
@@ -12,13 +14,15 @@ function EventForm() {
   const [eventText, setEventText] = useState('');
   const [eventPictures, setEventPictures] = useState('');
 
+  // Form states
   const [loading, setLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
 
   // Handle event form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
-    // SUBMIT EVENT - CALL BACKEND HERE:
+    setLoading(true);
+
     console.log('Event submitted:', {
       eventName,
       eventDate,
@@ -27,15 +31,9 @@ function EventForm() {
       eventText,
       eventPictures,
     });
-    setLoading(true);
 
-    // Call backend API to submit event
     try {
-      const baseUrl =
-        process.env.NODE_ENV === 'production'
-          ? 'https://cs373-backend.fitinnature.me'
-          : 'http://localhost:8080';
-      const res = await fetchWithAuth(`${baseUrl}/auth/submit_event`, {
+      const res = await fetchWithAuth(`${BASE_URL}/auth/submit_event`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -47,13 +45,9 @@ function EventForm() {
           images: eventPictures.split(',').map((s) => s.trim()),
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(`Error submitting event: ${json.error || res.statusText}`);
-        throw new Error(json.error || 'Submit event failed');
-      }
 
-      toast.success('Event submitted successfully!');
+      // Error handling
+      await handleApiResponse(res, 'Error submitting event', 'Event submitted successfully!');
 
       // close modal
       setShowModal(false);
@@ -67,6 +61,7 @@ function EventForm() {
       setEventPictures('');
     } catch (err) {
       console.error('Error submitting event', err);
+      toast.error('Unable to submit event. Please try again later.');
     } finally {
       setLoading(false);
     }
