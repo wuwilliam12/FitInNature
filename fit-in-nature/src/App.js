@@ -15,7 +15,7 @@ import Green_Spaces from './pages/green_spaces/Green_Spaces';
 import Green_Space_Instance from './pages/green_spaces/instances/Green_Space_Instance';
 import Activities_Events from './pages/activities_events/Activities_Events';
 import Activity_Event_Instance from './pages/activities_events/instances/Activity_Event_Instance';
-import ProfilePage, { ForgotPassword, LoginPage, SignUpPage } from './pages/ProfilePage';
+import ProfilePage, { ForgotPassword, LoginPage, SignUpPage } from './pages/Profile/ProfilePage';
 import Footer from './pages/components/Footer';
 import Visitor_Center_Instance from './pages/visitor_centers/instances/Visitor_Center_Instance';
 

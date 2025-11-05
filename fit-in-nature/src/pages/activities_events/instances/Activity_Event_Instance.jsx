@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Reviews from '../../components/Reviews/Reviews';
-import { BookmarksIcons } from '../../ProfilePage';
+import { BookmarksIcons } from '../../Profile/ProfilePage';
 import Media from '../../components/Media';
 import ForecastCard from '../../components/ForecastCard';
 import TransitRoutes from '../../components/TransitRoutes';

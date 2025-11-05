@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useUser } from '../contexts/UserContext';
-import { fetchWithAuth } from '../api/getWithToken';
+import { useUser } from '../../contexts/UserContext';
+import { fetchWithAuth } from '../../api/getWithToken';
 
-import LoadingIndicator from './components/Interactions';
+import LoadingIndicator from '../components/Interactions';
 import toast from 'react-hot-toast';
 
 // Return a user profile component
