@@ -1,4 +1,5 @@
 from sqlalchemy import text
+
 from .db import db
 
 ANTIJOIN_GS_AE = """
@@ -30,6 +31,7 @@ LEFT JOIN visitor_center_activities_events j
   ON j.visitor_center_id=vc.id AND j.activity_event_id=ae.id
 WHERE j.visitor_center_id IS NULL;
 """
+
 
 def backfill_relationships():
     """Idempotent backfill that works on SQLite/MySQL/Postgres."""

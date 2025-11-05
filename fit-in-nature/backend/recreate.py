@@ -1,13 +1,15 @@
 # backend/recreate.py
 from sqlalchemy import text
-from app import create_app
-from app.db import db
+
+from .app import create_app
+from .app.db import db
 
 LEGACY_TABLES = [
     "visitor_center_green_spaces",
     "green_space_activities_events",
     "visitor_center_activities_events",
 ]
+
 
 def _disable_fks(conn, dialect):
     if dialect == "sqlite":
@@ -19,6 +21,7 @@ def _disable_fks(conn, dialect):
         # PG doesn't have a global toggle; relying on drop order from SQLAlchemy
         pass
 
+
 def _enable_fks(conn, dialect):
     if dialect == "sqlite":
         conn.exec_driver_sql("PRAGMA foreign_keys = ON")
@@ -26,6 +29,7 @@ def _enable_fks(conn, dialect):
         conn.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
     elif dialect in ("postgresql",):
         pass
+
 
 def main():
     app = create_app()
@@ -52,6 +56,7 @@ def main():
             _enable_fks(conn, dialect)
 
         print("Tables recreated")
+
 
 if __name__ == "__main__":
     main()

@@ -1,22 +1,25 @@
+import re
+from datetime import datetime, timedelta
+
 from flask import Blueprint, jsonify, request
-from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
-from datetime import timedelta, datetime
-from .models import db, User, ActivityEvent, Review, Bookmark, Attendance
-import re, uuid
+from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required
+
+from .models import ActivityEvent, Attendance, Bookmark, Review, User, db
 
 auth_bp = Blueprint("auth", __name__)
 
 ### UNPROTECTED ROUTES--------------------------------------------
 
+
 # Sign Up API
 @auth_bp.route("/signup", methods=["POST"])
-def signup():
+def signup():  # pylint: disable=too-many-return-statements
     data = request.get_json()
     username = data.get("username")
     password = data.get("password")
 
     # Validation checks
-    if not username :
+    if not username:
         return jsonify({"error": "Username is required"}), 400
     if len(username) > 64:
         return jsonify({"error": "Username too long"}), 400
@@ -36,10 +39,16 @@ def signup():
     db.session.add(new_user)
     db.session.commit()
 
-    return jsonify({
-        "message": "User created successfully",
-        "user": {"id": new_user.id, "username": new_user.username},
-    }), 201
+    return (
+        jsonify(
+            {
+                "message": "User created successfully",
+                "user": {"id": new_user.id, "username": new_user.username},
+            }
+        ),
+        201,
+    )
+
 
 # API for logging in
 @auth_bp.route("/login", methods=["POST"])
@@ -64,27 +73,32 @@ def login():
         print("Creating JWT for user id:", user.id, type(user.id))
         access_token = create_access_token(identity=str(user.id), expires_delta=expires)
 
-        return jsonify({
-            "message": "Login successful",
-            "user": {"id": user.id, "username": user.username},
-            "access_token": access_token
-        }), 200
-    else:
-        return jsonify({"error": "Invalid username or password"}), 401
+        return (
+            jsonify(
+                {
+                    "message": "Login successful",
+                    "user": {"id": user.id, "username": user.username},
+                    "access_token": access_token,
+                }
+            ),
+            200,
+        )
+    return jsonify({"error": "Invalid username or password"}), 401
+
 
 # Change password API (use for forgot password and change password)
 @auth_bp.route("/change_password", methods=["PUT"])
 def change_password():
     data = request.get_json()
     username = data.get("username")
-    newPassword = data.get("newPassword")
+    new_password = data.get("newPassword")
 
     # Validation checks
-    if not newPassword:
+    if not new_password:
         return jsonify({"error": "Password is required"}), 400
-    if len(newPassword) > 128:
+    if len(new_password) > 128:
         return jsonify({"error": "Password too long"}), 400
-    if len(newPassword) < 8:
+    if len(new_password) < 8:
         return jsonify({"error": "Password must be at least 8 characters"}), 400
 
     # Update password
@@ -92,30 +106,43 @@ def change_password():
     if not user:
         return jsonify({"error": "User not found"}), 404
 
-    user.set_password(newPassword)
+    user.set_password(new_password)
     db.session.commit()
 
-    return jsonify({
-        "message": "Password updated successfully",
-        "user": {"id": user.id, "username": user.username},
-    }), 200
+    return (
+        jsonify(
+            {
+                "message": "Password updated successfully",
+                "user": {"id": user.id, "username": user.username},
+            }
+        ),
+        200,
+    )
+
 
 ### PROTECTED API ROUTES -----------------------------------------------------------
+
 
 # API call for current user information
 @auth_bp.route("/me", methods=["GET"])
 @jwt_required()
 def get_current_user():
     user_id = get_jwt_identity()  # Gets identity from JWT
-    user = User.query.get(int(user_id)) # Direct query
+    user = User.query.get(int(user_id))  # Direct query
     if not user:
         return jsonify({"error": "User not found"}), 404
 
-    return jsonify({
-        "id": user.id,
-        "username": user.username,
-        "created_at": user.created_at.isoformat() if user.created_at else None,
-    }), 200
+    return (
+        jsonify(
+            {
+                "id": user.id,
+                "username": user.username,
+                "created_at": user.created_at.isoformat() if user.created_at else None,
+            }
+        ),
+        200,
+    )
+
 
 # API call for event submissions by current user
 @auth_bp.route("/submit_event", methods=["POST"])
@@ -130,7 +157,6 @@ def submit_event():
     event_location = data.get("eventOrg")
     event_price = data.get("eventPrice")
     images = data.get("images", [])
-    num = data.get("num")
 
     # Validate required fields
     if not event_name or not event_date_str:
@@ -143,8 +169,8 @@ def submit_event():
         return jsonify({"error": "Invalid date format. Expected YYYY-MM-DD"}), 400
 
     # Generate a unique id for the event using userid and event name
-    slug=re.sub(r"[^a-z0-9]+", "-", event_name.strip().lower()).strip("-")
-    unique_id=f"user{user_id}-{slug}"
+    slug = re.sub(r"[^a-z0-9]+", "-", event_name.strip().lower()).strip("-")
+    unique_id = f"user{user_id}-{slug}"
 
     new_event = ActivityEvent(
         name=event_name,
@@ -153,8 +179,7 @@ def submit_event():
         location=event_location,
         cost=event_price,
         images=images,
-
-        eventid=unique_id
+        eventid=unique_id,
     )
 
     db.session.add(new_event)
@@ -162,7 +187,9 @@ def submit_event():
 
     return jsonify({"message": "Event submitted successfully"}), 201
 
+
 # Reviews API Routes
+
 
 # API call to submit a review for an event
 @auth_bp.route("/submit_review", methods=["POST"])
@@ -176,13 +203,9 @@ def submit_review():
     rating = data.get("rating")
     review_text = data.get("reviewText")
 
-    existing_review = (
-        Review.query.filter_by(
-            user_id=user_id,
-            target_id=target_id,
-            target_type=target_type
-        ).first()
-    )
+    existing_review = Review.query.filter_by(
+        user_id=user_id, target_id=target_id, target_type=target_type
+    ).first()
 
     # Validate required fields
     if not target_type or not target_id or not rating:
@@ -196,7 +219,7 @@ def submit_review():
         target_id=target_id,
         target_type=target_type,
         rating=rating,
-        review_text=review_text
+        review_text=review_text,
     )
 
     db.session.add(new_review)
@@ -204,21 +227,26 @@ def submit_review():
 
     return jsonify({"message": "Review submitted successfully"}), 201
 
+
 # Get User reviews API
 @auth_bp.route("/me/reviews", methods=["GET"])
 @jwt_required()
 def get_user_reviews():
     user_id = get_jwt_identity()
     reviews = Review.query.filter_by(user_id=user_id).all()
-    result = [{
-        "id": r.id,
-        "target_type": r.target_type,
-        "target_id": r.target_id,
-        "rating": r.rating,
-        "review_text": r.review_text,
-        "created_at": r.created_at.isoformat() if r.created_at else None
-    } for r in reviews]
+    result = [
+        {
+            "id": r.id,
+            "target_type": r.target_type,
+            "target_id": r.target_id,
+            "rating": r.rating,
+            "review_text": r.review_text,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in reviews
+    ]
     return jsonify({"reviews": result}), 200
+
 
 # Bookmarked Events API Routes
 # API call for bookmarked events by current user
@@ -226,7 +254,12 @@ def get_user_reviews():
 @jwt_required()
 def get_bookmarked_events():
     user_id = get_jwt_identity()
-    bookmarks = db.session.query(Bookmark, ActivityEvent).join(ActivityEvent, Bookmark.event_id == ActivityEvent.id).filter(Bookmark.user_id == user_id).all()
+    bookmarks = (
+        db.session.query(Bookmark, ActivityEvent)
+        .join(ActivityEvent, Bookmark.event_id == ActivityEvent.id)
+        .filter(Bookmark.user_id == user_id)
+        .all()
+    )
 
     result = [
         {
@@ -234,8 +267,11 @@ def get_bookmarked_events():
             "event_id": b.ActivityEvent.id,
             "name": b.ActivityEvent.name,
             "type": b.ActivityEvent.type,
-            "date": b.ActivityEvent.date.strftime("%Y-%m-%d %H:%M:%S")
-                    if b.ActivityEvent.date else None,
+            "date": (
+                b.ActivityEvent.date.strftime("%Y-%m-%d %H:%M:%S")
+                if b.ActivityEvent.date
+                else None
+            ),
             "location": b.ActivityEvent.location,
             "cost": b.ActivityEvent.cost,
         }
@@ -243,6 +279,7 @@ def get_bookmarked_events():
     ]
 
     return jsonify({"bookmarked_events": result}), 200
+
 
 # API call to bookmark an event for the current user
 @auth_bp.route("/me/activities_events/<int:event_id>/bookmark", methods=["POST"])
@@ -258,6 +295,7 @@ def bookmark_event(event_id):
     db.session.commit()
     return jsonify({"message": "Event bookmarked successfully"}), 200
 
+
 # API call to unbookmark an event for the current user
 @auth_bp.route("/me/activities_events/<int:event_id>/bookmark", methods=["DELETE"])
 @jwt_required()
@@ -271,13 +309,19 @@ def unbookmark_event(event_id):
     db.session.commit()
     return jsonify({"message": "Bookmark removed successfully"}), 200
 
+
 # Attended Events API Routes
 # API call for attended events by current user
 @auth_bp.route("/me/attended_events", methods=["GET"])
 @jwt_required()
 def get_attended_events():
     user_id = get_jwt_identity()
-    attended = db.session.query(Attendance, ActivityEvent).join(ActivityEvent, Attendance.event_id == ActivityEvent.id).filter(Attendance.user_id == user_id).all()
+    attended = (
+        db.session.query(Attendance, ActivityEvent)
+        .join(ActivityEvent, Attendance.event_id == ActivityEvent.id)
+        .filter(Attendance.user_id == user_id)
+        .all()
+    )
 
     result = [
         {
@@ -285,8 +329,11 @@ def get_attended_events():
             "event_id": a.ActivityEvent.id,
             "name": a.ActivityEvent.name,
             "type": a.ActivityEvent.type,
-            "date": a.ActivityEvent.date.strftime("%Y-%m-%d %H:%M:%S")
-                    if a.ActivityEvent.date else None,
+            "date": (
+                a.ActivityEvent.date.strftime("%Y-%m-%d %H:%M:%S")
+                if a.ActivityEvent.date
+                else None
+            ),
             "location": a.ActivityEvent.location,
             "cost": a.ActivityEvent.cost,
         }
@@ -294,6 +341,7 @@ def get_attended_events():
     ]
 
     return jsonify({"attended_events": result}), 200
+
 
 # API call to mark event as attended for the current user
 @auth_bp.route("/me/activities_events/<int:event_id>/attend", methods=["POST"])
@@ -309,6 +357,7 @@ def attend_event(event_id):
     db.session.add(attendance)
     db.session.commit()
     return jsonify({"Event attended successfully": []}), 200
+
 
 # API call to unmark an event as attended for the current user
 @auth_bp.route("/me/activities_events/<int:event_id>/attend", methods=["DELETE"])

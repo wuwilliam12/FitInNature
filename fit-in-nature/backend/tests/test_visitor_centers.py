@@ -1,9 +1,3 @@
-import os
-import pytest
-from datetime import date, datetime
-from app import create_app, db
-from app.models import GreenSpace, VisitorCenter, ActivityEvent, User
-
 def test_visitor_centers_list_default(client):
     r = client.get("/api/visitor-centers")
     assert r.status_code == 200
@@ -12,6 +6,7 @@ def test_visitor_centers_list_default(client):
     item = j["items"][0]
     assert "name" in item and "state" in item
     assert "image" in item  # API returns "image"
+
 
 def test_visitor_center_single_with_related(client):
     r = client.get("/api/visitor-centers?id=10&include_related=true")
@@ -28,4 +23,4 @@ def test_visitor_center_single_with_related(client):
     # rel = j["related"]
     # # for green-space:
     # assert isinstance(rel.get("events"), list)
-    # assert isinstance(rel.get("green_space"), dict) 
+    # assert isinstance(rel.get("green_space"), dict)

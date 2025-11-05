@@ -6,6 +6,7 @@
     "@testing-library/dom": "^10.4.1",
     "axios": "^1.13.2",
     "bootstrap": "^5.3.8",
+    "package": "^1.0.1",
     "package.json": "^2.0.1",
     "pytest": "^1.0.0",
     "react": "^18.2.0",
@@ -22,7 +23,8 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "acceptance-test": "npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand"
+    "acceptance-test": "npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand",
+    "check:unused": "knip"
   },
   "eslintConfig": {
     "extends": [

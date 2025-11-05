@@ -1,9 +1,12 @@
 # backend/tests/conftest.py
 import os
+from datetime import date
+
 import pytest
-from datetime import date, datetime
-from app import create_app, db
-from app.models import GreenSpace, VisitorCenter, ActivityEvent, User, Review
+
+from backend.app import create_app, db
+from backend.app.models import ActivityEvent, GreenSpace, Review, User, VisitorCenter
+
 
 @pytest.fixture(scope="session", autouse=True)
 def _env_for_tests():
@@ -12,16 +15,17 @@ def _env_for_tests():
     os.environ["JWT_SECRET_KEY"] = "jwt-test-secret"
     yield
 
-@pytest.fixture()
-def app():
-    app = create_app()
-    app.config.update(
+
+@pytest.fixture(name="app")
+def app_fixture():
+    application = create_app()
+    application.config.update(
         TESTING=True,
         SQLALCHEMY_DATABASE_URI=os.environ["DATABASE_URL"],
         JSON_SORT_KEYS=False,
     )
 
-    with app.app_context():
+    with application.app_context():
         db.drop_all()
         db.create_all()
 
@@ -31,7 +35,7 @@ def app():
             name="Zion National Park",
             type="Park",
             parkcode="zion",
-            latitude=37.298,                 # was coordinates=...
+            latitude=37.298,  # was coordinates=...
             longitude=-113.026,
             mapurl="https://maps.example/zion",
             address="Zion, UT",
@@ -42,7 +46,7 @@ def app():
             contactemail="zion@nps.gov",
             hours='{"monday":"9-5","tuesday":"9-5"}',
             description="A beautiful park.",
-            image="https://img/z1.jpg",      # was images=...
+            image="https://img/z1.jpg",  # was images=...
         )
         gs2 = GreenSpace(
             id=2,
@@ -60,9 +64,10 @@ def app():
             contactemail="arch@nps.gov",
             hours="{'mon':'9-6'}",
             description="Arches park.",
-            image="https://img/a1.jpg",      # was images=...
+            image="https://img/a1.jpg",  # was images=...
         )
-        db.session.add_all([gs1, gs2]); db.session.flush()
+        db.session.add_all([gs1, gs2])
+        db.session.flush()
 
         # ---------- VisitorCenters ----------
         vc1 = VisitorCenter(
@@ -72,7 +77,7 @@ def app():
             state="UT",
             directions="Go north",
             directionsurl="https://nps.gov/zion/dir",
-            latitude=37.300,                  # was coordinates=...
+            latitude=37.300,  # was coordinates=...
             longitude=-113.030,
             mapurl="https://maps.example/zion-vc",
             address="123 Main, Springdale",
@@ -82,7 +87,7 @@ def app():
             contactemail="vc@zion.gov",
             amenities="parking,water",
             description="Main VC",
-            image="https://img/vc1.jpg",      # was images=...
+            image="https://img/vc1.jpg",  # was images=...
         )
         vc2 = VisitorCenter(
             id=11,
@@ -95,17 +100,8 @@ def app():
             mapurl="https://maps.example/arches-vc",
             image="https://img/vc2.jpg",
         )
-        db.session.add_all([vc1, vc2]); 
+        db.session.add_all([vc1, vc2])
         db.session.flush()
-        
-        # TODO delete
-        # vc1.green_spaces.append(gs1)
-        # vc2.green_spaces.append(gs2) 
-        # gs1.activities_events.append(ae1) 
-        # gs2.activities_events.extend([ae2, ae3]) 
-        # vc1.activities_events.append(ae1)
-        # vc2.activities_events.extend([ae2, ae3])
-        # db.session.commit()
 
         # ---------- ActivityEvents ----------
         ae1 = ActivityEvent(
@@ -125,7 +121,7 @@ def app():
             latitude=37.299,
             longitude=-113.025,
             mapurl="https://maps.example/ae1",
-            image="https://img/e1.jpg",       # was images=...
+            image="https://img/e1.jpg",  # was images=...
         )
         ae2 = ActivityEvent(
             id=101,
@@ -168,21 +164,24 @@ def app():
         u.set_password("supersecure")
         db.session.add(u)
 
-        db.session.add(Review(
-            # id=1,              
-            user_id=1,          
-            target_type="event",
-            target_id=101,
-            rating=5,
-            review_text="Great!"
-        ))
+        db.session.add(
+            Review(
+                # id=1,
+                user_id=1,
+                target_type="event",
+                target_id=101,
+                rating=5,
+                review_text="Great!",
+            )
+        )
 
         db.session.commit()
 
-        yield app
+        yield application
 
         db.session.remove()
         db.drop_all()
+
 
 @pytest.fixture()
 def client(app):
