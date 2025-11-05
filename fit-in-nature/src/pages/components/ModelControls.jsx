@@ -160,7 +160,7 @@ export default function ModelControls({ m, model, totalLabel }) {
         <div className="d-flex align-items-center">
           <input
             type="text"
-            placeholder="Search by name..."
+            placeholder="Search instances..."
             value={searchDraft}
             onChange={(e) => setSearchDraft(e.target.value)}
             className="form-control me-3 w-auto"
