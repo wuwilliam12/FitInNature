@@ -34,7 +34,6 @@ class GreenSpace(db.Model, TimestampMixin):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     parkcode: Mapped[str | None] = mapped_column(String(64), index=True, unique=True)
-    type: Mapped[str | None] = mapped_column(String(64), index=True)
     latitude: Mapped[str | None] = mapped_column(Text)
     longitude: Mapped[str | None] = mapped_column(Text)
     mapurl: Mapped[str | None] = mapped_column(Text)
@@ -49,8 +48,11 @@ class GreenSpace(db.Model, TimestampMixin):
     contactphone: Mapped[str | None] = mapped_column(String(64))
     contactemail: Mapped[str | None] = mapped_column(String(255))
     hours: Mapped[str | None] = mapped_column(Text)
+    todayshours: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     image: Mapped[str] = mapped_column(Text)
+    designation: Mapped[str] = mapped_column(Text)
+    proximity: Mapped[str | None] = mapped_column(Text)
 
     # Relationships
     visitor_centers: Mapped[list["VisitorCenter"]] = relationship(
@@ -67,7 +69,6 @@ class VisitorCenter(db.Model, TimestampMixin):
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     parkcode: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     state: Mapped[str | None] = mapped_column(String(64), index=True)
-    location: Mapped[str | None] = mapped_column(Text)
     directions: Mapped[str | None] = mapped_column(Text)
     directionsurl: Mapped[str | None] = mapped_column(Text)
     latitude: Mapped[str | None] = mapped_column(Text)
@@ -75,12 +76,15 @@ class VisitorCenter(db.Model, TimestampMixin):
     mapurl: Mapped[str | None] = mapped_column(Text)
     address: Mapped[str | None] = mapped_column(Text)
     hours: Mapped[str | None] = mapped_column(Text)
+    todayshours: Mapped[str | None] = mapped_column(Text)
     url: Mapped[str | None] = mapped_column(String(255), index=True)
     contactphone: Mapped[str | None] = mapped_column(String(64), index=True)
     contactemail: Mapped[str | None] = mapped_column(String(64), index=True)
     amenities: Mapped[str | None] = mapped_column(Text)
+    filtered_amenities: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     image: Mapped[str] = mapped_column(Text)
+    proximity: Mapped[str | None] = mapped_column(Text)
 
     # Relationships
     green_spaces: Mapped[list["GreenSpace"]] = relationship(
@@ -97,10 +101,10 @@ class ActivityEvent(db.Model, TimestampMixin):
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     eventid: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     parkcode: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    state: Mapped[str | None] = mapped_column(Text)
     latitude: Mapped[str | None] = mapped_column(Text)
     longitude: Mapped[str | None] = mapped_column(Text)
     mapurl: Mapped[str | None] = mapped_column(Text)
-    location: Mapped[str | None] = mapped_column(Text)
     time: Mapped[str | None] = mapped_column(String(64))
     date: Mapped[DateType | None] = mapped_column(Date)  # use Date consistently
     contactphone: Mapped[str | None] = mapped_column(String(64), index=True)
@@ -112,6 +116,7 @@ class ActivityEvent(db.Model, TimestampMixin):
     regresurl: Mapped[str | None] = mapped_column(String(255))
     description: Mapped[str] = mapped_column(Text)
     image: Mapped[str] = mapped_column(Text)
+    proximity: Mapped[str | None] = mapped_column(Text)
 
     # Relationships
     green_spaces: Mapped[list["GreenSpace"]] = relationship(

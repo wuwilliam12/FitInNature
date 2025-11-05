@@ -120,6 +120,6 @@
    Text
 =================================== */
 h1, h3, .h {
-  color: var(--color-leaf-green);
+  /* color: var(--color-leaf-green); */
   font-weight: 700;
 }

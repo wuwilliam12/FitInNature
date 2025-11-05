@@ -8,7 +8,7 @@ auth_bp = Blueprint("auth", __name__)
 
 ### UNPROTECTED ROUTES--------------------------------------------
 
-# Sign In API
+# Sign Up API
 @auth_bp.route("/signup", methods=["POST"])
 def signup():
     data = request.get_json()
@@ -160,7 +160,7 @@ def submit_event():
     db.session.add(new_event)
     db.session.commit()
 
-    return jsonify({"message": "Event submitted successfully"}), 200
+    return jsonify({"message": "Event submitted successfully"}), 201
 
 # Reviews API Routes
 
@@ -202,7 +202,7 @@ def submit_review():
     db.session.add(new_review)
     db.session.commit()
 
-    return jsonify({"message": "Review submitted successfully"}), 200
+    return jsonify({"message": "Review submitted successfully"}), 201
 
 # Get User reviews API
 @auth_bp.route("/me/reviews", methods=["GET"])

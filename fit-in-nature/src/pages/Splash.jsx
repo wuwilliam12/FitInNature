@@ -1,3 +1,4 @@
+import React, { useState } from 'react';
 import './Universal.css';
 import './Splash.css';
 
@@ -5,6 +6,15 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 
 function Splash() {
+  const [query, setQuery] = useState('');
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (trimmed) {
+      window.location.href = `/search?q=${encodeURIComponent(trimmed)}`;
+    }
+  };
 
   return (
     <>
@@ -37,35 +47,62 @@ function Splash() {
                       <img src="/img/slide3.jpg" className="carousel-img" alt="Third slide" />
                     </div>
                     <div className="carousel-caption d-none d-md-block">
-                      <h3>"Have you seen the trees?"</h3>
+                      <h3>Have you seen the trees?</h3>
                       <p>Greenlight for socialization</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Carousel controls */}
-                <button className="carousel-control-prev" type="button" data-bs-target="#mainCarousel" data-bs-slide="prev">
+                <button
+                  className="carousel-control-prev"
+                  type="button"
+                  data-bs-target="#mainCarousel"
+                  data-bs-slide="prev"
+                >
                   <span className="carousel-control-prev-icon" aria-hidden="true"></span>
                   <span className="visually-hidden">Previous</span>
                 </button>
-                <button className="carousel-control-next" type="button" data-bs-target="#mainCarousel" data-bs-slide="next">
+                <button
+                  className="carousel-control-next"
+                  type="button"
+                  data-bs-target="#mainCarousel"
+                  data-bs-slide="next"
+                >
                   <span className="carousel-control-next-icon" aria-hidden="true"></span>
                   <span className="visually-hidden">Next</span>
                 </button>
               </div>
             </div>
 
-            {/* Introduction Section */}
+            {/* Introduction Section with search */}
             <div className="col-sm-5 d-flex align-items-center">
               <div className="container p-4">
                 <h1>Find your place in a greener life.</h1>
-                <p>Discover new opportunities and visitor centers in your places closer to nature!</p>
-                <a href="/about" className="btn btn-success about-btn">Find Out More About Us!</a>
+                <p>
+                  Discover new opportunities and visitor centers in your places closer to nature!
+                </p>
+                <a href="/about" className="btn btn-success about-btn mb-3">
+                  Find Out More About Us!
+                </a>
+
+                <form onSubmit={handleSearch} className="d-flex mt-2">
+                  <input
+                    type="text"
+                    className="form-control me-2"
+                    placeholder="Search website..."
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  <button type="submit" className="btn btn-success">
+                    Search
+                  </button>
+                </form>
               </div>
             </div>
           </div>
 
-          {/* Add random map pins that link to location instances later? */}
+          {/* Explore green spaces */}
           <a className="row" href="/models/green_spaces">
             <div className="col-12 p-0">
               <div className="position-relative">
@@ -75,8 +112,6 @@ function Splash() {
                   className="img-fluid w-100"
                   style={{ height: '60vh', objectFit: 'cover' }}
                 />
-
-                {/* Gradiented overlay */}
                 <div
                   className="position-absolute top-0 start-0 w-100 h-100"
                   style={{
@@ -90,14 +125,16 @@ function Splash() {
                 ></div>
 
                 <div className="position-absolute top-50 start-50 translate-middle text-white text-center p-4 rounded">
-                  <h1 className="fs-1 fw-bold mb-3" style={{ color: "white" }}>Greener Pastures</h1>
+                  <h1 className="fs-1 fw-bold mb-3" style={{ color: 'white' }}>
+                    Greener Pastures
+                  </h1>
                   <p className="fs-3">Find parks and greenspaces near you.</p>
                 </div>
               </div>
             </div>
           </a>
 
-          {/* Bottom Cards - placeholders until we can add sliding instance stuff */}
+          {/* Bottom Cards */}
           <div className="row mt-3 g-4 pb-5">
             {/* Card Events */}
             <div className="col-12 col-md-6 d-flex">

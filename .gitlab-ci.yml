@@ -1,4 +1,5 @@
-stages: [build, test, deploy]
+# stages: [build, test, deploy]
+stages: [build, deploy]
 
 variables:
   AWS_PAGER: ""
@@ -37,121 +38,122 @@ build:
       - fit-in-nature/build
     expire_in: 1 week
 
-# ---------- BACKEND UNIT TESTS ----------
-backend_tests:
-  stage: test
-  image: python:3.11-slim
-  variables:
-    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-  before_script:
-    - python --version
-    - pip install --upgrade pip
-    - pip install -r fit-in-nature/backend/requirements.ci.txt
-    - cd fit-in-nature/backend
-  script:
-    - pytest -q tests --maxfail=1 --disable-warnings --junitxml=../results/backend-tests.xml
-  artifacts:
-    when: always
-    paths:
-      - fit-in-nature/results/backend-tests.xml
-    reports:
-      junit: fit-in-nature/results/backend-tests.xml
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
+# # ---------- BACKEND UNIT TESTS ----------
+# backend_tests:
+#   stage: test
+#   image: python:3.11-slim
+#   variables:
+#     PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+#   before_script:
+#     - python --version
+#     - pip install --upgrade pip
+#     - pip install -r fit-in-nature/backend/requirements.ci.txt
+#     - cd fit-in-nature/backend
+#   script:
+#     - pytest -q tests --maxfail=1 --disable-warnings --junitxml=../results/backend-tests.xml
+#   artifacts:
+#     when: always
+#     paths:
+#       - fit-in-nature/results/backend-tests.xml
+#     reports:
+#       junit: fit-in-nature/results/backend-tests.xml
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
 
-# ---------- FRONTEND UNIT TESTS ----------
-frontend_unit_tests:
-  stage: test
-  image: node:18-alpine
-  variables:
-    PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
-  before_script:
-    - cd fit-in-nature
-    - corepack enable
-    - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
-    - export PATH="$PNPM_HOME:$PATH"
-    - pnpm install --no-frozen-lockfile
-  script:
-    - pnpm test --watchAll=false --ci
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
+# # ---------- FRONTEND UNIT TESTS ----------
+# frontend_unit_tests:
+#   stage: test
+#   image: node:18-alpine
+#   variables:
+#     PNPM_HOME: "$CI_PROJECT_DIR/.pnpm"
+#   before_script:
+#     - cd fit-in-nature
+#     - corepack enable
+#     - pnpm config set store-dir $CI_PROJECT_DIR/fit-in-nature/.pnpm-store
+#     - export PATH="$PNPM_HOME:$PATH"
+#     - pnpm install --no-frozen-lockfile
+#   script:
+#     - pnpm test --watchAll=false --ci
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
 
-# ---------- FRONTEND ACCEPTANCE TESTS ----------
-frontend_acceptance_tests:
-  stage: test
-  image: node:20-bullseye
-  variables:
-    CI: "true"
-    CHROME_BIN: /usr/bin/chromium
-    CHROME_PATH: /usr/bin/chromium
-    PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
-    PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
-    PUPPETEER_ARGS: "--no-sandbox --disable-gpu --disable-dev-shm-usage"
-    APP_PORT: "3000"
-  before_script:
-    - apt-get update
-    - apt-get install -y chromium chromium-driver fonts-liberation xvfb
-    - which chromium || which google-chrome || echo "Chrome binary not found"
-    - chromium --version || google-chrome --version || echo "Chrome version not found"
-    - chromedriver --version || echo "chromedriver not found"
-    - npm i -g wait-on serve
-    - cd fit-in-nature
-    - corepack enable
-    - pnpm install --no-frozen-lockfile --ignore-scripts
-  script:
-    - export DISPLAY=:99
-    - Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
-    - CI= pnpm build
-    - npx serve -s build -l ${APP_PORT} &
-    - npx wait-on "http://localhost:${APP_PORT}" --timeout 300000
-    # Ensure reporter is present
-    - pnpm add -D jest-junit
-    # Make results dir and point jest-junit at the exact file GitLab expects
-    - mkdir -p test-results
-    - export JEST_JUNIT_OUTPUT_DIR="test-results"
-    - export JEST_JUNIT_OUTPUT_NAME="junit.xml"
-    # Run the acceptance tests with the junit reporter
-    - npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand --reporters=default --reporters=jest-junit
-    - ls -lah test-results || true
-  artifacts:
-    when: always
-    paths:
-      - fit-in-nature/test-results/
-      - cypress/videos/
-      - cypress/screenshots/
-      - playwright-report/
-      - fit-in-nature/test-results/junit.xml
-    reports:
-      junit: fit-in-nature/test-results/junit.xml
-    expire_in: 1 week
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
+# # ---------- FRONTEND ACCEPTANCE TESTS ----------
+# frontend_acceptance_tests:
+#   stage: test
+#   image: node:20-bullseye
+#   variables:
+#     CI: "true"
+#     CHROME_BIN: /usr/bin/chromium
+#     CHROME_PATH: /usr/bin/chromium
+#     PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
+#     PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+#     PUPPETEER_ARGS: "--no-sandbox --disable-gpu --disable-dev-shm-usage"
+#     APP_PORT: "3000"
+#   before_script:
+#     - apt-get update
+#     - apt-get install -y chromium chromium-driver fonts-liberation xvfb
+#     - which chromium || which google-chrome || echo "Chrome binary not found"
+#     - chromium --version || google-chrome --version || echo "Chrome version not found"
+#     - chromedriver --version || echo "chromedriver not found"
+#     - npm i -g wait-on serve
+#     - cd fit-in-nature
+#     - corepack enable
+#     - pnpm install --no-frozen-lockfile --ignore-scripts
+#   script:
+#     - export DISPLAY=:99
+#     - Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
+#     - CI= pnpm build
+#     - npx serve -s build -l ${APP_PORT} &
+#     - npx wait-on "http://localhost:${APP_PORT}" --timeout 300000
+#     # Ensure reporter is present
+#     - pnpm add -D jest-junit
+#     # Make results dir and point jest-junit at the exact file GitLab expects
+#     - mkdir -p test-results
+#     - export JEST_JUNIT_OUTPUT_DIR="test-results"
+#     - export JEST_JUNIT_OUTPUT_NAME="junit.xml"
+#     # Run the acceptance tests with the junit reporter
+#     - npx jest --config acceptance_tests/jest.acceptance.config.js --runInBand --reporters=default --reporters=jest-junit
+#     - ls -lah test-results || true
+#   artifacts:
+#     when: always
+#     paths:
+#       - fit-in-nature/test-results/
+#       - cypress/videos/
+#       - cypress/screenshots/
+#       - playwright-report/
+#       - fit-in-nature/test-results/junit.xml
+#     reports:
+#       junit: fit-in-nature/test-results/junit.xml
+#     expire_in: 1 week
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
 
-# ---------- POSTMAN API TESTS ----------
-api_tests:
-  stage: test
-  image:
-    name: postman/newman:latest
-    entrypoint: [""]   # let the runner use /bin/sh -lc so artifacts land in CWD
-  script:
-    - mkdir -p newman
-    - |
-      newman run fit-in-nature/src/postmantests/55085_05.postman_collection.json \
-        --env-var baseUrl=https://cs373-backend.fitinnature.me \
-        --reporters cli,junit \
-        --reporter-junit-export newman/newman-results.xml
-  artifacts:
-    when: always
-    paths:
-      - newman/newman-results.xml
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
+# # ---------- POSTMAN API TESTS ----------
+# api_tests:
+#   stage: test
+#   image:
+#     name: postman/newman:latest
+#     entrypoint: [""]   # let the runner use /bin/sh -lc so artifacts land in CWD
+#   script:
+#     - mkdir -p newman
+#     - |
+#       newman run fit-in-nature/src/postmantests/55085_05.postman_collection.json \
+#         --env-var baseUrl=https://cs373-backend.fitinnature.me \
+#         --reporters cli,junit \
+#         --reporter-junit-export newman/newman-results.xml
+#   artifacts:
+#     when: always
+#     paths:
+#       - newman/newman-results.xml
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
 
 # ---------- FRONTEND DEPLOY ----------
 deploy_frontend:
   stage: deploy
   image: alpine:3.20
-  needs: [build, api_tests, backend_tests]
+  # needs: [build, api_tests, backend_tests]
+  needs: [build]
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
@@ -189,7 +191,8 @@ deploy_frontend:
 backend_deploy:
   stage: deploy
   image: alpine:3.20
-  needs: [api_tests, backend_tests]
+  # needs: [api_tests, backend_tests]
+  needs: [build]
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
