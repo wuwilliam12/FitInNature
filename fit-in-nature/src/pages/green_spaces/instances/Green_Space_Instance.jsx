@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import Reviews from '../../components/Reviews';
+import Reviews from '../../components/Reviews/Reviews';
 import ForecastCard from '../../components/ForecastCard';
 import Media from '../../components/Media';
 import TransitRoutes from '../../components/TransitRoutes';

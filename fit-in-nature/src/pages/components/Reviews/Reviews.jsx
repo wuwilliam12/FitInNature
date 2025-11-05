@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 
-import { getReviews } from '../../api/getReviews';
+import { getReviews } from '../../../api/getReviews';
 
-import ReviewForm from './Reviews/ReviewForm'; //fix imports later
-import ReviewSummary from './Reviews/ReviewSummary';
-import ReviewCard from './Reviews/ReviewCard';
+import ReviewForm from './ReviewForm';
+import ReviewSummary from './ReviewSummary';
+import ReviewCard from './ReviewCard';
 
 function Reviews({ targetType, targetId }) {
   const [reviews, setReviews] = useState([]);
