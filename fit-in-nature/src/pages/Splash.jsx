@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import './Universal.css';
 import './Splash.css';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
