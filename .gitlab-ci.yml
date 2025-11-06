@@ -201,7 +201,6 @@ backend_deploy:
     - echo "$EC2_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ec2
     - chmod 600 ~/.ssh/id_ec2
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
-    # define once, locally
     - ': "${SSH_OPTS:="-i ~/.ssh/id_ec2 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 -o ConnectTimeout=30 -o StrictHostKeyChecking=no"}"'
     - export SSH_OPTS
   script: |
@@ -210,14 +209,14 @@ backend_deploy:
     REMOTE_BACKEND="$REMOTE_ROOT/backend"
 
     echo "[CI] Sync backend (keep instance/)"
-    ssh ${SSH_OPTS-} "$EC2_HOST" '
-      set -euo pipefail
-      ROOT="'"$REMOTE_ROOT"'"; APP="'"$REMOTE_BACKEND"'"
-      mkdir -p "$ROOT"; sudo chown -R ubuntu:ubuntu "$ROOT" || true
-      if [ -d "$APP/instance" ]; then mv "$APP/instance" "$ROOT/__instance_keep"; fi
-      rm -rf "$APP"; mkdir -p "$APP"
-      if [ -d "$ROOT/__instance_keep" ]; then mv "$ROOT/__instance_keep" "$APP/instance"; fi
-    '
+    ssh ${SSH_OPTS-} "$EC2_HOST" bash -seu <<'REMOTE1'
+    set -euo pipefail
+    ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"; APP="$ROOT/backend"
+    mkdir -p "$ROOT"; sudo chown -R ubuntu:ubuntu "$ROOT" || true
+    if [ -d "$APP/instance" ]; then mv "$APP/instance" "$ROOT/__instance_keep"; fi
+    rm -rf "$APP"; mkdir -p "$APP"
+    if [ -d "$ROOT/__instance_keep" ]; then mv "$ROOT/__instance_keep" "$APP/instance"; fi
+    REMOTE1
 
     rsync -az --delete \
       --exclude '.venv/' \
@@ -226,38 +225,37 @@ backend_deploy:
       -e "ssh ${SSH_OPTS-}" \
       fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
 
-    echo "[CI] Install deps, migrate/seed, start gunicorn:8081, health check — single SSH session"
-    ssh ${SSH_OPTS-} "$EC2_HOST" '
-      set -euo pipefail
-      APP="'"$REMOTE_BACKEND"'"
-      cd "$APP"
+    echo "[CI] Install deps, migrate/seed, restart service, health check"
+    ssh ${SSH_OPTS-} "$EC2_HOST" bash -seu <<'REMOTE2'
+    set -euo pipefail
+    APP="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
+    cd "$APP"
 
-      # venv + deps
-      if [ ! -d .venv ]; then python3 -m venv .venv; fi
-      . .venv/bin/activate
-      pip install --upgrade pip
-      pip install -r requirements.ci.txt
+    # venv + deps
+    if [ ! -d .venv ]; then python3 -m venv .venv; fi
+    . .venv/bin/activate
+    pip install --upgrade pip
+    pip install -r requirements.ci.txt
 
-      # run migrations + seed using SQLite (unset DATABASE_URL)
-      unset DATABASE_URL
-      export FLASK_APP=app:create_app
-      python -m flask db upgrade
-      python -m app.seed || true
+    # use SQLite for migrations/seed (unset DATABASE_URL)
+    unset DATABASE_URL
+    export FLASK_APP=app:create_app
+    python -m flask db upgrade
+    python -m app.seed || true
 
-      # since we are already on the remote, DON'T call ssh again:
-      sudo systemctl restart fitin-backend
+    # restart systemd service (runs with MySQL env from /etc/fitin-backend.env)
+    sudo systemctl restart fitin-backend
 
-      # quick health check
-      for i in $(seq 1 30); do
-        code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/api/ || true)
-        if [ "$code" = "200" ]; then
-          echo "APP UP (code=$code)"
-          exit 0
-        fi
-        sleep 2
-      done
-      echo "Health check failed after retries" >&2
-      echo "---- last 80 lines of gunicorn log ----"
-      sudo journalctl -u fitin-backend -n 80 --no-pager || true
-      exit 1
-    '
+    # health check
+    for i in $(seq 1 30); do
+      code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/api/ || true)
+      if [ "$code" = "200" ]; then
+        echo "APP UP (code=$code)"
+        exit 0
+      fi
+      sleep 2
+    done
+    echo "Health check failed after retries" >&2
+    sudo journalctl -u fitin-backend -n 120 --no-pager || true
+    exit 1
+    REMOTE2
