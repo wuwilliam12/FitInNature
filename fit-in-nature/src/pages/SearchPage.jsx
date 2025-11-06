@@ -37,7 +37,7 @@ export default function SearchPage() {
       setQuery(q);
       fetchResults(q);
     }
-  }, [location.search]);
+  }, [location.search, fetchResults]);
 
   // manual search
   const handleSearch = (e) => {

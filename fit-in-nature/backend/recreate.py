@@ -1,8 +1,7 @@
-# backend/recreate.py
 from sqlalchemy import text
 
-from .app import create_app
-from .app.db import db
+from backend.app import create_app
+from backend.app.db import db
 
 LEGACY_TABLES = [
     "visitor_center_green_spaces",

@@ -75,8 +75,11 @@ visitor_center_green_spaces = database.Table(
 
 class GreenSpace(database.Model, TimestampMixin):
     __tablename__ = "green_spaces"
+    __table_args__ = {"sqlite_autoincrement": True}
 
-    id: Mapped[int | None] = mapped_column(Integer, primary_key=True)
+    id: Mapped[int | None] = mapped_column(
+        Integer, primary_key=True, autoincrement=True, nullable=False
+    )
     name: Mapped[str | None] = mapped_column(String(255), index=True, nullable=False)
     parkcode: Mapped[str | None] = mapped_column(String(64), index=True, unique=True)
     latitude: Mapped[str | None] = mapped_column(Text)
@@ -114,8 +117,11 @@ class GreenSpace(database.Model, TimestampMixin):
 
 class VisitorCenter(database.Model, TimestampMixin):
     __tablename__ = "visitor_centers"
+    __table_args__ = {"sqlite_autoincrement": True}
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[int] = mapped_column(
+        Integer, primary_key=True, autoincrement=True, nullable=False
+    )
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     parkcode: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     state: Mapped[str | None] = mapped_column(String(64), index=True)
@@ -151,8 +157,11 @@ class VisitorCenter(database.Model, TimestampMixin):
 
 class ActivityEvent(database.Model, TimestampMixin):
     __tablename__ = "activities_events"
+    __table_args__ = {"sqlite_autoincrement": True}
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[int] = mapped_column(
+        Integer, primary_key=True, autoincrement=True, nullable=False
+    )
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     eventid: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     parkcode: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
