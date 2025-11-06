@@ -11,8 +11,9 @@ from flask import Blueprint, g, jsonify, request, session
 from sqlalchemy import Float, case, cast, func, literal, or_
 from sqlalchemy.orm import selectinload
 
-from . import db
-from .models import ActivityEvent, GreenSpace, Review, VisitorCenter
+from .db import db
+from .models import GreenSpace, VisitorCenter, ActivityEvent
+from sqlalchemy import func
 
 api_bp = Blueprint("api", __name__)
 

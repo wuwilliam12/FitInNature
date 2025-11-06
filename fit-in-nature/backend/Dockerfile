@@ -16,4 +16,4 @@ COPY . .
 EXPOSE 8080
 
 # Run with gunicorn for production
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:8080", "backend.app:app"]
+CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:8080", "app:create_app()"]
