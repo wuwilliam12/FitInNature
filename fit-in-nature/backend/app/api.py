@@ -12,8 +12,7 @@ from sqlalchemy import Float, case, cast, func, literal, or_
 from sqlalchemy.orm import selectinload
 
 from .db import db
-from .models import GreenSpace, VisitorCenter, ActivityEvent
-from sqlalchemy import func
+from .models import GreenSpace, Review, VisitorCenter, ActivityEvent
 
 api_bp = Blueprint("api", __name__)
 

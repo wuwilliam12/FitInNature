@@ -196,89 +196,71 @@ backend_deploy:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
-    - apk add --no-cache openssh-client curl rsync
+    - apk add --no-cache openssh-client curl rsync python3 py3-pip
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - echo "$EC2_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ec2
     - chmod 600 ~/.ssh/id_ec2
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
-  script:
-    - |
-      REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
-      REMOTE_BACKEND="$REMOTE_ROOT/backend"
+  script: |
+    REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
+    REMOTE_BACKEND="$REMOTE_ROOT/backend"
 
-      echo "[CI] Show local tree so paths are obvious:"
-      pwd && ls -la && echo && ls -la fit-in-nature && echo && ls -la fit-in-nature/backend
-
-      echo "[CI] Remote prep: keep instance/, remove the rest..."
-      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_PREP'
+    echo "[CI] Sync backend (keep instance/)"
+    ssh -i ~/.ssh/id_ec2 "$EC2_HOST" '
       set -euo pipefail
-      REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
-      REMOTE_BACKEND="$REMOTE_ROOT/backend"
-      sudo mkdir -p "$REMOTE_ROOT"
-      sudo chown -R ubuntu:ubuntu "$REMOTE_ROOT" || true
-
-      TMP_BKP="$REMOTE_ROOT/_instance_backup_$$"
-      if [ -d "$REMOTE_BACKEND/instance" ]; then
-        echo "[EC2] Preserving backend/instance -> $TMP_BKP"
-        mkdir -p "$TMP_BKP"
-        mv "$REMOTE_BACKEND/instance" "$TMP_BKP/instance"
+      mkdir -p '"$REMOTE_ROOT"'
+      sudo chown -R ubuntu:ubuntu '"$REMOTE_ROOT"' || true
+      if [ -d '"$REMOTE_BACKEND"'/instance ]; then
+        mv '"$REMOTE_BACKEND"'/instance '"$REMOTE_ROOT"'/__instance_keep
       fi
-
-      echo "[EC2] Removing old backend tree..."
-      rm -rf "$REMOTE_BACKEND" || true
-      mkdir -p "$REMOTE_BACKEND"
-
-      if [ -d "$TMP_BKP/instance" ]; then
-        echo "[EC2] Restoring instance/"
-        mv "$TMP_BKP/instance" "$REMOTE_BACKEND/instance"
-        rmdir "$TMP_BKP" || true
+      rm -rf '"$REMOTE_BACKEND"'
+      mkdir -p '"$REMOTE_BACKEND"'
+      if [ -d '"$REMOTE_ROOT"'/__instance_keep ]; then
+        mv '"$REMOTE_ROOT"'/__instance_keep '"$REMOTE_BACKEND"'/instance
       fi
+    '
 
-      sudo find "$REMOTE_ROOT" -type d -name "__pycache__" -prune -exec rm -rf {} + || true
-      REMOTE_PREP
+    rsync -az --delete \
+      --exclude '.venv/' \
+      --exclude '**/__pycache__/**' \
+      --exclude 'instance/**' \
+      -e "ssh -i ~/.ssh/id_ec2" \
+      fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
 
-      echo "[CI] Rsync fit-in-nature/backend -> $REMOTE_BACKEND"
-      # 🔧 Correct source path below
-      rsync -az --delete \
-        --exclude '.venv/' \
-        --exclude '**/__pycache__/**' \
-        --exclude 'instance/**' \
-        -e "ssh -i ~/.ssh/id_ec2" \
-        fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
-
-      echo "[CI] Build & run on EC2…"
-      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_CMDS'
+    echo "[CI] Install deps, migrate/seed, restart Gunicorn on 8081 (background)"
+    ssh -i ~/.ssh/id_ec2 "$EC2_HOST" '
       set -euo pipefail
-      APP="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
+      APP='"$REMOTE_BACKEND"'
       cd "$APP"
 
-      [ -f Dockerfile ] || { echo "[EC2] ERROR: Dockerfile not found in $APP"; ls -la; exit 1; }
+      # python venv
+      if [ ! -d .venv ]; then python3 -m venv .venv; fi
+      . .venv/bin/activate
+      pip install --upgrade pip
+      pip install -r requirements.ci.txt
 
-      if ! command -v docker >/dev/null 2>&1; then
-        sudo apt-get update -y && sudo apt-get install -y docker.io
-        sudo systemctl enable --now docker
-      fi
+      # ensure we use sqlite (no RDS)
+      unset DATABASE_URL
+      export FLASK_APP=app:create_app
 
-      sudo docker rm -f backend || true
-      sudo docker build --no-cache -t backend "$APP"
+      # migrations + (idempotent) seed
+      python -m flask db upgrade
+      python -m app.seed || true
 
-      sudo docker run --rm --network=host \
-        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
-        backend python3 recreate.py
+      # stop any old gunicorn and start new one in background
+      pkill -f "gunicorn.*8081" || true
+      nohup .venv/bin/gunicorn --workers 2 --bind 0.0.0.0:8081 "app:create_app()" \
+        > ~/gunicorn-8081.log 2>&1 &
+    '
 
-      sudo docker run --rm --network=host \
-        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
-        backend python3 -m app.seed
-
-      sudo docker run -d --name backend --restart unless-stopped \
-        --network=host \
-        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
-        backend
-
+    echo "[CI] Health check (8081 -> /api/)"
+    ssh -i ~/.ssh/id_ec2 "$EC2_HOST" '
+      set -e
       for i in $(seq 1 30); do
-        code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
-        [ "$code" = "200" ] && echo "APP UP" && break
-        sleep 1
+        code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/api/ || true)
+        [ "$code" = "200" ] && echo "OK: $code" && exit 0
+        sleep 2
       done
-      curl -sS http://localhost:8080/api/ || true; echo
-      REMOTE_CMDS
+      echo "Health check failed" >&2
+      exit 1
+    '
