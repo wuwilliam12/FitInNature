@@ -246,6 +246,7 @@ backend_deploy:
       export FLASK_APP=app:create_app
       python -m flask db upgrade
       python -m app.seed || true
+      ssh $SSH_OPTS "$EC2_HOST" "sudo systemctl restart fitin-backend && curl -sfS http://127.0.0.1:8081/api/ >/dev/null"
 
       # rotate any old process, start new one
       pkill -f "gunicorn.*8081" || true
