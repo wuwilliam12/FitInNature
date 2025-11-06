@@ -201,36 +201,33 @@ backend_deploy:
     - echo "$EC2_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ec2
     - chmod 600 ~/.ssh/id_ec2
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
-    # wrapper to add robust ssh options everywhere
-    - export SSH_OPTS='-i ~/.ssh/id_ec2 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 -o ConnectTimeout=30 -o StrictHostKeyChecking=no'
+    # define once, locally
+    - ': "${SSH_OPTS:="-i ~/.ssh/id_ec2 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 -o ConnectTimeout=30 -o StrictHostKeyChecking=no"}"'
+    - export SSH_OPTS
   script: |
+    set -euo pipefail
     REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
     REMOTE_BACKEND="$REMOTE_ROOT/backend"
 
     echo "[CI] Sync backend (keep instance/)"
-    ssh $SSH_OPTS "$EC2_HOST" '
+    ssh ${SSH_OPTS-} "$EC2_HOST" '
       set -euo pipefail
       ROOT="'"$REMOTE_ROOT"'"; APP="'"$REMOTE_BACKEND"'"
       mkdir -p "$ROOT"; sudo chown -R ubuntu:ubuntu "$ROOT" || true
-      # preserve instance/
-      if [ -d "$APP/instance" ]; then
-        mv "$APP/instance" "$ROOT/__instance_keep"
-      fi
+      if [ -d "$APP/instance" ]; then mv "$APP/instance" "$ROOT/__instance_keep"; fi
       rm -rf "$APP"; mkdir -p "$APP"
-      if [ -d "$ROOT/__instance_keep" ]; then
-        mv "$ROOT/__instance_keep" "$APP/instance"
-      fi
+      if [ -d "$ROOT/__instance_keep" ]; then mv "$ROOT/__instance_keep" "$APP/instance"; fi
     '
 
     rsync -az --delete \
       --exclude '.venv/' \
       --exclude '**/__pycache__/**' \
       --exclude 'instance/**' \
-      -e "ssh $SSH_OPTS" \
+      -e "ssh ${SSH_OPTS-}" \
       fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
 
     echo "[CI] Install deps, migrate/seed, start gunicorn:8081, health check — single SSH session"
-    ssh $SSH_OPTS "$EC2_HOST" '
+    ssh ${SSH_OPTS-} "$EC2_HOST" '
       set -euo pipefail
       APP="'"$REMOTE_BACKEND"'"
       cd "$APP"
@@ -246,15 +243,11 @@ backend_deploy:
       export FLASK_APP=app:create_app
       python -m flask db upgrade
       python -m app.seed || true
-      ssh $SSH_OPTS "$EC2_HOST" "sudo systemctl restart fitin-backend && curl -sfS http://127.0.0.1:8081/api/ >/dev/null"
 
-      # rotate any old process, start new one
-      pkill -f "gunicorn.*8081" || true
-      nohup .venv/bin/gunicorn --workers 2 --bind 0.0.0.0:8081 "app:create_app()" \
-        > ~/gunicorn-8081.log 2>&1 &
-      echo $! > ~/gunicorn-8081.pid
+      # since we are already on the remote, DON'T call ssh again:
+      sudo systemctl restart fitin-backend
 
-      # health check /api/ (200)
+      # quick health check
       for i in $(seq 1 30); do
         code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/api/ || true)
         if [ "$code" = "200" ]; then
@@ -265,6 +258,6 @@ backend_deploy:
       done
       echo "Health check failed after retries" >&2
       echo "---- last 80 lines of gunicorn log ----"
-      tail -n 80 ~/gunicorn-8081.log || true
+      sudo journalctl -u fitin-backend -n 80 --no-pager || true
       exit 1
     '
