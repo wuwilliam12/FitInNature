@@ -201,22 +201,24 @@ backend_deploy:
     - echo "$EC2_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ec2
     - chmod 600 ~/.ssh/id_ec2
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
+    # wrapper to add robust ssh options everywhere
+    - export SSH_OPTS='-i ~/.ssh/id_ec2 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 -o ConnectTimeout=30 -o StrictHostKeyChecking=no'
   script: |
     REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
     REMOTE_BACKEND="$REMOTE_ROOT/backend"
 
     echo "[CI] Sync backend (keep instance/)"
-    ssh -i ~/.ssh/id_ec2 "$EC2_HOST" '
+    ssh $SSH_OPTS "$EC2_HOST" '
       set -euo pipefail
-      mkdir -p '"$REMOTE_ROOT"'
-      sudo chown -R ubuntu:ubuntu '"$REMOTE_ROOT"' || true
-      if [ -d '"$REMOTE_BACKEND"'/instance ]; then
-        mv '"$REMOTE_BACKEND"'/instance '"$REMOTE_ROOT"'/__instance_keep
+      ROOT="'"$REMOTE_ROOT"'"; APP="'"$REMOTE_BACKEND"'"
+      mkdir -p "$ROOT"; sudo chown -R ubuntu:ubuntu "$ROOT" || true
+      # preserve instance/
+      if [ -d "$APP/instance" ]; then
+        mv "$APP/instance" "$ROOT/__instance_keep"
       fi
-      rm -rf '"$REMOTE_BACKEND"'
-      mkdir -p '"$REMOTE_BACKEND"'
-      if [ -d '"$REMOTE_ROOT"'/__instance_keep ]; then
-        mv '"$REMOTE_ROOT"'/__instance_keep '"$REMOTE_BACKEND"'/instance
+      rm -rf "$APP"; mkdir -p "$APP"
+      if [ -d "$ROOT/__instance_keep" ]; then
+        mv "$ROOT/__instance_keep" "$APP/instance"
       fi
     '
 
@@ -224,43 +226,44 @@ backend_deploy:
       --exclude '.venv/' \
       --exclude '**/__pycache__/**' \
       --exclude 'instance/**' \
-      -e "ssh -i ~/.ssh/id_ec2" \
+      -e "ssh $SSH_OPTS" \
       fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
 
-    echo "[CI] Install deps, migrate/seed, restart Gunicorn on 8081 (background)"
-    ssh -i ~/.ssh/id_ec2 "$EC2_HOST" '
+    echo "[CI] Install deps, migrate/seed, start gunicorn:8081, health check — single SSH session"
+    ssh $SSH_OPTS "$EC2_HOST" '
       set -euo pipefail
-      APP='"$REMOTE_BACKEND"'
+      APP="'"$REMOTE_BACKEND"'"
       cd "$APP"
 
-      # python venv
+      # venv + deps
       if [ ! -d .venv ]; then python3 -m venv .venv; fi
       . .venv/bin/activate
       pip install --upgrade pip
       pip install -r requirements.ci.txt
 
-      # ensure we use sqlite (no RDS)
+      # run migrations + seed using SQLite (unset DATABASE_URL)
       unset DATABASE_URL
       export FLASK_APP=app:create_app
-
-      # migrations + (idempotent) seed
       python -m flask db upgrade
       python -m app.seed || true
 
-      # stop any old gunicorn and start new one in background
+      # rotate any old process, start new one
       pkill -f "gunicorn.*8081" || true
       nohup .venv/bin/gunicorn --workers 2 --bind 0.0.0.0:8081 "app:create_app()" \
         > ~/gunicorn-8081.log 2>&1 &
-    '
+      echo $! > ~/gunicorn-8081.pid
 
-    echo "[CI] Health check (8081 -> /api/)"
-    ssh -i ~/.ssh/id_ec2 "$EC2_HOST" '
-      set -e
+      # health check /api/ (200)
       for i in $(seq 1 30); do
         code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/api/ || true)
-        [ "$code" = "200" ] && echo "OK: $code" && exit 0
+        if [ "$code" = "200" ]; then
+          echo "APP UP (code=$code)"
+          exit 0
+        fi
         sleep 2
       done
-      echo "Health check failed" >&2
+      echo "Health check failed after retries" >&2
+      echo "---- last 80 lines of gunicorn log ----"
+      tail -n 80 ~/gunicorn-8081.log || true
       exit 1
     '
