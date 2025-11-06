@@ -1,5 +1,6 @@
 // TODO check code
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BASE_URL } from '../api/config';
 
 /* ---------- helpers ---------- */
 function stableStringify(obj) {
@@ -45,11 +46,6 @@ export function useLoader({ model, extra = {} }) {
 
   useEffect(() => {
     setLoading(true);
-
-    const baseUrl =
-      process.env.NODE_ENV === 'production'
-        ? 'https://cs373-backend.fitinnature.me'
-        : 'http://localhost:8080';
 
     const controller = new AbortController();
 
@@ -110,7 +106,7 @@ export function useLoader({ model, extra = {} }) {
           }
         }
 
-        const res = await fetch(`${baseUrl}/api/${model}?${qs}`, {
+        const res = await fetch(`${BASE_URL}/api/${model}?${qs}`, {
           signal: controller.signal,
           redirect: 'manual',
         });
