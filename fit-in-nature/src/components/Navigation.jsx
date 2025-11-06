@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './Navigation.css';
 
 import { Link } from 'react-router-dom';
@@ -6,6 +6,15 @@ import { useUser } from '../contexts/UserContext';
 
 function Navigation() {
   const { user } = useUser();
+  const [query, setQuery] = useState('');
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (trimmed) {
+      window.location.href = `/search?q=${encodeURIComponent(trimmed)}`;
+    }
+  };
 
   return (
     <>
@@ -60,6 +69,22 @@ function Navigation() {
                 <Link className="nav-link" to="/models/activities_events">
                   Activities/Events
                 </Link>
+              </li>
+
+              {/* Search bar (links to general serach page) */}
+              <li className="nav-item">
+                <form onSubmit={handleSearch} className="d-flex mt-2">
+                  <input
+                    type="text"
+                    className="form-control me-2"
+                    placeholder="Search website..."
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  <button type="submit" className="btn btn-success" style={{ display: 'none' }}>
+                    Search
+                  </button>
+                </form>
               </li>
 
               {/* Profile */}
