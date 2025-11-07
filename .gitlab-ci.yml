@@ -210,7 +210,8 @@ backend_deploy:
       pwd && ls -la && echo && ls -la fit-in-nature && echo && ls -la fit-in-nature/backend
 
       echo "[CI] Remote prep: keep instance/, remove the rest..."
-      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_PREP'
+      # NOTE: -nT avoids interactive stdin/tty that can keep SSH open
+      timeout 900s ssh -nT -i ~/.ssh/id_ec2 "$EC2_HOST" <<'REMOTE_PREP'
       set -euo pipefail
       REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
       REMOTE_BACKEND="$REMOTE_ROOT/backend"
@@ -238,16 +239,15 @@ backend_deploy:
       REMOTE_PREP
 
       echo "[CI] Rsync fit-in-nature/backend -> $REMOTE_BACKEND"
-      # 🔧 Correct source path below
       rsync -az --delete \
         --exclude '.venv/' \
         --exclude '**/__pycache__/**' \
         --exclude 'instance/**' \
-        -e "ssh -i ~/.ssh/id_ec2" \
+        -e "ssh -i ~/.ssh/id_ec2 -o BatchMode=yes -o StrictHostKeyChecking=yes" \
         fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
 
       echo "[CI] Build & run on EC2…"
-      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_CMDS'
+      timeout 1800s ssh -nT -i ~/.ssh/id_ec2 "$EC2_HOST" <<'REMOTE_CMDS'
       set -euo pipefail
       APP="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
       cd "$APP"
@@ -262,23 +262,32 @@ backend_deploy:
       sudo docker rm -f backend || true
       sudo docker build --no-cache -t backend "$APP"
 
+      # DB recreate and seed (as before)
       sudo docker run --rm --network=host \
-        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
+        -e DATABASE_URL="$DATABASE_URL" \
         backend python3 recreate.py
 
       sudo docker run --rm --network=host \
-        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
+        -e DATABASE_URL="$DATABASE_URL" \
         backend python3 -m app.seed
 
+      # Run detached
       sudo docker run -d --name backend --restart unless-stopped \
         --network=host \
-        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
+        -e DATABASE_URL="$DATABASE_URL" \
         backend
 
-      for i in $(seq 1 30); do
-        code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
-        [ "$code" = "200" ] && echo "APP UP" && break
-        sleep 1
+      # Health check with strict timeouts so we never hang
+      for i in $(seq 1 60); do
+        code=$(curl --connect-timeout 2 --max-time 3 -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
+        if [ "$code" = "200" ]; then
+          echo "APP UP"
+          exit 0
+        fi
+        sleep 2
       done
-      curl -sS http://localhost:8080/api/ || true; echo
+
+      echo "Service did not become healthy in time" >&2
+      sudo docker logs --tail=200 backend >&2 || true
+      exit 1
       REMOTE_CMDS
