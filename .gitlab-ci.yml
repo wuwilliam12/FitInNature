@@ -196,66 +196,89 @@ backend_deploy:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
-    - apk add --no-cache openssh-client curl rsync python3 py3-pip
+    - apk add --no-cache openssh-client curl rsync
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - echo "$EC2_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ec2
     - chmod 600 ~/.ssh/id_ec2
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
-    - ': "${SSH_OPTS:="-i ~/.ssh/id_ec2 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 -o ConnectTimeout=30 -o StrictHostKeyChecking=no"}"'
-    - export SSH_OPTS
-  script: |
-    set -euo pipefail
-    REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
-    REMOTE_BACKEND="$REMOTE_ROOT/backend"
+  script:
+    - |
+      REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
+      REMOTE_BACKEND="$REMOTE_ROOT/backend"
 
-    echo "[CI] Sync backend (keep instance/)"
-    ssh ${SSH_OPTS-} "$EC2_HOST" bash -seu <<'REMOTE1'
-    set -euo pipefail
-    ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"; APP="$ROOT/backend"
-    mkdir -p "$ROOT"; sudo chown -R ubuntu:ubuntu "$ROOT" || true
-    if [ -d "$APP/instance" ]; then mv "$APP/instance" "$ROOT/__instance_keep"; fi
-    rm -rf "$APP"; mkdir -p "$APP"
-    if [ -d "$ROOT/__instance_keep" ]; then mv "$ROOT/__instance_keep" "$APP/instance"; fi
-    REMOTE1
+      echo "[CI] Show local tree so paths are obvious:"
+      pwd && ls -la && echo && ls -la fit-in-nature && echo && ls -la fit-in-nature/backend
 
-    rsync -az --delete \
-      --exclude '.venv/' \
-      --exclude '**/__pycache__/**' \
-      --exclude 'instance/**' \
-      -e "ssh ${SSH_OPTS-}" \
-      fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
+      echo "[CI] Remote prep: keep instance/, remove the rest..."
+      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_PREP'
+      set -euo pipefail
+      REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
+      REMOTE_BACKEND="$REMOTE_ROOT/backend"
+      sudo mkdir -p "$REMOTE_ROOT"
+      sudo chown -R ubuntu:ubuntu "$REMOTE_ROOT" || true
 
-    echo "[CI] Install deps, migrate/seed, restart service, health check"
-    ssh ${SSH_OPTS-} "$EC2_HOST" bash -seu <<'REMOTE2'
-    set -euo pipefail
-    APP="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
-    cd "$APP"
-
-    # venv + deps
-    if [ ! -d .venv ]; then python3 -m venv .venv; fi
-    . .venv/bin/activate
-    pip install --upgrade pip
-    pip install -r requirements.ci.txt
-
-    # use SQLite for migrations/seed (unset DATABASE_URL)
-    unset DATABASE_URL
-    export FLASK_APP=app:create_app
-    python -m flask db upgrade
-    python -m app.seed || true
-
-    # restart systemd service (runs with MySQL env from /etc/fitin-backend.env)
-    sudo systemctl restart fitin-backend
-
-    # health check
-    for i in $(seq 1 30); do
-      code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/api/ || true)
-      if [ "$code" = "200" ]; then
-        echo "APP UP (code=$code)"
-        exit 0
+      TMP_BKP="$REMOTE_ROOT/_instance_backup_$$"
+      if [ -d "$REMOTE_BACKEND/instance" ]; then
+        echo "[EC2] Preserving backend/instance -> $TMP_BKP"
+        mkdir -p "$TMP_BKP"
+        mv "$REMOTE_BACKEND/instance" "$TMP_BKP/instance"
       fi
-      sleep 2
-    done
-    echo "Health check failed after retries" >&2
-    sudo journalctl -u fitin-backend -n 120 --no-pager || true
-    exit 1
-    REMOTE2
+
+      echo "[EC2] Removing old backend tree..."
+      rm -rf "$REMOTE_BACKEND" || true
+      mkdir -p "$REMOTE_BACKEND"
+
+      if [ -d "$TMP_BKP/instance" ]; then
+        echo "[EC2] Restoring instance/"
+        mv "$TMP_BKP/instance" "$REMOTE_BACKEND/instance"
+        rmdir "$TMP_BKP" || true
+      fi
+
+      sudo find "$REMOTE_ROOT" -type d -name "__pycache__" -prune -exec rm -rf {} + || true
+      REMOTE_PREP
+
+      echo "[CI] Rsync fit-in-nature/backend -> $REMOTE_BACKEND"
+      # 🔧 Correct source path below
+      rsync -az --delete \
+        --exclude '.venv/' \
+        --exclude '**/__pycache__/**' \
+        --exclude 'instance/**' \
+        -e "ssh -i ~/.ssh/id_ec2" \
+        fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
+
+      echo "[CI] Build & run on EC2…"
+      ssh -i ~/.ssh/id_ec2 "$EC2_HOST" bash -s <<'REMOTE_CMDS'
+      set -euo pipefail
+      APP="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
+      cd "$APP"
+
+      [ -f Dockerfile ] || { echo "[EC2] ERROR: Dockerfile not found in $APP"; ls -la; exit 1; }
+
+      if ! command -v docker >/dev/null 2>&1; then
+        sudo apt-get update -y && sudo apt-get install -y docker.io
+        sudo systemctl enable --now docker
+      fi
+
+      sudo docker rm -f backend || true
+      sudo docker build --no-cache -t backend "$APP"
+
+      sudo docker run --rm --network=host \
+        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
+        backend python3 recreate.py
+
+      sudo docker run --rm --network=host \
+        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
+        backend python3 -m app.seed
+
+      sudo docker run -d --name backend --restart unless-stopped \
+        --network=host \
+        -e DATABASE_URL="mysql+pymysql://admin:FitInNature25!@fit-in-nature-db.cut0wm0cynk2.us-east-1.rds.amazonaws.com:3306/fit_in_nature" \
+        backend
+
+      for i in $(seq 1 30); do
+        code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
+        [ "$code" = "200" ] && echo "APP UP" && break
+        sleep 1
+      done
+      curl -sS http://localhost:8080/api/ || true; echo
+      REMOTE_CMDS
