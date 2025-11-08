@@ -1,5 +1,5 @@
 import React from 'react';
-import './App.css';
+import './App.scss';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useEffect, useState, createContext } from 'react';
 import { Navigate } from 'react-router-dom';
@@ -25,6 +25,7 @@ import LoginPage from './pages/Profile/Login';
 import SignUpPage from './pages/Profile/SignUp';
 
 import { UserProvider } from './contexts/UserContext';
+import { BASE_URL } from './api/config';
 
 export const GreenSpacesContext = createContext();
 export const ActivitiesEventsContext = createContext();
@@ -44,11 +45,7 @@ function App() {
   useEffect(() => {
     const fetchGreenSpaces = async () => {
       try {
-        const baseUrl =
-          process.env.NODE_ENV === 'production'
-            ? 'https://cs373-backend.fitinnature.me'
-            : 'http://localhost:8080';
-        const url = `${baseUrl}/api/green-spaces?page=1&per_page=500`;
+        const url = `${BASE_URL}/api/green-spaces?page=1&per_page=500`;
         const res = await fetch(url);
         const json = await res.json();
 
@@ -79,11 +76,7 @@ function App() {
   useEffect(() => {
     const fetchActivitiesEvents = async () => {
       try {
-        const baseUrl =
-          process.env.NODE_ENV === 'production'
-            ? 'https://cs373-backend.fitinnature.me'
-            : 'http://localhost:8080';
-        const url = `${baseUrl}/api/activities-events?page=1&per_page=1000`;
+        const url = `${BASE_URL}/api/activities-events?page=1&per_page=1000`;
         const res = await fetch(url);
         const json = await res.json();
 
@@ -110,11 +103,7 @@ function App() {
   useEffect(() => {
     const fetchVisitorCenters = async () => {
       try {
-        const baseUrl =
-          process.env.NODE_ENV === 'production'
-            ? 'https://cs373-backend.fitinnature.me'
-            : 'http://localhost:8080';
-        const url = `${baseUrl}/api/visitor-centers?page=1&per_page=800`;
+        const url = `${BASE_URL}/api/visitor-centers?page=1&per_page=800`;
         const res = await fetch(url);
         const json = await res.json();
 
@@ -187,7 +176,7 @@ function App() {
                         element={<Activity_Event_Instance />}
                       />
 
-                      {/* Protected routes */}
+                      {/* Protected profile routes */}
                       <Route
                         path="/profile"
                         element={
@@ -197,7 +186,7 @@ function App() {
                         }
                       />
 
-                      {/* Unprotected routes */}
+                      {/* Unprotected profile routes */}
                       <Route path="/login" element={<LoginPage />} />
                       <Route path="/signup" element={<SignUpPage />} />
                       <Route path="/forgot_password" element={<ForgotPasswordPage />} />

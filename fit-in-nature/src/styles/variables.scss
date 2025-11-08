@@ -1,0 +1,48 @@
+:root {
+  /* ============
+     Brand Colors
+     ============ */
+  --color-primary: #228b4e;        /* Leaf Green */
+  --color-secondary: #48ace0;      /* Sky Blue */
+  --color-accent-1: #f7d060;       /* Sunlight Yellow */
+  --color-accent-2: #66492b;       /* Earth Brown */
+
+  /* ===================
+     Neutrals & Surfaces
+     =================== */
+  --color-bg-light: #fafaf8;       /* Off White (main background) */
+  --color-bg-muted: #b5cabb;       /* Soft Moss (subtle panels, sections) */
+  --color-bg-dark: #333333;        /* Deep Charcoal (dark mode or footer) */
+
+  --color-text-dark: #333333;      /* Primary text on light backgrounds */
+  --color-text-light: #fafaf8;     /* Text on dark backgrounds */
+  --color-text-muted: #5a5a5a;     /* Secondary text */
+
+  --color-border: #d8e0d5;         /* Subtle divider tone */
+
+  /* ==========================
+     Feedback / Semantic Colors
+     ========================== */
+  --color-success: #2f9e44;        /* Forest Green - success toast */
+  --color-error: #d64545;          /* Brick Red - error toast */
+  --color-warning: #e5b100;        /* Golden Yellow - warning toast */
+  --color-info: #2b8dd8;           /* Sky Blue variant - info toast */
+
+  /* Lighter versions for background blends */
+  --color-success-bg: #e6f4ec;
+  --color-error-bg: #fbe9e9;
+  --color-warning-bg: #fff7e0;
+  --color-info-bg: #e9f4fb;
+
+  /* ===================
+     Elevation / Shadows
+     =================== */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.12);
+
+  /* ==========
+     Typography
+     ========== */
+  --font-family-base: 'Segoe UI', Arial, sans-serif;
+}

@@ -1,3 +1,7 @@
+/* =======================
+   App-wide layout styling
+   ======================= */
+
 .App {
   text-align: center;
 }
@@ -37,8 +41,33 @@
   }
 }
 
+/* Paint the viewport itself */
+html, body, #root {
+  min-height: 100%;
+  background-color: var(--color-bg-light);
+}
 
-/* TODO chech code */
+/* make the viewport stretch */
+html, body, #root { height: 100%; }
+
+/* app-level flex layout */
+.app-shell {
+  min-height: 100vh;          /* full screen */
+  display: flex;
+  flex-direction: column;     /* stack: header/main/footer */
+}
+
+/* main grows to fill leftover space */
+.app-main {
+  flex: 1 0 auto;
+}
+
+/* footer is pushed to bottom by main's flex growth */
+.app-footer {
+  margin-top: auto;
+}
+
+/* TODO check code */
 /* Compact dropdown lists */
 .dropdown-compact .option-list {
   display: block;           /* single column */
