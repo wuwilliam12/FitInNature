@@ -71,9 +71,7 @@ function Navigation() {
   const handleSearch = (e) => {
     e.preventDefault();
     const trimmed = query.trim();
-    if (trimmed) {
-      window.location.href = `/search?q=${encodeURIComponent(trimmed)}`;
-    }
+    window.location.href = `/search?q=${encodeURIComponent(trimmed)}`;
   };
 
   return (

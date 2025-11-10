@@ -29,7 +29,7 @@ export default function SearchPage() {
     }
   };
 
-  // auto-run when coming from Splash (/search?q=foo)
+  // auto-run when coming from Splash/Nav (/search?q=foo)
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const q = params.get('q');
