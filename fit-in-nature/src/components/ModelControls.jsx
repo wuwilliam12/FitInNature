@@ -233,7 +233,7 @@ export default function ModelControls({ m, model, totalLabel }) {
                             name="openToday"
                             className="form-check-input me-1"
                             checked={m.openToday === opt}
-                            onChange={() => m.setToday(opt)}
+                            onChange={() => m.setOpenToday(opt)}
                           />
                           {opt[0].toUpperCase() + opt.slice(1)}
                         </label>

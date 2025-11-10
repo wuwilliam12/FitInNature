@@ -1,8 +1,9 @@
 // TODO check code
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLoader } from './useLoader';
+import { BASE_URL } from '../api/config';
 import { US_STATES } from '../constants';
 
+/* ---------- HELPERS ---------- */
 const signature = (arr) => JSON.stringify(arr);
 
 const loadLocalStorage = (key) => {
@@ -11,6 +12,21 @@ const loadLocalStorage = (key) => {
 const saveLocalStorage = (key, value) => {
   localStorage.setItem(key, JSON.stringify(value));
 };
+
+// Stable stringify (for dependency keys)
+function stableStringify(obj) {
+  if (obj == null || typeof obj !== 'object') return JSON.stringify(obj);
+  if (Array.isArray(obj)) return '[' + obj.map(stableStringify).join(',') + ']';
+  const keys = Object.keys(obj).sort();
+  return '{' + keys.map((k) => JSON.stringify(k) + ':' + stableStringify(obj[k])).join(',') + '}';
+}
+
+// clamp a selected Set to items in allowedList (or fall back to "all")
+function clampSelection(selectedSet = new Set(), allowedList = []) {
+  const allowed = new Set(allowedList);
+  const kept = [...selectedSet].filter((x) => allowed.has(x));
+  return new Set(kept.length ? kept : allowedList);
+}
 
 export function useModel({ model, options = {} }) {
   const localStorageKey = `fin.filters.${model}`;
@@ -21,32 +37,45 @@ export function useModel({ model, options = {} }) {
   const allTypes = useMemo(() => options.types || [], [options.types]);
   const allDesignations = useMemo(() => options.designations || [], [options.designations]);
 
+  const perPage = 15;
+  const initSP = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+  const initPage = Math.max(1, parseInt(initSP.get('page') || '1', 10) || 1);
+  const initZip = localStorage.getItem('userZip') || initSP.get('zip') || '78705';
+  const initSort = (initSP.get('sort') || stored?.sort || 'proximity').toLowerCase();
+  const initOrder = (initSP.get('order') || stored?.order || 'asc').toLowerCase();
+  const initCost =
+    model === 'visitor-centers' ? '' : (initSP.get('cost') || stored?.cost || 'all').toLowerCase();
+  const initOpenToday =
+    model === 'activities-events'
+      ? ''
+      : (initSP.get('open_today') || stored?.openToday || 'either').toLowerCase();
+  const initContacts =
+    model !== 'visitor-centers'
+      ? ''
+      : (initSP.get('contacts') || stored?.contacts || 'all').toLowerCase();
+
   const [searchTerm, setSearchTerm] = useState('');
-  const [zip, setZip] = useState(localStorage.getItem('userZip') || '78705');
-  const [sort, setSort] = useState(stored?.sort || 'proximity');
-  const [order, setOrder] = useState(stored?.order || 'asc');
-  const [cost, setCost] = useState(stored?.cost ?? (model !== 'visitor-centers' ? 'all' : ''));
-  const [openToday, setOpenToday] = useState(
-    stored?.openToday ?? (model !== 'activities-events' ? 'either' : '')
-  );
-  const [contacts, setContacts] = useState(
-    stored?.contacts ?? (model === 'visitor-centers' ? 'all' : '')
-  );
+  const [zip, setZip] = useState(initZip);
+  const [sort, setSort] = useState(initSort);
+  const [order, setOrder] = useState(initOrder);
+  const [cost, setCost] = useState(initCost);
+  const [openToday, setOpenToday] = useState(initOpenToday);
+  const [contacts, setContacts] = useState(initContacts);
 
   const [selectedStates, setSelectedStates] = useState(
-    new Set(stored?.states?.length > 0 ? stored.states : allStates)
+    new Set((stored?.states?.length ? stored.states : allStates) || [])
   );
   const [selectedAmenities, setSelectedAmenities] = useState(
-    new Set(stored?.amenities?.length > 0 ? stored.amenities : allAmenities)
+    new Set((stored?.amenities?.length ? stored.amenities : allAmenities) || [])
   );
   const [selectedTypes, setSelectedTypes] = useState(
-    new Set(stored?.types?.length > 0 ? stored.types : allTypes)
+    new Set((stored?.types?.length ? stored.types : allTypes) || [])
   );
   const [selectedDesignations, setSelectedDesignations] = useState(
-    new Set(stored?.designations?.length > 0 ? stored.designations : allDesignations)
+    new Set((stored?.designations?.length ? stored.designations : allDesignations) || [])
   );
 
-  // reconcile when lists change
+  // reconcile when option catalogs change
   const prevSigs = useRef({
     s: signature(allStates),
     a: signature(allAmenities),
@@ -54,120 +83,91 @@ export function useModel({ model, options = {} }) {
     d: signature(allDesignations),
   });
 
-  function clampSelection(selectedSet = new Set(), allowedList = []) {
-    const allowed = new Set(allowedList);
-    const kept = [...selectedSet].filter((x) => allowed.has(x));
-    return new Set(kept.length ? kept : allowedList);
-  }
+  useEffect(() => {
+    const s = signature(allStates);
+    if (prevSigs.current.s !== s) {
+      setSelectedStates((prev) => clampSelection(prev, allStates));
+      prevSigs.current.s = s;
+    }
+  }, [allStates]);
+
+  useEffect(() => {
+    const a = signature(allAmenities);
+    if (prevSigs.current.a !== a) {
+      setSelectedAmenities((prev) => clampSelection(prev, allAmenities));
+      prevSigs.current.a = a;
+    }
+  }, [allAmenities]);
+
+  useEffect(() => {
+    const t = signature(allTypes);
+    if (prevSigs.current.t !== t) {
+      setSelectedTypes((prev) => clampSelection(prev, allTypes));
+      prevSigs.current.t = t;
+    }
+  }, [allTypes]);
+
+  useEffect(() => {
+    const d = signature(allDesignations);
+    if (prevSigs.current.d !== d) {
+      setSelectedDesignations((prev) => clampSelection(prev, allDesignations));
+      prevSigs.current.d = d;
+    }
+  }, [allDesignations]);
+
+  // derived “effective” selections
   const selectedStatesEffective = useMemo(
     () => clampSelection(selectedStates, allStates),
     [selectedStates, allStates]
   );
-
   const selectedAmenitiesEffective = useMemo(
     () => clampSelection(selectedAmenities, allAmenities),
     [selectedAmenities, allAmenities]
   );
-
   const selectedTypesEffective = useMemo(
     () => clampSelection(selectedTypes, allTypes),
     [selectedTypes, allTypes]
   );
-
   const selectedDesignationsEffective = useMemo(
     () => clampSelection(selectedDesignations, allDesignations),
     [selectedDesignations, allDesignations]
   );
 
-  useEffect(() => {
-    const s = signature(allStates);
-    if (prevSigs.current.s !== s) {
-      const allowed = new Set(allStates);
-      selectedStatesEffective((prev) => {
-        const keep = Array.from(prev).filter((x) => allowed.has(x));
-        return new Set(keep.length ? keep : allStates);
-      });
-      prevSigs.current.s = s;
-    }
-  }, [allStates, selectedStatesEffective]);
-
-  useEffect(() => {
-    const a = signature(allAmenities);
-    if (prevSigs.current.a !== a) {
-      const allowed = new Set(allAmenities);
-      selectedAmenitiesEffective(
-        (prev) =>
-          new Set(
-            Array.from(prev).filter((x) => allowed.has(x)).length
-              ? Array.from(prev).filter((x) => allowed.has(x))
-              : allAmenities
-          )
-      );
-      prevSigs.current.a = a;
-    }
-  }, [allAmenities, selectedAmenitiesEffective]);
-
-  useEffect(() => {
-    const t = signature(allTypes);
-    if (prevSigs.current.t !== t) {
-      const allowed = new Set(allTypes);
-      selectedTypesEffective(
-        (prev) =>
-          new Set(
-            Array.from(prev).filter((x) => allowed.has(x)).length
-              ? Array.from(prev).filter((x) => allowed.has(x))
-              : allTypes
-          )
-      );
-      prevSigs.current.t = t;
-    }
-  }, [allTypes, selectedTypesEffective]);
-
-  useEffect(() => {
-    const d = signature(allDesignations);
-    if (prevSigs.current.d !== d) {
-      const allowed = new Set(allDesignations);
-      selectedDesignationsEffective(
-        (prev) =>
-          new Set(
-            Array.from(prev).filter((x) => allowed.has(x)).length
-              ? Array.from(prev).filter((x) => allowed.has(x))
-              : allDesignations
-          )
-      );
-      prevSigs.current.d = d;
-    }
-  }, [allDesignations, selectedDesignationsEffective]);
-
-  // build extra (send only if not "all")
+  // build “extra” payload for the fetcher
   const extra = useMemo(() => {
     const payload = {};
-    if (selectedStates.size && selectedStates.size < allStates.length)
-      payload.states = Array.from(selectedStates).sort();
+    if (selectedStatesEffective.size && selectedStatesEffective.size < allStates.length)
+      payload.states = Array.from(selectedStatesEffective).sort();
+
     if (
       model === 'visitor-centers' &&
-      selectedAmenities.size &&
-      selectedAmenities.size < allAmenities.length
+      selectedAmenitiesEffective.size &&
+      selectedAmenitiesEffective.size < allAmenities.length
     )
-      payload.amenities = Array.from(selectedAmenities).sort();
-    if (model === 'activities-events' && selectedTypes.size && selectedTypes.size < allTypes.length)
-      payload.types = Array.from(selectedTypes).sort();
+      payload.amenities = Array.from(selectedAmenitiesEffective).sort();
+
+    if (
+      model === 'activities-events' &&
+      selectedTypesEffective.size &&
+      selectedTypesEffective.size < allTypes.length
+    )
+      payload.types = Array.from(selectedTypesEffective).sort();
+
     if (
       model === 'green-spaces' &&
-      selectedDesignations.size &&
-      selectedDesignations.size < allDesignations.length
+      selectedDesignationsEffective.size &&
+      selectedDesignationsEffective.size < allDesignations.length
     )
-      payload.designations = Array.from(selectedDesignations).sort();
+      payload.designations = Array.from(selectedDesignationsEffective).sort();
 
-    // alocalStorageo include search when present (backend already looks for ?search=…)
     if (searchTerm.trim()) payload.search = searchTerm.trim();
     return payload;
   }, [
     model,
-    selectedStates,
-    selectedAmenities,
-    selectedTypes,
-    selectedDesignations,
+    selectedStatesEffective,
+    selectedAmenitiesEffective,
+    selectedTypesEffective,
+    selectedDesignationsEffective,
     allStates.length,
     allAmenities.length,
     allTypes.length,
@@ -175,44 +175,100 @@ export function useModel({ model, options = {} }) {
     searchTerm,
   ]);
 
-  // PUSH state down to loader by “mirroring” its controlled knobs
-  // We reuse your existing loader API by letting it own the fetch and URL sync.
-  const {
-    instances,
-    loading,
-    page,
-    setPage,
-    totalPages,
-    totalItems,
-    setSort: setSortFromLoader,
-    setOrder: setOrderFromLoader,
-    setCostFilter: setCostFromLoader,
-    setOpenTodayFilter: setOpenTodayFromLoader,
-    setContactsFilter: setContactsFromLoader,
-    setZip: setZipFromLoader,
-  } = useLoader({ model, extra });
+  /* ---------- loader (previously useLoader) ---------- */
+  const [instances, setInstances] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(initPage);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
 
-  // keep loader in sync with our controlled state
-  useEffect(() => {
-    setSortFromLoader(sort);
-  }, [sort, setSortFromLoader]);
-  useEffect(() => {
-    setOrderFromLoader(order);
-  }, [order, setOrderFromLoader]);
-  useEffect(() => {
-    setCostFromLoader(cost);
-  }, [cost, setCostFromLoader]);
-  useEffect(() => {
-    setOpenTodayFromLoader(openToday);
-  }, [openToday, setOpenTodayFromLoader]);
-  useEffect(() => {
-    setContactsFromLoader(contacts);
-  }, [contacts, setContactsFromLoader]);
-  useEffect(() => {
-    setZipFromLoader(zip);
-  }, [zip, setZipFromLoader]);
+  const extraSig = useMemo(() => stableStringify(extra), [extra]);
+  const extraObj = useMemo(() => extra, [extra]);
+  const lastUrlQSRef = useRef('');
 
-  // persist to LS
+  useEffect(() => {
+    setLoading(true);
+    const controller = new AbortController();
+
+    (async () => {
+      try {
+        const p = new URLSearchParams({
+          page: String(page),
+          per_page: String(perPage),
+          sort,
+          order,
+          zip,
+        });
+
+        if (model !== 'visitor-centers') p.set('cost', cost || 'all');
+        if (model !== 'activities-events') p.set('open_today', openToday || 'either');
+        if (model === 'visitor-centers') p.set('contacts', contacts || 'all');
+
+        if (Array.isArray(extraObj.states) && extraObj.states.length) {
+          p.set('states', extraObj.states.join(','));
+        }
+        if (Array.isArray(extraObj.amenities) && extraObj.amenities.length) {
+          p.set('amenities', extraObj.amenities.join(','));
+        }
+        if (Array.isArray(extraObj.types) && extraObj.types.length) {
+          p.set('types', extraObj.types.join(','));
+        }
+        if (Array.isArray(extraObj.designations) && extraObj.designations.length) {
+          p.set('designations', extraObj.designations.join(','));
+        }
+
+        Object.entries(extraObj).forEach(([key, val]) => {
+          if (
+            !['states', 'amenities', 'types', 'designations'].includes(key) &&
+            val !== undefined &&
+            val !== null &&
+            val !== ''
+          ) {
+            p.set(key, String(val));
+          }
+        });
+
+        const qs = p.toString();
+
+        // keep URL in sync
+        if (typeof window !== 'undefined') {
+          const nextUrl = `${window.location.pathname}?${qs}`;
+          const current = `${window.location.pathname}${window.location.search}`;
+          if (nextUrl !== current) {
+            window.history.replaceState({}, '', nextUrl);
+            lastUrlQSRef.current = `?${qs}`;
+          }
+        }
+
+        const res = await fetch(`${BASE_URL}/api/${model}?${qs}`, {
+          signal: controller.signal,
+          redirect: 'manual',
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const json = await res.json();
+        const items = json?.items ?? [];
+        const tp = Math.max(1, Number(json?.total_pages ?? 1));
+        const ti = Number(json?.total_items ?? 0);
+
+        setInstances(items);
+        setTotalPages(tp);
+        setTotalItems(ti);
+        if (page > tp) setPage(tp);
+      } catch {
+        setInstances([]);
+        setTotalPages(1);
+        setTotalItems(0);
+      } finally {
+        setLoading(false);
+      }
+    })();
+
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model, page, perPage, sort, order, zip, cost, openToday, contacts, extraSig]);
+
+  /* ---------- persistence ---------- */
   useEffect(() => {
     saveLocalStorage(localStorageKey, {
       sort,
@@ -238,7 +294,7 @@ export function useModel({ model, options = {} }) {
     selectedDesignations,
   ]);
 
-  // helpers for UI
+  /* ---------- UI helpers ---------- */
   const toggleInSet = (setFn) => (value) =>
     setFn((prev) => {
       const next = new Set(prev);
@@ -270,7 +326,7 @@ export function useModel({ model, options = {} }) {
     bulk.clearAllDesignations();
   };
 
-  // state list visible in the UI (with search & “all selected” hiding)
+  // State list visible in the UI (with search & “all selected” hiding)
   const [stateQuery, setStateQuery] = useState('');
   const allStatesSelected = selectedStates.size === allStates.length;
   const visibleStateOptions = useMemo(() => {
@@ -287,8 +343,8 @@ export function useModel({ model, options = {} }) {
       .sort();
   }, [stateQuery, selectedStates, allStates, allStatesSelected]);
 
+  /* ---------- return (same shape as before) ---------- */
   return {
-    // data
     instances,
     loading,
     totalItems,
@@ -296,7 +352,6 @@ export function useModel({ model, options = {} }) {
     setPage,
     totalPages,
 
-    // ui state
     searchTerm,
     setSearchTerm,
     sort,
@@ -306,7 +361,6 @@ export function useModel({ model, options = {} }) {
     zip,
     setZip,
 
-    // filters
     cost,
     setCost,
     openToday,
@@ -323,18 +377,15 @@ export function useModel({ model, options = {} }) {
     selectedDesignations,
     setSelectedDesignations,
 
-    // derived & helpers
     extra,
     resetAll,
     toggleInSet,
     bulk,
 
-    // state search UI helpers
     stateQuery,
     setStateQuery,
     visibleStateOptions,
 
-    // option catalogs
     allStates,
     allAmenities,
     allTypes,
