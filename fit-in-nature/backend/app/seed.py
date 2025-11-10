@@ -12,7 +12,6 @@ NPS_API_KEY = "J6wJAjKJBXacLpp4IBySSXPzyrgndIHdqRWw1ye8"
 BASE_URL = "https://developer.nps.gov/api/v1"
 
 
-# TODO reorder
 # ---------- HELPERS ----------
 def get_parkcodes(model):
     codes = db.session.execute(

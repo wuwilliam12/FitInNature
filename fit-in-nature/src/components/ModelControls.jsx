@@ -1,5 +1,5 @@
 // TODO check code
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 const SORTS = {
   'activities-events': [
@@ -22,7 +22,106 @@ const SORTS = {
   ],
 };
 
+// TODO check code
+const ucFirst = (s = '') => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const small = { lineHeight: 1.1, margin: '2px 0', fontSize: '0.85rem' };
+
+// TODO check code
+function SingleSelection({ title, name, value, options, onChange }) {
+  return (
+    <li className="px-3 py-2">
+      <div className="fw-semibold mb-1" style={{ fontSize: '0.9rem' }}>
+        {title}
+      </div>
+      <div className="d-flex gap-2 flex-wrap" style={{ fontSize: '0.85rem' }}>
+        {options.map((opt) => (
+          <label key={opt} className="form-check-label me-2" style={small}>
+            <input
+              type="radio"
+              name={name}
+              className="form-check-input me-1"
+              checked={value === opt}
+              onChange={() => onChange(opt)}
+            />
+            {ucFirst(opt)}
+          </label>
+        ))}
+      </div>
+    </li>
+  );
+}
+
+// TODO check code
+function CheckboxSection({
+  title,
+  items,
+  selectedSet,
+  onToggle,
+  onSelectAll,
+  onClearAll,
+  searchable = false,
+  searchValue,
+  onSearchChange,
+  emptyHintAllSelected = 'All selected. Type to search…',
+  emptyHintNoMatch = 'No match. Type to search…',
+  idPrefix,
+  itemLabel = (x) => (x ? ucFirst(x) : x),
+}) {
+  return (
+    <li className="px-3 py-2">
+      <div className="d-flex align-items-center justify-content-between mb-1">
+        <div className="fw-semibold" style={{ fontSize: '0.9rem' }}>
+          {title}
+        </div>
+        <div className="btn-group btn-group-sm" role="group">
+          <button type="button" className="btn btn-light" onClick={onSelectAll}>
+            Select all
+          </button>
+          <button type="button" className="btn btn-light" onClick={onClearAll}>
+            Clear all
+          </button>
+        </div>
+      </div>
+
+      {searchable && (
+        <input
+          className="form-control form-control-sm mb-2"
+          placeholder="Search…"
+          value={searchValue}
+          onChange={(e) => onSearchChange(e.target.value)}
+          style={{ fontSize: '0.85rem', padding: '0.25rem 0.5rem' }}
+        />
+      )}
+
+      <div style={{ maxHeight: 220, overflowY: 'auto' }}>
+        {items.length === 0 && (
+          <div className="text-muted" style={{ fontSize: '0.85rem' }}>
+            {selectedSet.size === 0 ? emptyHintNoMatch : emptyHintAllSelected}
+          </div>
+        )}
+        {items.map((v) => (
+          <div key={v} className="form-check" style={small}>
+            <input
+              className="form-check-input"
+              type="checkbox"
+              id={`${idPrefix}-${v}`}
+              checked={selectedSet.has(v)}
+              onChange={() => onToggle(v)}
+            />
+            <label className="form-check-label" htmlFor={`${idPrefix}-${v}`}>
+              {itemLabel(v)}
+            </label>
+          </div>
+        ))}
+      </div>
+    </li>
+  );
+}
+
+// TODO check code
 export default function ModelControls({ m, model, totalLabel }) {
+  // TODO check code
+  // Persist "Filters" open/closed
   const localStorageKey = `fin.filtersOpen.${model}`;
   const [filtersOpen, setFiltersOpen] = useState(() => {
     try {
@@ -31,72 +130,209 @@ export default function ModelControls({ m, model, totalLabel }) {
       return false;
     }
   });
-
   useEffect(() => {
     localStorage.setItem(localStorageKey, filtersOpen ? '1' : '0');
   }, [filtersOpen, localStorageKey]);
 
+  // TODO check code
   const sortOptions = SORTS[model] || [];
-  const small = { lineHeight: 1.1, margin: '2px 0', fontSize: '0.85rem' };
 
-  // --- dropdown open/close state + a11y (unchanged from your last version) ---
-  const [open, setOpen] = useState(false);
-  const btnRef = useRef(null);
-  const menuRef = useRef(null);
-  // const toggleMenu = () => setOpen((v) => !v); // TODO delete
-  const closeMenu = () => setOpen(false);
-  useEffect(() => {
-    if (!open) return;
-    const onDocMouseDown = (e) => {
-      const inMenu = menuRef.current?.contains(e.target);
-      const inBtn = btnRef.current?.contains(e.target);
-      if (!inMenu && !inBtn) closeMenu();
-    };
-    document.addEventListener('mousedown', onDocMouseDown);
-    return () => document.removeEventListener('mousedown', onDocMouseDown);
-  }, [open]);
-
-  const allChosen = (sel, all) => sel.size < 1 || all.every((s) => sel.has(s));
-  const summaryLines = [
-    model !== 'visitor-centers' &&
-      m.cost !== 'all' &&
-      `Cost: ${m.cost[0].toUpperCase() + m.cost.slice(1)}`,
-    model === 'visitor-centers' &&
-      m.contacts !== 'all' &&
-      `Available Contacts: ${m.contacts[0].toUpperCase() + m.contacts.slice(1)}`,
-    model !== 'activities-events' &&
-      m.openToday !== 'either' &&
-      `Open Today: ${m.openToday[0].toUpperCase() + m.openToday.slice(1)}`,
-    !allChosen(m.selectedStates, m.allStates) &&
-      `States: ${Array.from(m.selectedStates).join(', ')}`,
-    model === 'activities-events' &&
-      !allChosen(m.selectedTypes, m.allTypes) &&
-      `Types: ${Array.from(m.selectedTypes).join(', ')}`,
-    model === 'visitor-centers' &&
-      !allChosen(m.selectedAmenities, m.allAmenities) &&
-      `Amenities: ${Array.from(m.selectedAmenities).join(', ')}`,
-    model === 'green-spaces' &&
-      !allChosen(m.selectedDesignations, m.allDesignations) &&
-      `Designations: ${Array.from(m.selectedDesignations).join(', ')}`,
-  ].filter(Boolean);
-
-  // --- Debounced search draft ---
+  // TODO check code
+  // Debounced search box
   const [searchDraft, setSearchDraft] = useState(m.searchTerm);
-
-  // Debounce: only write to the real model state after 500ms idle
   useEffect(() => {
     const id = setTimeout(() => {
-      if (searchDraft.trim() !== m.searchTerm) {
-        m.setSearchTerm(searchDraft.trim());
+      const next = searchDraft.trim();
+      if (next !== m.searchTerm) {
+        m.setSearchTerm(next);
         if (typeof m.setPage === 'function') m.setPage(1);
       }
     }, 500);
     return () => clearTimeout(id);
   }, [searchDraft, m]);
 
+  // TODO check code
+  // Summary lines (driven by model rules)
+  const allChosen = (sel, all) => sel.size < 1 || all.every((s) => sel.has(s));
+  const summaryLines = useMemo(() => {
+    const lines = [];
+    if (model !== 'visitor-centers' && m.cost !== 'all') {
+      lines.push(`Cost: ${ucFirst(m.cost)}`);
+    }
+    if (model === 'visitor-centers' && m.contacts !== 'all') {
+      lines.push(`Available Contacts: ${ucFirst(m.contacts)}`);
+    }
+    if (model !== 'activities-events' && m.openToday !== 'either') {
+      lines.push(`Open Today: ${ucFirst(m.openToday)}`);
+    }
+    if (!allChosen(m.selectedStates, m.allStates)) {
+      lines.push(`States: ${Array.from(m.selectedStates).join(', ')}`);
+    }
+    if (model === 'activities-events' && !allChosen(m.selectedTypes, m.allTypes)) {
+      lines.push(`Types: ${Array.from(m.selectedTypes).join(', ')}`);
+    }
+    if (model === 'visitor-centers' && !allChosen(m.selectedAmenities, m.allAmenities)) {
+      lines.push(`Amenities: ${Array.from(m.selectedAmenities).join(', ')}`);
+    }
+    if (model === 'green-spaces' && !allChosen(m.selectedDesignations, m.allDesignations)) {
+      lines.push(`Designations: ${Array.from(m.selectedDesignations).join(', ')}`);
+    }
+    return lines;
+  }, [
+    model,
+    m.cost,
+    m.contacts,
+    m.openToday,
+    m.selectedStates,
+    m.allStates,
+    m.selectedTypes,
+    m.allTypes,
+    m.selectedAmenities,
+    m.allAmenities,
+    m.selectedDesignations,
+    m.allDesignations,
+  ]);
+
+  // TODO check code
+  // Section config (what to show per model)
+  const sections = useMemo(() => {
+    const out = [];
+
+    if (model !== 'visitor-centers') {
+      out.push({
+        type: 'radio',
+        props: {
+          title: 'Cost',
+          name: 'cost',
+          value: m.cost,
+          options: ['all', 'free', 'paid'],
+          onChange: m.setCost,
+        },
+      });
+    }
+    if (model !== 'activities-events') {
+      out.push({
+        type: 'radio',
+        props: {
+          title: 'Open Today',
+          name: 'openToday',
+          value: m.openToday,
+          options: ['either', 'yes', 'no'],
+          onChange: m.setOpenToday,
+        },
+      });
+    }
+    if (model === 'visitor-centers') {
+      out.push({
+        type: 'radio',
+        props: {
+          title: 'Available Contacts',
+          name: 'contacts',
+          value: m.contacts,
+          options: ['all', 'phone', 'email'],
+          onChange: m.setContacts,
+        },
+      });
+    }
+
+    // TODO check code
+    // States (always)
+    out.push({
+      type: 'checkbox',
+      props: {
+        title: 'States',
+        items: m.visibleStateOptions,
+        selectedSet: m.selectedStates,
+        onToggle: (abbr) =>
+          m.setSelectedStates((prev) => {
+            const next = new Set(prev);
+            next.has(abbr) ? next.delete(abbr) : next.add(abbr);
+            return next;
+          }),
+        onSelectAll: () => m.selectClearAll?.selectAllStates?.(),
+        onClearAll: () => m.selectClearAll?.clearAllStates?.(),
+        searchable: true,
+        searchValue: m.stateQuery,
+        onSearchChange: m.setStateQuery,
+        emptyHintAllSelected: 'All states selected. Type to search…',
+        emptyHintNoMatch: 'No states match. Type to search…',
+        idPrefix: 'st',
+        itemLabel: (abbr) => abbr,
+      },
+    });
+
+    // TODO check code
+    if (model === 'visitor-centers') {
+      out.push({
+        type: 'checkbox',
+        props: {
+          title: 'Amenities',
+          items: m.allAmenities,
+          selectedSet: m.selectedAmenities,
+          onToggle: (a) =>
+            m.setSelectedAmenities((prev) => {
+              const next = new Set(prev);
+              next.has(a) ? next.delete(a) : next.add(a);
+              return next;
+            }),
+          onSelectAll: () => m.selectClearAll?.selectAllAmenities?.(),
+          onClearAll: () => m.selectClearAll?.clearAllAmenities?.(),
+          idPrefix: 'am',
+        },
+      });
+    }
+
+    // TODO check code
+    if (model === 'activities-events') {
+      out.push({
+        type: 'checkbox',
+        props: {
+          title: 'Types',
+          items: m.allTypes,
+          selectedSet: m.selectedTypes,
+          onToggle: (t) =>
+            m.setSelectedTypes((prev) => {
+              const next = new Set(prev);
+              next.has(t) ? next.delete(t) : next.add(t);
+              return next;
+            }),
+          onSelectAll: () => m.selectClearAll?.selectAllTypes?.(),
+          onClearAll: () => m.selectClearAll?.clearAllTypes?.(),
+          idPrefix: 'ty',
+          itemLabel: ucFirst,
+        },
+      });
+    }
+
+    // TODO check code
+    if (model === 'green-spaces') {
+      out.push({
+        type: 'checkbox',
+        props: {
+          title: 'Designations',
+          items: m.allDesignations,
+          selectedSet: m.selectedDesignations,
+          onToggle: (d) =>
+            m.setSelectedDesignations((prev) => {
+              const next = new Set(prev);
+              next.has(d) ? next.delete(d) : next.add(d);
+              return next;
+            }),
+          onSelectAll: () => m.selectClearAll?.selectAllDesignations?.(),
+          onClearAll: () => m.selectClearAll?.clearAllDesignations?.(),
+          idPrefix: 'dg',
+          itemLabel: ucFirst,
+        },
+      });
+    }
+
+    return out;
+  }, [model, m]);
+
+  // TODO check code
   return (
     <>
-      {/* Row 1 */}
+      {/* Row 1: total + sort */}
       <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap">
         <p className="mb-3 mb-md-0">
           <strong>{totalLabel}</strong> {m.totalItems}
@@ -132,7 +368,7 @@ export default function ModelControls({ m, model, totalLabel }) {
         </div>
       </div>
 
-      {/* Row 2 */}
+      {/* Row 2: search + zip + filters */}
       <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap">
         <div className="d-flex align-items-center">
           <input
@@ -188,297 +424,19 @@ export default function ModelControls({ m, model, totalLabel }) {
                   whiteSpace: 'normal',
                   zIndex: 1000,
                 }}
-                // keep it open no matter what
+                // keep it open; prevent Bootstrap/global handlers
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
                 onKeyDown={(e) => {
-                  // prevent Enter/Space/Escape from bubbling to any global handler
                   if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') e.stopPropagation();
                 }}
               >
-                {/* COST */}
-                {model !== 'visitor-centers' && (
-                  <li className="px-3 py-2">
-                    <div className="fw-semibold mb-1" style={{ fontSize: '0.9rem' }}>
-                      Cost
-                    </div>
-                    <div className="d-flex gap-2 flex-wrap" style={{ fontSize: '0.85rem' }}>
-                      {['all', 'free', 'paid'].map((opt) => (
-                        <label key={opt} className="form-check-label me-2" style={small}>
-                          <input
-                            type="radio"
-                            name="cost"
-                            className="form-check-input me-1"
-                            checked={m.cost === opt}
-                            onChange={() => m.setCost(opt)}
-                          />
-                          {opt[0].toUpperCase() + opt.slice(1)}
-                        </label>
-                      ))}
-                    </div>
-                  </li>
-                )}
-
-                {/* OPEN TODAY */}
-                {model !== 'activities-events' && (
-                  <li className="px-3 py-2">
-                    <div className="fw-semibold mb-1" style={{ fontSize: '0.9rem' }}>
-                      Open Today
-                    </div>
-                    <div className="d-flex gap-2 flex-wrap" style={{ fontSize: '0.85rem' }}>
-                      {['either', 'yes', 'no'].map((opt) => (
-                        <label key={opt} className="form-check-label me-2" style={small}>
-                          <input
-                            type="radio"
-                            name="openToday"
-                            className="form-check-input me-1"
-                            checked={m.openToday === opt}
-                            onChange={() => m.setOpenToday(opt)}
-                          />
-                          {opt[0].toUpperCase() + opt.slice(1)}
-                        </label>
-                      ))}
-                    </div>
-                  </li>
-                )}
-
-                {/* CONTACTS */}
-                {model === 'visitor-centers' && (
-                  <li className="px-3 py-2">
-                    <div className="fw-semibold mb-1" style={{ fontSize: '0.9rem' }}>
-                      Available Contacts
-                    </div>
-                    <div className="d-flex gap-2 flex-wrap" style={{ fontSize: '0.85rem' }}>
-                      {['all', 'phone', 'email'].map((opt) => (
-                        <label key={opt} className="form-check-label me-2" style={small}>
-                          <input
-                            type="radio"
-                            name="contacts"
-                            className="form-check-input me-1"
-                            checked={m.contacts === opt}
-                            onChange={() => m.setContacts(opt)}
-                          />
-                          {opt[0].toUpperCase() + opt.slice(1)}
-                        </label>
-                      ))}
-                    </div>
-                  </li>
-                )}
-
-                {/* STATES */}
-                <li className="px-3 py-2">
-                  <div className="d-flex align-items-center justify-content-between mb-1">
-                    <div className="fw-semibold" style={{ fontSize: '0.9rem' }}>
-                      States
-                    </div>
-                    <div className="btn-group btn-group-sm" role="group" aria-label="states bulk">
-                      <button
-                        type="button"
-                        className="btn btn-light"
-                        onClick={m.bulk.selectAllStates}
-                      >
-                        Select all
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-light"
-                        onClick={m.bulk.clearAllStates}
-                      >
-                        Clear all
-                      </button>
-                    </div>
-                  </div>
-
-                  <input
-                    className="form-control form-control-sm mb-2"
-                    placeholder="Search by abbr or full name…"
-                    value={m.stateQuery}
-                    onChange={(e) => m.setStateQuery(e.target.value)}
-                    style={{ fontSize: '0.85rem', padding: '0.25rem 0.5rem' }}
-                  />
-
-                  <div style={{ maxHeight: 220, overflowY: 'auto' }}>
-                    {m.visibleStateOptions.length === 0 && (
-                      <div className="text-muted" style={{ fontSize: '0.85rem' }}>
-                        {m.selectedStates.size === m.allStates.length
-                          ? 'All states selected. Type to search…'
-                          : 'No states match. Type to search…'}
-                      </div>
-                    )}
-                    {m.visibleStateOptions.map((abbr) => (
-                      <div key={abbr} className="form-check" style={small}>
-                        <input
-                          className="form-check-input"
-                          type="checkbox"
-                          id={`st-${abbr}`}
-                          checked={m.selectedStates.has(abbr)}
-                          onChange={() =>
-                            m.setSelectedStates((prev) => {
-                              const next = new Set(prev);
-                              next.has(abbr) ? next.delete(abbr) : next.add(abbr);
-                              return next;
-                            })
-                          }
-                        />
-                        <label className="form-check-label" htmlFor={`st-${abbr}`}>
-                          {abbr}
-                        </label>
-                      </div>
-                    ))}
-                  </div>
-                </li>
-
-                {/* AMENITIES */}
-                {model === 'visitor-centers' && (
-                  <li className="px-3 py-2">
-                    <div className="d-flex align-items-center justify-content-between mb-1">
-                      <div className="fw-semibold" style={{ fontSize: '0.9rem' }}>
-                        Amenities
-                      </div>
-                      <div className="btn-group btn-group-sm" role="group" aria-label="amen bulk">
-                        <button
-                          type="button"
-                          className="btn btn-light"
-                          onClick={m.bulk.selectAllAmenities}
-                        >
-                          Select all
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-light"
-                          onClick={m.bulk.clearAllAmenities}
-                        >
-                          Clear all
-                        </button>
-                      </div>
-                    </div>
-                    <div style={{ maxHeight: 220, overflowY: 'auto' }}>
-                      {m.allAmenities.map((a) => (
-                        <div key={a} className="form-check" style={small}>
-                          <input
-                            className="form-check-input"
-                            type="checkbox"
-                            id={`am-${a}`}
-                            checked={m.selectedAmenities.has(a)}
-                            onChange={() =>
-                              m.setSelectedAmenities((prev) => {
-                                const next = new Set(prev);
-                                next.has(a) ? next.delete(a) : next.add(a);
-                                return next;
-                              })
-                            }
-                          />
-                          <label className="form-check-label" htmlFor={`am-${a}`}>
-                            {a}
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                  </li>
-                )}
-
-                {/* TYPES */}
-                {model === 'activities-events' && (
-                  <li className="px-3 py-2">
-                    <div className="d-flex align-items-center justify-content-between mb-1">
-                      <div className="fw-semibold" style={{ fontSize: '0.9rem' }}>
-                        Types
-                      </div>
-                      <div className="btn-group btn-group-sm" role="group" aria-label="type bulk">
-                        <button
-                          type="button"
-                          className="btn btn-light"
-                          onClick={m.bulk.selectAllTypes}
-                        >
-                          Select all
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-light"
-                          onClick={m.bulk.clearAllTypes}
-                        >
-                          Clear all
-                        </button>
-                      </div>
-                    </div>
-                    <div style={{ maxHeight: 220, overflowY: 'auto' }}>
-                      {m.allTypes.map((t) => {
-                        const label = t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
-                        return (
-                          <div key={t} className="form-check" style={small}>
-                            <input
-                              className="form-check-input"
-                              type="checkbox"
-                              id={`ty-${t}`}
-                              checked={m.selectedTypes.has(t)}
-                              onChange={() =>
-                                m.setSelectedTypes((prev) => {
-                                  const n = new Set(prev);
-                                  n.has(t) ? n.delete(t) : n.add(t);
-                                  return n;
-                                })
-                              }
-                            />
-                            <label className="form-check-label" htmlFor={`ty-${t}`}>
-                              {label}
-                            </label>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </li>
-                )}
-
-                {/* DESIGNATIONS */}
-                {model === 'green-spaces' && (
-                  <li className="px-3 py-2">
-                    <div className="d-flex align-items-center justify-content-between mb-1">
-                      <div className="fw-semibold" style={{ fontSize: '0.9rem' }}>
-                        Designations
-                      </div>
-                      <div className="btn-group btn-group-sm" role="group" aria-label="desig bulk">
-                        <button
-                          type="button"
-                          className="btn btn-light"
-                          onClick={m.bulk.selectAllDesignations}
-                        >
-                          Select all
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-light"
-                          onClick={m.bulk.clearAllDesignations}
-                        >
-                          Clear all
-                        </button>
-                      </div>
-                    </div>
-                    <div style={{ maxHeight: 220, overflowY: 'auto' }}>
-                      {m.allDesignations.map((t) => {
-                        const label = t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
-                        return (
-                          <div key={t} className="form-check" style={small}>
-                            <input
-                              className="form-check-input"
-                              type="checkbox"
-                              id={`dg-${t}`}
-                              checked={m.selectedDesignations.has(t)}
-                              onChange={() =>
-                                m.setSelectedDesignations((prev) => {
-                                  const n = new Set(prev);
-                                  n.has(t) ? n.delete(t) : n.add(t);
-                                  return n;
-                                })
-                              }
-                            />
-                            <label className="form-check-label" htmlFor={`dg-${t}`}>
-                              {label}
-                            </label>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </li>
+                {sections.map((s, i) =>
+                  s.type === 'radio' ? (
+                    <SingleSelection key={`rg-${i}`} {...s.props} />
+                  ) : (
+                    <CheckboxSection key={`cb-${i}`} {...s.props} />
+                  )
                 )}
               </ul>
             )}

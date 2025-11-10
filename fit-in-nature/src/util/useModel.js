@@ -4,16 +4,12 @@ import { BASE_URL } from '../api/config';
 import { US_STATES } from '../constants';
 
 /* ---------- HELPERS ---------- */
-const signature = (arr) => JSON.stringify(arr);
+const signature = (arr) => JSON.stringify(arr); // TODO check code
+const loadLocalStorage = (key) => JSON.parse(localStorage.getItem(key) || 'null') ?? null;
+const saveLocalStorage = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
-const loadLocalStorage = (key) => {
-  return JSON.parse(localStorage.getItem(key) || 'null') ?? null;
-};
-const saveLocalStorage = (key, value) => {
-  localStorage.setItem(key, JSON.stringify(value));
-};
-
-// Stable stringify (for dependency keys)
+// TODO check code
+// Stable stringify (sorted keys) for deps
 function stableStringify(obj) {
   if (obj == null || typeof obj !== 'object') return JSON.stringify(obj);
   if (Array.isArray(obj)) return '[' + obj.map(stableStringify).join(',') + ']';
@@ -21,21 +17,30 @@ function stableStringify(obj) {
   return '{' + keys.map((k) => JSON.stringify(k) + ':' + stableStringify(obj[k])).join(',') + '}';
 }
 
-// clamp a selected Set to items in allowedList (or fall back to "all")
-function clampSelection(selectedSet = new Set(), allowedList = []) {
-  const allowed = new Set(allowedList);
-  const kept = [...selectedSet].filter((x) => allowed.has(x));
-  return new Set(kept.length ? kept : allowedList);
-}
+// TODO check code
+const clampSelection = (sel, allowed) => {
+  const A = new Set(allowed);
+  const kept = [...sel].filter((x) => A.has(x));
+  return new Set(kept.length ? kept : allowed);
+};
 
 export function useModel({ model, options = {} }) {
   const localStorageKey = `fin.filters.${model}`;
   const stored = useMemo(() => loadLocalStorage(localStorageKey), [localStorageKey]);
 
-  const allStates = useMemo(() => options.states || [], [options.states]);
-  const allAmenities = useMemo(() => options.amenities || [], [options.amenities]);
-  const allTypes = useMemo(() => options.types || [], [options.types]);
-  const allDesignations = useMemo(() => options.designations || [], [options.designations]);
+  const modelFilters = {
+    states: useMemo(() => options.states || [], [options.states]),
+    amenities: useMemo(() => options.amenities || [], [options.amenities]),
+    types: useMemo(() => options.types || [], [options.types]),
+    designations: useMemo(() => options.designations || [], [options.designations]),
+  };
+
+  const selectionModelFiltersGuards = {
+    states: () => true,
+    amenities: () => model === 'visitor-centers',
+    types: () => model === 'activities-events',
+    designations: () => model === 'green-spaces',
+  };
 
   const perPage = 15;
   const initSP = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
@@ -62,130 +67,82 @@ export function useModel({ model, options = {} }) {
   const [openToday, setOpenToday] = useState(initOpenToday);
   const [contacts, setContacts] = useState(initContacts);
 
-  const [selectedStates, setSelectedStates] = useState(
-    new Set((stored?.states?.length ? stored.states : allStates) || [])
-  );
-  const [selectedAmenities, setSelectedAmenities] = useState(
-    new Set((stored?.amenities?.length ? stored.amenities : allAmenities) || [])
-  );
-  const [selectedTypes, setSelectedTypes] = useState(
-    new Set((stored?.types?.length ? stored.types : allTypes) || [])
-  );
-  const [selectedDesignations, setSelectedDesignations] = useState(
-    new Set((stored?.designations?.length ? stored.designations : allDesignations) || [])
-  );
+  // TODO check code
+  // selection state (driven by config)
+  const [selections, setSelections] = useState(() => ({
+    states: new Set((stored?.states?.length ? stored.states : modelFilters.states) || []),
+    amenities: new Set(
+      (stored?.amenities?.length ? stored.amenities : modelFilters.amenities) || []
+    ),
+    types: new Set((stored?.types?.length ? stored.types : modelFilters.types) || []),
+    designations: new Set(
+      (stored?.designations?.length ? stored.designations : modelFilters.designations) || []
+    ),
+  }));
 
-  // reconcile when option catalogs change
-  const prevSigs = useRef({
-    s: signature(allStates),
-    a: signature(allAmenities),
-    t: signature(allTypes),
-    d: signature(allDesignations),
+  // TODO check code
+  // reconcile all selections whenever any catalog changes
+  const prevCatalogSigs = useRef({
+    states: signature(modelFilters.states),
+    amenities: signature(modelFilters.amenities),
+    types: signature(modelFilters.types),
+    designations: signature(modelFilters.designations),
   });
 
+  // TODO check code
   useEffect(() => {
-    const s = signature(allStates);
-    if (prevSigs.current.s !== s) {
-      setSelectedStates((prev) => clampSelection(prev, allStates));
-      prevSigs.current.s = s;
+    setSelections((prev) => {
+      let changed = false;
+      const next = { ...prev };
+
+      for (const key of Object.keys(modelFilters)) {
+        const sig = signature(modelFilters[key]);
+        if (prevCatalogSigs.current[key] !== sig) {
+          next[key] = clampSelection(prev[key], modelFilters[key]);
+          prevCatalogSigs.current[key] = sig;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [modelFilters]);
+
+  // TODO check code
+  // “effective” selections (clamped) — computed in one pass
+  const effective = useMemo(() => {
+    const out = {};
+    for (const key of Object.keys(modelFilters)) {
+      out[key] = clampSelection(selections[key], modelFilters[key]);
     }
-  }, [allStates]);
+    return out;
+  }, [selections, modelFilters]);
 
-  useEffect(() => {
-    const a = signature(allAmenities);
-    if (prevSigs.current.a !== a) {
-      setSelectedAmenities((prev) => clampSelection(prev, allAmenities));
-      prevSigs.current.a = a;
-    }
-  }, [allAmenities]);
-
-  useEffect(() => {
-    const t = signature(allTypes);
-    if (prevSigs.current.t !== t) {
-      setSelectedTypes((prev) => clampSelection(prev, allTypes));
-      prevSigs.current.t = t;
-    }
-  }, [allTypes]);
-
-  useEffect(() => {
-    const d = signature(allDesignations);
-    if (prevSigs.current.d !== d) {
-      setSelectedDesignations((prev) => clampSelection(prev, allDesignations));
-      prevSigs.current.d = d;
-    }
-  }, [allDesignations]);
-
-  // derived “effective” selections
-  const selectedStatesEffective = useMemo(
-    () => clampSelection(selectedStates, allStates),
-    [selectedStates, allStates]
-  );
-  const selectedAmenitiesEffective = useMemo(
-    () => clampSelection(selectedAmenities, allAmenities),
-    [selectedAmenities, allAmenities]
-  );
-  const selectedTypesEffective = useMemo(
-    () => clampSelection(selectedTypes, allTypes),
-    [selectedTypes, allTypes]
-  );
-  const selectedDesignationsEffective = useMemo(
-    () => clampSelection(selectedDesignations, allDesignations),
-    [selectedDesignations, allDesignations]
-  );
-
-  // build “extra” payload for the fetcher
+  // TODO check code
+  // build `extra` in a generic way
   const extra = useMemo(() => {
     const payload = {};
-    if (selectedStatesEffective.size && selectedStatesEffective.size < allStates.length)
-      payload.states = Array.from(selectedStatesEffective).sort();
-
-    if (
-      model === 'visitor-centers' &&
-      selectedAmenitiesEffective.size &&
-      selectedAmenitiesEffective.size < allAmenities.length
-    )
-      payload.amenities = Array.from(selectedAmenitiesEffective).sort();
-
-    if (
-      model === 'activities-events' &&
-      selectedTypesEffective.size &&
-      selectedTypesEffective.size < allTypes.length
-    )
-      payload.types = Array.from(selectedTypesEffective).sort();
-
-    if (
-      model === 'green-spaces' &&
-      selectedDesignationsEffective.size &&
-      selectedDesignationsEffective.size < allDesignations.length
-    )
-      payload.designations = Array.from(selectedDesignationsEffective).sort();
-
+    for (const key of Object.keys(modelFilters)) {
+      if (!selectionModelFiltersGuards[key]()) continue; // skip if not relevant for this model
+      const set = effective[key];
+      if (set.size && set.size < modelFilters[key].length) payload[key] = [...set].sort();
+    }
     if (searchTerm.trim()) payload.search = searchTerm.trim();
     return payload;
-  }, [
-    model,
-    selectedStatesEffective,
-    selectedAmenitiesEffective,
-    selectedTypesEffective,
-    selectedDesignationsEffective,
-    allStates.length,
-    allAmenities.length,
-    allTypes.length,
-    allDesignations.length,
-    searchTerm,
-  ]);
+  }, [effective, modelFilters, selectionModelFiltersGuards, searchTerm]);
 
-  /* ---------- loader (previously useLoader) ---------- */
+  // TODO check code
+  /* ---------- loader (fetch + URL sync) ---------- */
   const [instances, setInstances] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(initPage);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
 
+  // TODO check code
   const extraSig = useMemo(() => stableStringify(extra), [extra]);
-  const extraObj = useMemo(() => extra, [extra]);
   const lastUrlQSRef = useRef('');
 
+  // TODO check code
   useEffect(() => {
     setLoading(true);
     const controller = new AbortController();
@@ -200,37 +157,18 @@ export function useModel({ model, options = {} }) {
           zip,
         });
 
+        // base filters by model
         if (model !== 'visitor-centers') p.set('cost', cost || 'all');
         if (model !== 'activities-events') p.set('open_today', openToday || 'either');
         if (model === 'visitor-centers') p.set('contacts', contacts || 'all');
 
-        if (Array.isArray(extraObj.states) && extraObj.states.length) {
-          p.set('states', extraObj.states.join(','));
+        // selections + search from `extra`
+        for (const [k, v] of Object.entries(extra)) {
+          p.set(k, Array.isArray(v) ? v.join(',') : String(v));
         }
-        if (Array.isArray(extraObj.amenities) && extraObj.amenities.length) {
-          p.set('amenities', extraObj.amenities.join(','));
-        }
-        if (Array.isArray(extraObj.types) && extraObj.types.length) {
-          p.set('types', extraObj.types.join(','));
-        }
-        if (Array.isArray(extraObj.designations) && extraObj.designations.length) {
-          p.set('designations', extraObj.designations.join(','));
-        }
-
-        Object.entries(extraObj).forEach(([key, val]) => {
-          if (
-            !['states', 'amenities', 'types', 'designations'].includes(key) &&
-            val !== undefined &&
-            val !== null &&
-            val !== ''
-          ) {
-            p.set(key, String(val));
-          }
-        });
 
         const qs = p.toString();
 
-        // keep URL in sync
         if (typeof window !== 'undefined') {
           const nextUrl = `${window.location.pathname}?${qs}`;
           const current = `${window.location.pathname}${window.location.search}`;
@@ -268,7 +206,6 @@ export function useModel({ model, options = {} }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, page, perPage, sort, order, zip, cost, openToday, contacts, extraSig]);
 
-  /* ---------- persistence ---------- */
   useEffect(() => {
     saveLocalStorage(localStorageKey, {
       sort,
@@ -276,41 +213,35 @@ export function useModel({ model, options = {} }) {
       cost,
       openToday,
       contacts,
-      states: Array.from(selectedStates).sort(),
-      amenities: Array.from(selectedAmenities).sort(),
-      types: Array.from(selectedTypes).sort(),
-      designations: Array.from(selectedDesignations).sort(),
+      states: [...selections.states].sort(),
+      amenities: [...selections.amenities].sort(),
+      types: [...selections.types].sort(),
+      designations: [...selections.designations].sort(),
     });
-  }, [
-    localStorageKey,
-    sort,
-    order,
-    cost,
-    openToday,
-    contacts,
-    selectedStates,
-    selectedAmenities,
-    selectedTypes,
-    selectedDesignations,
-  ]);
+  }, [localStorageKey, sort, order, cost, openToday, contacts, selections]);
 
+  // TODO check code
   /* ---------- UI helpers ---------- */
-  const toggleInSet = (setFn) => (value) =>
-    setFn((prev) => {
-      const next = new Set(prev);
-      next.has(value) ? next.delete(value) : next.add(value);
+  const setSelection = (key, updater) =>
+    setSelections((prev) => {
+      const next = { ...prev };
+      const curr = prev[key];
+      const updated = typeof updater === 'function' ? updater(curr) : updater;
+      next[key] = updated instanceof Set ? updated : new Set(updated);
       return next;
     });
 
-  const bulk = {
-    selectAllStates: () => setSelectedStates(new Set(allStates)),
-    clearAllStates: () => setSelectedStates(new Set()),
-    selectAllAmenities: () => setSelectedAmenities(new Set(allAmenities)),
-    clearAllAmenities: () => setSelectedAmenities(new Set()),
-    selectAllTypes: () => setSelectedTypes(new Set(allTypes)),
-    clearAllTypes: () => setSelectedTypes(new Set()),
-    selectAllDesignations: () => setSelectedDesignations(new Set(allDesignations)),
-    clearAllDesignations: () => setSelectedDesignations(new Set()),
+  const selectAll = {
+    selectAllStates: () => setSelection('states', new Set(modelFilters.states)),
+    selectAllAmenities: () => setSelection('amenities', new Set(modelFilters.amenities)),
+    selectAllTypes: () => setSelection('types', new Set(modelFilters.types)),
+    selectAllDesignations: () => setSelection('designations', new Set(modelFilters.designations)),
+  };
+  const clearAll = {
+    clearAllStates: () => setSelection('states', new Set()),
+    clearAllAmenities: () => setSelection('amenities', new Set()),
+    clearAllTypes: () => setSelection('types', new Set()),
+    clearAllDesignations: () => setSelection('designations', new Set()),
   };
 
   const resetAll = () => {
@@ -320,20 +251,25 @@ export function useModel({ model, options = {} }) {
     setCost(model === 'visitor-centers' ? '' : 'all');
     setContacts(model === 'visitor-centers' ? 'all' : '');
     setOpenToday(model === 'activities-events' ? '' : 'either');
-    bulk.clearAllStates();
-    bulk.clearAllAmenities();
-    bulk.clearAllTypes();
-    bulk.clearAllDesignations();
+    clearAll.clearAllStates();
+    clearAll.clearAllAmenities();
+    clearAll.clearAllTypes();
+    clearAll.clearAllDesignations();
   };
 
-  // State list visible in the UI (with search & “all selected” hiding)
+  // TODO check code
+  // state list with search & “all selected” hiding
   const [stateQuery, setStateQuery] = useState('');
-  const allStatesSelected = selectedStates.size === allStates.length;
+  const allStatesSelected = selections.states.size === modelFilters.states.length;
   const visibleStateOptions = useMemo(() => {
     const q = (stateQuery.trim() || '').toLowerCase();
-    const noneSelected = selectedStates.size === 0;
+    const noneSelected = selections.states.size === 0;
     const pool =
-      allStatesSelected && !q ? [] : noneSelected || q ? allStates : Array.from(selectedStates);
+      allStatesSelected && !q
+        ? []
+        : noneSelected || q
+          ? modelFilters.states
+          : [...selections.states];
     return pool
       .filter((abbr) => {
         if (!q) return true;
@@ -341,9 +277,8 @@ export function useModel({ model, options = {} }) {
         return (abbr || '').toLowerCase().includes(q) || full.includes(q);
       })
       .sort();
-  }, [stateQuery, selectedStates, allStates, allStatesSelected]);
+  }, [stateQuery, selections.states, modelFilters.states, allStatesSelected]);
 
-  /* ---------- return (same shape as before) ---------- */
   return {
     instances,
     loading,
@@ -368,27 +303,28 @@ export function useModel({ model, options = {} }) {
     contacts,
     setContacts,
 
-    selectedStates,
-    setSelectedStates,
-    selectedAmenities,
-    setSelectedAmenities,
-    selectedTypes,
-    setSelectedTypes,
-    selectedDesignations,
-    setSelectedDesignations,
+    // selections (unchanged API)
+    selectedStates: selections.states,
+    setSelectedStates: (v) => setSelection('states', v),
+    selectedAmenities: selections.amenities,
+    setSelectedAmenities: (v) => setSelection('amenities', v),
+    selectedTypes: selections.types,
+    setSelectedTypes: (v) => setSelection('types', v),
+    selectedDesignations: selections.designations,
+    setSelectedDesignations: (v) => setSelection('designations', v),
 
-    extra,
     resetAll,
-    toggleInSet,
-    bulk,
+    selectAll,
+    clearAll,
 
     stateQuery,
     setStateQuery,
     visibleStateOptions,
 
-    allStates,
-    allAmenities,
-    allTypes,
-    allDesignations,
+    // modelFilters (unchanged)
+    allStates: modelFilters.states,
+    allAmenities: modelFilters.amenities,
+    allTypes: modelFilters.types,
+    allDesignations: modelFilters.designations,
   };
 }
