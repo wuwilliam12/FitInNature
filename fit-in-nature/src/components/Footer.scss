@@ -1,8 +1,13 @@
-footer {
+.footer {
   background-color: var(--color-primary);
   color: var(--color-text-light);
-}
 
-footer p {
-  margin: 0;
+  &__container {
+    // Bootstrap handles most spacing and flex
+  }
+
+  &__brand,
+  &__copyright {
+    margin: 0;
+  }
 }

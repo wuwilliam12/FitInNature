@@ -44,5 +44,26 @@
   /* ==========
      Typography
      ========== */
-  --font-family-base: 'Segoe UI', Arial, sans-serif;
+  /* Font families */
+  --font-base: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-heading: 'Poppins', sans-serif;
+
+  /* Font sizes (use rem for scalability) */
+  --font-size-base: 1rem;       /* 16px */
+  --font-size-h1: 3rem;         /* 48px */
+  --font-size-h2: 2.5rem;       /* 40px */
+  --font-size-h3: 2rem;         /* 32px */
+  --font-size-h4: 1.5rem;       /* 24px */
+  --font-size-h5: 1.25rem;      /* 20px */
+  --font-size-h6: 1rem;         /* 16px */
+
+  /* Line heights */
+  --line-height-base: 1.6;
+  --line-height-heading: 1.2;
+
+  /* Font weights */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
 }

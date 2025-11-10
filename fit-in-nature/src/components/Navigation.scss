@@ -1,13 +1,75 @@
-.navbar {
+.navigation {
   background-color: var(--color-primary);
-}
 
-.navbar-brand,
-.nav-link {
-  color: var(--color-text-light) !important;
-  transition: color 0.2s ease-in-out;
-}
+  &__top-row {
+    // handled by Bootstrap utilities
+  }
 
-.nav-link:hover {
-  color: var(--color-text-dark) !important;
+  &__brand {
+    // handled by Bootstrap
+  }
+
+  &__logo,
+  &__logo-text {
+    // handled via Bootstrap
+  }
+
+  &__actions {
+    gap: 0.5rem;
+  }
+
+  &__search {
+    // handles flex & spacing
+  }
+
+  &__search-input {
+    max-width: 220px;
+    min-width: 10px;
+  }
+
+  &__profile-button {
+    // Bootstrap handles padding, border-radius, colors
+    &.btn-outline-primary {
+      color: var(--color-text-dark);
+      border-color: var(--color-text-dark);
+
+      &:hover {
+        background-color: var(--color-text-light);
+        border-color: var(--color-text-light);
+        color: #000;
+      }
+    }
+  }
+
+  &__links-container {
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    width: 100%;
+  }
+
+  &__links-scrollable {
+    display: flex;
+    flex-direction: row;
+    gap: 1rem;
+    overflow-x: auto;
+    white-space: nowrap;
+
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+
+    &::-webkit-scrollbar {
+      display: none; /* Chrome, Safari, Edge */
+    }
+  }
+
+  &__link {
+    flex-shrink: 0;
+    color: var(--color-text-light);
+    text-decoration: none;
+    transition: color 0.2s ease-in-out;
+
+    &:hover {
+      color: var(--color-text-dark);
+      text-decoration: none;
+    }
+  }
 }
