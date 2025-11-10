@@ -96,7 +96,7 @@ function Splash() {
           </div>
 
           {/* Search Section */}
-          <div className="splash__search-section row">
+          <div className="splash__search-section row my-5">
             <div className="col-12 p-0">
               <div className="splash__search-card position-relative">
                 <img
