@@ -5,10 +5,10 @@ import { BASE_URL } from '../api/config';
 /* ---------- HERLPERS ---------- */
 function stableStringify(obj) {
   // JSON stringify with stable key order
-  if (obj == null || typeof obj !== 'object') return JSON.stringify(obj);
+  if (obj == null || typeof obj !== 'object') return String(obj);
   if (Array.isArray(obj)) return '[' + obj.map(stableStringify).join(',') + ']';
   const keys = Object.keys(obj).sort();
-  return '{' + keys.map((k) => JSON.stringify(k) + ':' + stableStringify(obj[k])).join(',') + '}';
+  return '{' + keys.map((k) => String(k) + ':' + stableStringify(obj[k])).join(',') + '}';
 }
 
 export function useLoader({ model, extra = {} }) {
@@ -16,9 +16,7 @@ export function useLoader({ model, extra = {} }) {
 
   const initSP = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
   const initPage = Math.max(1, parseInt(initSP.get('page') || '1', 10) || 1);
-  const initSort = (
-    initSP.get('sort') || (model === 'activities-events' ? 'date' : 'name')
-  ).toLowerCase();
+  const initSort = (initSP.get('sort') || 'proximity').toLowerCase();
   const initOrder = (initSP.get('order') || 'asc').toLowerCase();
   const initCost = model === 'visitor-centers' ? '' : (initSP.get('cost') || 'all').toLowerCase();
   const initToday =

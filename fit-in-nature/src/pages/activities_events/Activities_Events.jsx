@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useModel } from '../../util/useModel';
-import { AE_TYPES, STATE_ABBRS } from '../../contants';
+import { AE_TYPES, US_STATES } from '../../constants';
 import Highlighter from '../../components/Highlighter';
 import ModelControls from '../../components/ModelControls';
 import EventForm from '../../components/ActivitiesEventsForm/EventForm';
@@ -11,7 +11,7 @@ export default function Activities_Events() {
   const model = 'activities-events';
   const m = useModel({
     model,
-    modelOptions: { types: AE_TYPES, states: STATE_ABBRS },
+    options: { types: AE_TYPES, states: Object.keys(US_STATES) },
   });
 
   return (

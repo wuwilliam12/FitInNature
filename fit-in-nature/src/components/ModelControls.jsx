@@ -3,28 +3,28 @@ import React, { useEffect, useRef, useState } from 'react';
 
 const SORTS = {
   'activities-events': [
+    ['proximity', 'Proximity'],
     ['date', 'Date'],
     ['name', 'Name'],
     ['type', 'Type'],
     ['state', 'State'],
-    ['proximity', 'Proximity'],
   ],
   'green-spaces': [
+    ['proximity', 'Proximity'],
     ['name', 'Name'],
     ['designation', 'Designation'],
     ['state', 'States'],
-    ['proximity', 'Proximity'],
   ],
   'visitor-centers': [
+    ['proximity', 'Proximity'],
     ['name', 'Name'],
     ['state', 'State'],
-    ['proximity', 'Proximity'],
   ],
 };
 
 export default function ModelControls({ m, model, totalLabel }) {
   const storageKey = `fin.filtersOpen.${model}`;
-  const [filtersOpen, setFiltersOpen] = React.useState(() => {
+  const [filtersOpen, setFiltersOpen] = useState(() => {
     try {
       return localStorage.getItem(storageKey) === '1';
     } catch {
@@ -32,7 +32,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     }
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     try {
       localStorage.setItem(storageKey, filtersOpen ? '1' : '0');
     } catch {
@@ -69,22 +69,23 @@ export default function ModelControls({ m, model, totalLabel }) {
       m.contacts !== 'all' &&
       `Available Contacts: ${m.contacts[0].toUpperCase() + m.contacts.slice(1)}`,
     model !== 'activities-events' &&
-      m.open_today !== 'either' &&
-      `Open Today: ${m.open_today[0].toUpperCase() + m.open_today.slice(1)}`,
-    !allChosen(m.statesSel, m.allStates) && `States: ${Array.from(m.statesSel).join(', ')}`,
+      m.openToday !== 'either' &&
+      `Open Today: ${m.openToday[0].toUpperCase() + m.openToday.slice(1)}`,
+    !allChosen(m.selectedStates, m.allStates) &&
+      `States: ${Array.from(m.selectedStates).join(', ')}`,
     model === 'activities-events' &&
-      !allChosen(m.typesSel, m.allTypes) &&
-      `Types: ${Array.from(m.typesSel).join(', ')}`,
+      !allChosen(m.selectedTypes, m.allTypes) &&
+      `Types: ${Array.from(m.selectedTypes).join(', ')}`,
     model === 'visitor-centers' &&
-      !allChosen(m.amenSel, m.allAmenities) &&
-      `Amenities: ${Array.from(m.amenSel).join(', ')}`,
+      !allChosen(m.selectedAmenities, m.allAmenities) &&
+      `Amenities: ${Array.from(m.selectedAmenities).join(', ')}`,
     model === 'green-spaces' &&
-      !allChosen(m.designationsSel, m.allDesignations) &&
-      `Designations: ${Array.from(m.designationsSel).join(', ')}`,
+      !allChosen(m.selectedDesignations, m.allDesignations) &&
+      `Designations: ${Array.from(m.selectedDesignations).join(', ')}`,
   ].filter(Boolean);
 
   // --- Debounced search draft ---
-  const [searchDraft, setSearchDraft] = React.useState(m.searchTerm);
+  const [searchDraft, setSearchDraft] = useState(m.searchTerm);
 
   // Debounce: only write to the real model state after 500ms idle
   useEffect(() => {
@@ -233,9 +234,9 @@ export default function ModelControls({ m, model, totalLabel }) {
                         <label key={opt} className="form-check-label me-2" style={small}>
                           <input
                             type="radio"
-                            name="open_today"
+                            name="openToday"
                             className="form-check-input me-1"
-                            checked={m.open_today === opt}
+                            checked={m.openToday === opt}
                             onChange={() => m.setToday(opt)}
                           />
                           {opt[0].toUpperCase() + opt.slice(1)}
@@ -303,8 +304,8 @@ export default function ModelControls({ m, model, totalLabel }) {
                   <div style={{ maxHeight: 220, overflowY: 'auto' }}>
                     {m.visibleStateOptions.length === 0 && (
                       <div className="text-muted" style={{ fontSize: '0.85rem' }}>
-                        {m.statesSel.size === m.allStates.length
-                          ? 'All states selected (none listed). Type to search…'
+                        {m.selectedStates.size === m.allStates.length
+                          ? 'All states selected. Type to search…'
                           : 'No states match. Type to search…'}
                       </div>
                     )}
@@ -314,9 +315,9 @@ export default function ModelControls({ m, model, totalLabel }) {
                           className="form-check-input"
                           type="checkbox"
                           id={`st-${abbr}`}
-                          checked={m.statesSel.has(abbr)}
+                          checked={m.selectedStates.has(abbr)}
                           onChange={() =>
-                            m.setStatesSel((prev) => {
+                            m.setSelectedStates((prev) => {
                               const next = new Set(prev);
                               next.has(abbr) ? next.delete(abbr) : next.add(abbr);
                               return next;
@@ -362,9 +363,9 @@ export default function ModelControls({ m, model, totalLabel }) {
                             className="form-check-input"
                             type="checkbox"
                             id={`am-${a}`}
-                            checked={m.amenSel.has(a)}
+                            checked={m.selectedAmenities.has(a)}
                             onChange={() =>
-                              m.setAmenSel((prev) => {
+                              m.setSelectedAmenities((prev) => {
                                 const next = new Set(prev);
                                 next.has(a) ? next.delete(a) : next.add(a);
                                 return next;
@@ -413,9 +414,9 @@ export default function ModelControls({ m, model, totalLabel }) {
                               className="form-check-input"
                               type="checkbox"
                               id={`ty-${t}`}
-                              checked={m.typesSel.has(t)}
+                              checked={m.selectedTypes.has(t)}
                               onChange={() =>
-                                m.setTypesSel((prev) => {
+                                m.setSelectedTypes((prev) => {
                                   const n = new Set(prev);
                                   n.has(t) ? n.delete(t) : n.add(t);
                                   return n;
@@ -465,9 +466,9 @@ export default function ModelControls({ m, model, totalLabel }) {
                               className="form-check-input"
                               type="checkbox"
                               id={`dg-${t}`}
-                              checked={m.designationsSel.has(t)}
+                              checked={m.selectedDesignations.has(t)}
                               onChange={() =>
-                                m.setDesignationsSel((prev) => {
+                                m.setSelectedDesignations((prev) => {
                                   const n = new Set(prev);
                                   n.has(t) ? n.delete(t) : n.add(t);
                                   return n;
@@ -492,7 +493,7 @@ export default function ModelControls({ m, model, totalLabel }) {
       {/* Summary + Reset */}
       {(summaryLines.length > 0 ||
         m.order !== 'asc' ||
-        (model === 'activities-events' ? m.sort !== 'date' : m.sort !== 'name') ||
+        m.sort !== 'proximity' ||
         m.searchTerm !== '') && (
         <div
           className="mb-2"

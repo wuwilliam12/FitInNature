@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useModel } from '../../util/useModel';
-import { STATE_ABBRS, GS_DESIGNATIONS } from '../../contants';
+import { US_STATES, GS_DESIGNATIONS } from '../../constants';
 import Highlighter from '../../components/Highlighter';
 import ModelControls from '../../components/ModelControls';
 
@@ -9,7 +9,7 @@ export default function Green_Spaces() {
   const model = 'green-spaces';
   const m = useModel({
     model,
-    modelOptions: { states: STATE_ABBRS, designations: GS_DESIGNATIONS },
+    options: { states: Object.keys(US_STATES), designations: GS_DESIGNATIONS },
   });
 
   return (
