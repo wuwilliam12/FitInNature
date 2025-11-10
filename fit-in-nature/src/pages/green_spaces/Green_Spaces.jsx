@@ -1,8 +1,7 @@
-// TODO check code
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useModel } from '../../util/useModel';
-import { US_STATE_ABBRS, GS_DESIGNATIONS } from '../../contants';
+import { STATE_ABBRS, GS_DESIGNATIONS } from '../../contants';
 import Highlighter from '../../components/Highlighter';
 import ModelControls from '../../components/ModelControls';
 
@@ -10,7 +9,7 @@ export default function Green_Spaces() {
   const model = 'green-spaces';
   const m = useModel({
     model,
-    modelOptions: { states: US_STATE_ABBRS, designations: GS_DESIGNATIONS },
+    modelOptions: { states: STATE_ABBRS, designations: GS_DESIGNATIONS },
   });
 
   return (

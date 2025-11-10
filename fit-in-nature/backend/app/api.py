@@ -1,52 +1,27 @@
 import ast
-import json
 import math
-import os
 import re
-from collections import OrderedDict
 from functools import lru_cache
 
 import requests
 from flask import Blueprint, g, jsonify, request, session
-from sqlalchemy import Float, case, cast, func, literal, or_
+from sqlalchemy import ClauseElement, Float, case, cast, func, literal, or_
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import InstrumentedAttribute
 
-from .db import db
 from .models import GreenSpace, Review, VisitorCenter, ActivityEvent
 
 api_bp = Blueprint("api", __name__)
 
-
-# TODO check code
-# TODO add new API's to README, about page, and tech report
 DEFAULT_ZIP = "78709"
-DEFAULT_COORDS = (30.2672, -97.7431)
+DEFAULT_LAT_LON = (30.2672, -97.7431)
+PROXIMITY_LRU: dict = dict()
 
 
-# In-process LRU cache: key = (zip, model_name, obj_id) -> miles
-_PROX_LRU: OrderedDict = OrderedDict()
-_PROX_LRU_MAX = 5000  # tune as you like
-
-
-def _prox_lru_get(key):
-    if key in _PROX_LRU:
-        val = _PROX_LRU.pop(key)
-        _PROX_LRU[key] = val  # move to MRU
-        return val
-    return None
-
-
-def _prox_lru_set(key, val):
-    _PROX_LRU[key] = val
-    # evict LRU
-    if len(_PROX_LRU) > _PROX_LRU_MAX:
-        _PROX_LRU.popitem(last=False)
-
-
+# TODO add new API's to README, about page, and tech report
 @lru_cache(maxsize=512)
-def geocode_zip(zip_code: str) -> tuple[float | None, float | None]:
-    # reuse your existing function body, but make it pure & cacheable
-    r = requests.get(f"https://api.zippopotam.us/us/{zip_code}", timeout=5)
+def get_lat_lon_from_zip(zip_code):
+    r = requests.get(f"https://api.zippopotam.us/us/{zip_code}", timeout=10)
     if r.status_code != 200:
         return None, None
     j = r.json()
@@ -54,44 +29,28 @@ def geocode_zip(zip_code: str) -> tuple[float | None, float | None]:
     return float(place["latitude"]), float(place["longitude"])
 
 
-def _normalize_zip(z: str | None) -> str | None:
-    if not z:
-        return None
-    z = z.strip()
-    return z if (z.isdigit() and len(z) == 5) else None
-
-
-def _resolve_user_location():
-    """
-    Compute the user's effective zip, lat, lon for this request.
-    Uses ?zip=... if present (and valid); otherwise session.
-    Updates session if zip changed or is missing.
-    Exposes values on flask.g for easy access in handlers.
-    """
-    req_zip = _normalize_zip(request.args.get("zip"))
-    ses_zip = session.get("zip")
-    eff_zip = req_zip or ses_zip or DEFAULT_ZIP
-
-    if eff_zip != ses_zip:
-        session["zip"] = eff_zip  # persist per user
-
-    lat, lon = geocode_zip(eff_zip)
-    if lat is None or lon is None:
-        lat, lon = DEFAULT_COORDS
-
-    # make available to the rest of this request
-    g.user_zip = eff_zip
-    g.user_lat = lat
-    g.user_lon = lon
-
-
 @api_bp.before_app_request
-def _inject_user_location():
+def update_user_location():
     session.pop("prox_cache", None)
     session.pop("prox_zip", None)
     session.pop("lat", None)
     session.pop("lon", None)
-    _resolve_user_location()
+
+    z = request.args.get("zip")
+    request_zip = z if (z and z.isdigit() and len(z) == 5) else None
+    session_zip = session.get("zip")
+    current_zip = request_zip or session_zip or DEFAULT_ZIP
+
+    if current_zip != session_zip:
+        session["zip"] = current_zip
+
+    lat, lon = get_lat_lon_from_zip(current_zip)
+    if lat is None or lon is None:
+        lat, lon = DEFAULT_LAT_LON
+
+    g.user_zip = current_zip
+    g.user_lat = lat
+    g.user_lon = lon
 
 
 @api_bp.route("/", methods=["GET"])
@@ -111,160 +70,6 @@ def api_root():
         ),
         200,
     )
-
-
-@api_bp.route("/meta", methods=["GET"])
-def meta():
-    gs = (
-        db.session.query(
-            func.count(GreenSpace.id)  # pylint: disable=not-callable
-        ).scalar()
-        or 0.0
-    )
-    vc = (
-        db.session.query(
-            func.count(VisitorCenter.id)  # pylint: disable=not-callable
-        ).scalar()
-        or 0
-    )
-    ae = (
-        db.session.query(
-            func.count(ActivityEvent.id)  # pylint: disable=not-callable
-        ).scalar()
-        or 0
-    )
-    ready = True
-    return (
-        jsonify(
-            {
-                "counts": {
-                    "green-spaces": gs,
-                    "visitor-centers": vc,
-                    "activities-events": ae,
-                },
-                "any_data": (gs + vc + ae) > 0,
-                "ready": ready,
-            }
-        ),
-        200,
-    )
-
-
-# TODO check code
-# ---------- FILTER LOOKUPS (loaded from seeding output) ----------
-LOOKUPS_PATH = os.path.join(os.path.dirname(__file__), "generated_lookups.json")
-if os.path.exists(LOOKUPS_PATH):
-    with open(LOOKUPS_PATH, "r", encoding="utf-8") as _f:
-        _LOOKUPS_RAW = json.load(_f)
-else:
-    _LOOKUPS_RAW = {}
-
-
-# Normalized sets for quick membership tests; keep original lists for UI if you like
-def _norm(s: str) -> str:
-    return re.sub(r"\s+", " ", (s or "").strip().lower())
-
-
-LOOKUPS = {
-    "greenspace_states": set(map(_norm, _LOOKUPS_RAW.get("greenspace_states", []))),
-    "visitorcenter_states": set(
-        map(_norm, _LOOKUPS_RAW.get("visitorcenter_states", []))
-    ),
-    "activity_event_states": set(
-        map(_norm, _LOOKUPS_RAW.get("activity_event_states", []))
-    ),
-    "greenspace_designations": set(
-        map(_norm, _LOOKUPS_RAW.get("greenspace_designations", []))
-    ),
-    "visitorcenter_amenities": set(
-        map(_norm, _LOOKUPS_RAW.get("visitorcenter_amenities", []))
-    ),
-    "activity_event_types": set(
-        map(_norm, _LOOKUPS_RAW.get("activity_event_types", []))
-    ),
-}
-
-# For sending to FE, keep the sorted originals (lowercased)
-LOOKUPS_FOR_UI = {k: sorted(list(v)) for k, v in LOOKUPS.items()}
-
-
-@api_bp.route("/filters", methods=["GET"])
-def get_filters_catalog():
-    """
-    Returns the filter options the UI can render (checkbox lists, etc.).
-    Example shape:
-      {
-        "green_spaces": {"states": [...], "topics": [...], "activities": [...]},
-        "visitor_centers": {"states": [...], "amenities": [...]},
-        "activities_events": {"types": [...]}
-      }
-    """
-    return (
-        jsonify(
-            {
-                "green_spaces": {
-                    "states": LOOKUPS_FOR_UI.get("greenspace_states", []),
-                    "designations": LOOKUPS_FOR_UI.get("greenspace_designations", []),
-                },
-                "visitor_centers": {
-                    "states": LOOKUPS_FOR_UI.get("visitorcenter_states", []),
-                    "amenities": LOOKUPS_FOR_UI.get("visitorcenter_amenities", []),
-                },
-                "activities_events": {
-                    "types": LOOKUPS_FOR_UI.get("activity_event_types", []),
-                    "states": LOOKUPS_FOR_UI.get("activity_event_states", []),
-                },
-            }
-        ),
-        200,
-    )
-
-
-def _parse_multi_arg(name: str) -> list[str]:
-    """
-    Accepts either multiple query params (?states=tx&states=ca)
-    or a single comma-separated param (?states=tx,ca).
-    Returns normalized lowercase tokens; empty list means 'no filter'.
-    """
-    raw = request.args.getlist(name)
-    if len(raw) == 1 and "," in raw[0]:
-        raw = [p for p in (x.strip() for x in raw[0].split(",")) if p]
-    return [_norm(x) for x in raw if x.strip()]
-
-
-def _greenspace_state_clause(col, wanted: list[str]):
-    """
-    GreenSpace.state is a CSV string (e.g., 'CA, NV').
-    To match reliably, we compare against a space-stripped, lowercased column,
-    then look for exact token matches at boundaries.
-    """
-    if not wanted:
-        return None
-    col_norm = func.replace(func.lower(col), " ", "")  # e.g., 'ca,nv'
-    clauses = []
-    for st in wanted:
-        st = st.replace(" ", "").lower()
-        clauses.append(col_norm == st)
-        clauses.append(col_norm.like(st + ",%"))
-        clauses.append(col_norm.like("%," + st))
-        clauses.append(col_norm.like("%," + st + ",%"))
-    return or_(*clauses)
-
-
-def _csv_contains_any(col, tokens: list[str]):
-    """
-    Generic CSV 'contains any' using ILIKE. Good for amenities and similar comma-joined fields.
-    OR semantics (if any checked box matches, include row).
-    """
-    if not tokens:
-        return None
-    exprs = []
-    col_lc = func.lower(col)
-    for t in tokens:
-        # match anywhere; we already hyphen-collapsed when creating the whitelist;
-        # but source data may contain 'water - bottle...' so '%water%' works
-        exprs.append(col_lc.ilike(f"%{t}%"))
-    return or_(*exprs)
 
 
 # ---------- HELPERS ----------
@@ -342,91 +147,91 @@ def format_hours(hours):
 
 
 # TODO check code
-# TODO add new API's to README, about page, and tech report
-def _haversine_miles(lat1, lon1, lat2, lon2):
-    # all floats, degrees
+def is_sql(x):
+    return isinstance(x, (ClauseElement, InstrumentedAttribute))
+
+def get_miles(lat1, lon1, lat2, lon2):
     if lat1 is None or lon1 is None or lat2 is None or lon2 is None:
         return None
-    try:
-        r = 3958.7613  # miles
-        d2r = math.pi / 180.0
-        dlat = (lat2 - lat1) * d2r
-        dlon = (lon2 - lon1) * d2r
+    
+    r = 3958.7613
+
+    # SQL path
+    if any(is_sql(v) for v in (lat1, lon1, lat2, lon2)):
+        lat1_sql = lat1 if is_sql(lat1) else literal(float(lat1))
+        lon1_sql = lon1 if is_sql(lon1) else literal(float(lon1))
+        lat2_sql = lat2 if is_sql(lat2) else literal(float(lat2))
+        lon2_sql = lon2 if is_sql(lon2) else literal(float(lon2))
+
+        dlat = func.radians(lat2_sql - lat1_sql)
+        dlon = func.radians(lon2_sql - lon1_sql)
         a = (
-            math.sin(dlat / 2) ** 2
-            + math.cos(lat1 * d2r) * math.cos(lat2 * d2r) * math.sin(dlon / 2) ** 2
+            func.sin(dlat / 2) * func.sin(dlat / 2)
+            + func.cos(func.radians(lat1_sql)) * func.cos(func.radians(lat2_sql))
+            * func.sin(dlon / 2) * func.sin(dlon / 2)
         )
-        c = 2 * math.asin(min(1.0, math.sqrt(a)))
-        return r * c
-    except Exception:
-        return None
+        c = 2 * func.atan2(func.sqrt(a), func.sqrt(1 - a))
+        return literal(r) * c
+
+    # Python path
+    lat1, lon1, lat2, lon2 = float(lat1), float(lon1), float(lat2), float(lon2)
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
+    a = (math.sin(dlat / 2) ** 2 +
+         math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) *
+         math.sin(dlon / 2) ** 2)
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    return r * c
 
 
-def _maybe_compute_page_proximity(items, model_name: str):
+def update_proximity(items, model_name):
     curr_zip = g.user_zip
-    lat, lon = g.user_lat, g.user_lon
+    lat = g.user_lat
+    lon = g.user_lon
 
-    for obj in items:
-        key = (curr_zip, model_name, obj.id)
-        miles = _prox_lru_get(key)
+    for i in items:
+        key = (curr_zip, model_name, i.id)
+        miles = PROXIMITY_LRU.get(key, None)
         if miles is None:
-            try:
-                obj_lat = (
-                    float(obj.latitude) if obj.latitude not in (None, "N/A") else None
-                )
-                obj_lon = (
-                    float(obj.longitude) if obj.longitude not in (None, "N/A") else None
-                )
-            except Exception:
-                obj_lat = obj_lon = None
-            miles = _haversine_miles(lat, lon, obj_lat, obj_lon)
-            _prox_lru_set(key, miles)
-        setattr(obj, "proximity", miles)
+            curr_lat = (
+                float(i.latitude) if i.latitude not in (None, "N/A") else None
+            )
+            curr_lon = (
+                float(i.longitude) if i.longitude not in (None, "N/A") else None
+            )
+            miles = get_miles(lat, lon, curr_lat, curr_lon)
+            PROXIMITY_LRU[key] = miles
+        setattr(i, "proximity", miles)
 
 
-# pylint: disable=too-many-locals
-def calculate_proximity(model, user_lat, user_long):
-    # Columns (cast in case they're stored as strings)
-    lat = cast(getattr(model, "latitude"), Float)
-    lon = cast(getattr(model, "longitude"), Float)
-
-    # NULL guard: distance is NULL if lat/lon are NULL (for nulls-last sorting)
-    any_null = or_(lat.is_(None), lon.is_(None))
-
-    # Constants
-    R_MI = literal(3958.7613)  # pylint: disable=invalid-name  # Earth radius (miles)
-    DTR = literal(  # pylint: disable=invalid-name
-        0.017453292519943295
-    )  # degrees -> radians
-    ONE = literal(1.0)  # pylint: disable=invalid-name
-    ZERO = literal(0.0)  # pylint: disable=invalid-name
-
-    # Convert to radians
-    lat1 = lat * DTR
-    lon1 = lon * DTR
-    lat2 = literal(float(user_lat)) * DTR
-    lon2 = literal(float(user_long)) * DTR
-
-    dlat = lat1 - lat2
-    dlon = lon1 - lon2
-
-    # Haversine
-    sin_dlat2 = func.sin(dlat / 2.0)
-    sin_dlon2 = func.sin(dlon / 2.0)
-    a = (sin_dlat2 * sin_dlat2) + func.cos(lat1) * func.cos(lat2) * (
-        sin_dlon2 * sin_dlon2
-    )
-
-    # Clamp a into [0, 1] without using LEAST/GREATEST (works in SQLite/MySQL/Postgres)
-    a_clamped = case((a > ONE, ONE), (a < ZERO, ZERO), else_=a)
-
-    c = 2.0 * func.asin(func.sqrt(a_clamped))
-    dist_miles = R_MI * c
-
-    # Return the SQL expression and the nulls-last flag
-    return dist_miles, any_null
+def calculate_proximity(model, user_lat, user_lon):
+    lat_col = cast(getattr(model, "latitude"), Float)
+    lon_col = cast(getattr(model, "longitude"), Float)
+    if user_lat is None or user_lon is None:
+        return literal(None, type_=Float)
+    return get_miles(lat_col, lon_col, literal(float(user_lat)), literal(float(user_lon)))
 
 
+def parse_multiple_args(name):
+    raw_args = request.args.getlist(name)
+    if len(raw_args) == 1 and "," in raw_args[0]:
+        raw_args = re.split(",", raw_args[0])
+    return [re.sub(r"\s+", " ", (arg or "").lower()) for arg in raw_args]
+
+
+def contains_any(col, wanted):
+    contains = []
+    if wanted is not None:
+        for s in wanted:
+            contains.append(col == s)
+            contains.append(col.like(s + ",%"))
+            contains.append(col.like("%," + s))
+            contains.append(col.like("%," + s + ",%"))
+            contains.append(col.ilike(f"%{s}%"))
+    return or_(*contains)
+
+
+# TODO check code
 # pylint: disable=too-many-locals, too-many-branches, too-many-statements
 def filter_and_sort(model):
     initial_sort = "date" if model is ActivityEvent else "name"
@@ -443,7 +248,6 @@ def filter_and_sort(model):
     elif cost == "paid" and hasattr(model, "cost"):
         q = q.filter(~model.cost.ilike("%free%"))
 
-    # TODO check code
     if open_today == "yes" and hasattr(model, "todayshours"):
         q = q.filter(~model.todayshours.ilike("%closed%"))
     elif open_today == "no" and hasattr(model, "todayshours"):
@@ -454,41 +258,27 @@ def filter_and_sort(model):
     elif contacts == "email" and hasattr(model, "contactemail"):
         q = q.filter(~model.contactemail.ilike("%n/a%"))
 
-    # NEW: read multi-select filters (checkbox groups)
-    states = _parse_multi_arg("states")  # ?states=tx,ca
-    amenities = _parse_multi_arg("amenities")  # VC only
-    types = _parse_multi_arg("types")  # AE only
-    designations = _parse_multi_arg("designations")  # GS only
+    states = parse_multiple_args("states")
+    amenities = parse_multiple_args("amenities")
+    types = parse_multiple_args("types")
+    designations = parse_multiple_args("designations")
 
-    # ---------- model-specific filters ----------
-    # STATES
     if hasattr(model, "state") and states:
         if model is GreenSpace:
-            clause = _greenspace_state_clause(GreenSpace.state, states)
-            if clause is not None:
-                q = q.filter(clause)
+            contains = contains_any(GreenSpace.state, states)
+            q = q.filter(contains)
         elif model is VisitorCenter:
-            # VC.state is single token; normalize to lower() and IN
             q = q.filter(func.lower(VisitorCenter.state).in_(states))
         elif model is ActivityEvent:
             q = q.filter(func.lower(ActivityEvent.state).in_(states))
 
-    # AMENITIES (VisitorCenter only; OR semantics across checked amenities)
     if (model is VisitorCenter) and amenities:
-        # safety: intersect with whitelist so we never accidentally accept unknowns
-        safe_amenities = [
-            a for a in amenities if a in LOOKUPS["visitorcenter_amenities"]
-        ]
-        if safe_amenities:
-            clause = _csv_contains_any(VisitorCenter.amenities, safe_amenities)
-            if clause is not None:
-                q = q.filter(clause)
+        contains = contains_any(VisitorCenter.amenities, amenities)
+        q = q.filter(contains)
 
-    # TYPES (ActivityEvent only; OR semantics)
     if (model is ActivityEvent) and types:
         q = q.filter(func.lower(ActivityEvent.type).in_(types))
 
-    # DESIGNATIONS (GreenSpace only; OR semantics)
     if (model is GreenSpace) and designations:
         q = q.filter(func.lower(GreenSpace.designation).in_(designations))
 
@@ -586,9 +376,7 @@ def filter_and_sort(model):
         and hasattr(model, "latitude")
         and hasattr(model, "longitude")
     ):
-        dist, any_null = calculate_proximity(model, ulat, ulon)
-        col = dist
-        nulls_last = case((any_null, 1), else_=0)
+        col = calculate_proximity(model, ulat, ulon)
 
     if nulls_last is None:
         nulls_last = case((col.is_(None), 1), else_=0)
@@ -674,7 +462,7 @@ def get_green_spaces():
         )
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     items = list(pagination.items)
-    _maybe_compute_page_proximity(items, "green_spaces")
+    update_proximity(items, "green_spaces")
     items = [gs_to_dict(gs, include_related=include_related) for gs in pagination.items]
 
     return (
@@ -766,7 +554,7 @@ def get_visitor_centers():
     q = filter_and_sort(VisitorCenter)
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     items = list(pagination.items)
-    _maybe_compute_page_proximity(items, "visitor_centers")
+    update_proximity(items, "visitor_centers")
     items = [
         vc_to_dict(vc, park=(vc.green_spaces or [None])[0]) for vc in pagination.items
     ]
@@ -853,7 +641,7 @@ def get_activities_events():
     q = filter_and_sort(ActivityEvent)
     pagination = q.paginate(page=page, per_page=per_page, error_out=False)
     items = list(pagination.items)
-    _maybe_compute_page_proximity(items, "activities_events")
+    update_proximity(items, "activities_events")
     items = [
         ae_to_dict(ae, park=(ae.green_spaces or [None])[0]) for ae in pagination.items
     ]
@@ -904,6 +692,7 @@ def set_user_zip():
     return jsonify({"ok": True, "zip": zip_code}), 200
 
 
+# TODO check code
 @api_bp.route("/user/zip", methods=["GET"])
 def get_user_zip():
     return jsonify({"zip": session.get("zip")}), 200
@@ -935,7 +724,7 @@ def global_search():
 
         pagination = q.paginate(page=page, per_page=per_page, error_out=False)
         items = list(pagination.items)
-        _maybe_compute_page_proximity(items, key)
+        update_proximity(items, key)
 
         results[key] = {
             "items": [serializer(item) for item in items],

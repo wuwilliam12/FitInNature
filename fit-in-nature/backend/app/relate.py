@@ -34,7 +34,6 @@ WHERE j.visitor_center_id IS NULL;
 
 
 def backfill_relationships():
-    """Idempotent backfill that works on SQLite/MySQL/Postgres."""
     db.session.execute(text(ANTIJOIN_GS_AE))
     db.session.execute(text(ANTIJOIN_VC_GS))
     db.session.execute(text(ANTIJOIN_VC_AE))

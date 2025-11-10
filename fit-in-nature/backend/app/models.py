@@ -12,6 +12,53 @@ from .db import db
 database: Any = cast(Any, db)
 
 
+AMENITIES_LIST = [
+    "Assistive Listening Systems",
+    "ATM/Cash Machine",
+    "Baby Changing Station",
+    "Benches/Seating",
+    "Bus/Shuttle Stop",
+    "Electrical Outlet/Cell Phone Charging",
+    "First Aid/Medical Care Available",
+    "Food/Drink",
+    "Gifts/Souvenirs/Books",
+    "Grill",
+    "Historical/Interpretive Information/Exhibits",
+    "Internet/Wifi Available",
+    "Locker/Storage",
+    "Parking",
+    "Pet Waste Disposal",
+    "Pets Allowed",
+    "Picnic Table",
+    "Playground",
+    "Recycling",
+    "Restroom",
+    "Water",
+    "Wheelchair Accessible",
+]
+
+DESIGNATION_DICT = {
+    "National and State Parks": "Park",
+    "National Park": "Park",
+    "Park": "Park",
+    "Parkway": "Parkway",
+    "National Battlefield": "Battlefield",
+    "National Battlefield Park": "Battlefield",
+    "National Historic Site": "Historic Site",
+    "National Historic Trail": "Historic Site",
+    "National Historical Park": "Historical Park",
+    "National Historical Park and Preserve": "Historical Park",
+    "Part of Colonial National Historical Park": "Historical Park",
+    "National Military Park": "Military Park",
+    "National Monument": "Monument",
+    "National Monument and Historic Shrine": "Monument",
+    "National Preserve": "Preserve",
+    "National Seashore": "National Seashore",
+    "National Recreation Rrea": "Recreation Area",
+    "National River & Recreation Area": "Recreation Area",
+}
+
+
 class TimestampMixin:
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP")
@@ -57,7 +104,7 @@ visitor_center_activities_events = database.Table(
 )
 
 visitor_center_green_spaces = database.Table(
-    "visitor_center_green_spaces",  # <-- correct name
+    "visitor_center_green_spaces",
     database.Column(
         "visitor_center_id",
         database.Integer,

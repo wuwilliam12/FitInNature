@@ -58,7 +58,6 @@ def create_app():
         with app.app_context():
             backfill_relationships()
 
-    # TODO check code
     app.config["SECRET_KEY"] = "change-me"
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
 

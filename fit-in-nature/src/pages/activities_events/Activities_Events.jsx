@@ -1,8 +1,7 @@
-// TODO check code
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useModel } from '../../util/useModel';
-import { AE_KNOWN_TYPES, US_STATE_ABBRS } from '../../contants';
+import { AE_TYPES, STATE_ABBRS } from '../../contants';
 import Highlighter from '../../components/Highlighter';
 import ModelControls from '../../components/ModelControls';
 import EventForm from '../../components/ActivitiesEventsForm/EventForm';
@@ -12,7 +11,7 @@ export default function Activities_Events() {
   const model = 'activities-events';
   const m = useModel({
     model,
-    modelOptions: { types: AE_KNOWN_TYPES, states: US_STATE_ABBRS },
+    modelOptions: { types: AE_TYPES, states: STATE_ABBRS },
   });
 
   return (

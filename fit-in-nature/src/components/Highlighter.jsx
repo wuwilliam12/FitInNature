@@ -1,13 +1,5 @@
-// TODO check code
 import React, { useMemo } from 'react';
 
-/**
- * Highlighter
- * - text: string to render
- * - query: the debounced search string (can be empty)
- * - minToken: ignore tiny tokens (e.g., 1-char)
- * - pre: when true, wrap output in <pre> (no extra spacing)
- */
 export default function Highlighter({
   text,
   query,
@@ -47,7 +39,6 @@ export default function Highlighter({
     const parts = [];
     let lastIndex = 0;
 
-    // clone to ensure global flag is present and avoid surprises
     const re = new RegExp(
       regex.source,
       regex.flags.includes('g') ? regex.flags : regex.flags + 'g'
@@ -66,7 +57,6 @@ export default function Highlighter({
     content = <>{parts}</>;
   }
 
-  // When pre=true, wrap the content in <pre> without adding extra spacing
   if (strong) return <strong>{content}</strong>;
   else if (pre)
     return (

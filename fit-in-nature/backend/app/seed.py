@@ -1,27 +1,28 @@
-import json
-import os
 import re
-import typing
-from collections.abc import Sequence
 from datetime import date, datetime
 
 import requests
 from sqlalchemy import select
 
 from . import create_app, db
-from .models import ActivityEvent, GreenSpace, VisitorCenter
+from .models import ActivityEvent, GreenSpace, VisitorCenter, AMENITIES_LIST, DESIGNATION_DICT
 from .relate import backfill_relationships
 
 NPS_API_KEY = "J6wJAjKJBXacLpp4IBySSXPzyrgndIHdqRWw1ye8"
 BASE_URL = "https://developer.nps.gov/api/v1"
 
 
+# TODO reorder
 # ---------- HELPERS ----------
 def get_parkcodes(model):
     codes = db.session.execute(
         select(model.parkcode).where(model.parkcode.isnot(None))
     ).all()
     return {c[0] for c in codes if c[0]}
+
+
+def extract_states(value):
+    return value.split(",")
 
 
 def extract_contacts(contacts, event_phone=None, event_email=None):
@@ -96,6 +97,18 @@ def extract_hours(operatinghours):
     return hours, todayshours
 
 
+def get_filtered_amenities(amenities):
+    items = re.split(r", ", (amenities or ""))
+    filtered_amenities = []
+
+    for item in items:
+        amenity = re.split(r"\s*-\s*", item, maxsplit=1)[0]
+        if amenity in AMENITIES_LIST and not amenity in filtered_amenities:
+            filtered_amenities.append(amenity)
+
+    return "\n".join(filtered_amenities)
+
+
 def extract_image(imagesurls):
     image = "N/A"
     if imagesurls and imagesurls[0] and imagesurls[0].get("url"):
@@ -107,16 +120,35 @@ def extract_image(imagesurls):
     return image
 
 
-def is_incomplete(data: list, threshold: int = 0) -> bool:
+def return_park_info():
+    rows = db.session.execute(
+        select(
+            GreenSpace.parkcode,
+            GreenSpace.name,
+            GreenSpace.latitude,
+            GreenSpace.longitude,
+            GreenSpace.mapurl,
+            GreenSpace.state,
+        )
+    ).all()
+    return {
+        parkcode: {
+            "name": name,
+            "lat": lat,
+            "lon": lon,
+            "mapurl": mapurl,
+            "state": state[0:2],
+        }
+        for (parkcode, name, lat, lon, mapurl, state) in rows
+        if parkcode
+    }
+
+
+def is_incomplete(data, threshold = 0):
     missing_count = 0
     for d in data:
         if d:
-            if (
-                d is None
-                or d == "N/A"
-                or d == "Unknown"
-                or (hasattr(d, "__len__") and len(d) < 1)
-            ):
+            if (d is None) or (d == "N/A") or (d == "Unknown") or (hasattr(d, "__len__") and len(d) < 1):
                 missing_count += 1
         else:
             missing_count += 1
@@ -150,187 +182,6 @@ def cleanup_unrelated_instances():
         f"deleted GS={gs_deleted}, VC={vc_deleted}, AE={ae_deleted} | "
         f"kept GS={gs_kept}, VC={vc_kept}, AE={ac_kept}"
     )
-
-
-# TODO check code
-def _norm(s: str) -> str:
-    return re.sub(r"\s+", " ", (s or "").strip().lower())
-
-
-def _before_dash(s: str) -> str:
-    # "water - bottle-filling station" -> "water"
-    return re.split(r"\s*-\s*", s, maxsplit=1)[0]
-
-
-def _to_items(value):
-    """
-    Accept JSON/list/tuple/comma-separated string and return a list of clean strings.
-    Skips falsy/'Unknown'.
-    """
-    if value is None:
-        return []
-    if isinstance(value, (list, tuple)):
-        return [
-            str(x)
-            for x in value
-            if str(x).strip() and str(x).strip().lower() != "unknown"
-        ]
-    v = str(value).strip()
-    if not v or v.lower() == "unknown":
-        return []
-    try:
-        parsed = json.loads(v)
-        if isinstance(parsed, list):
-            return [
-                str(x)
-                for x in parsed
-                if str(x).strip() and str(x).strip().lower() != "unknown"
-            ]
-    except Exception:
-        pass
-    return [
-        part
-        for part in (p.strip() for p in v.split(","))
-        if part and part.lower() != "unknown"
-    ]
-
-
-# --- Amenity whitelist (normalized & hyphen-collapsed upstream) ---
-_AMENITY_WHITELIST = {
-    _norm(s)
-    for s in [
-        "assistive listening systems",
-        "atm/cash machine",
-        "baby changing station",
-        "benches/seating",
-        "bus/shuttle stop",
-        "electrical outlet/cell phone charging",
-        "first aid/medical care available",
-        "food/drink",
-        "gifts/souvenirs/books",
-        "grill",
-        "historical/interpretive information/exhibits",
-        "internet/wifi available",
-        "locker/storage",
-        "parking",
-        "pet waste disposal",
-        "pets allowed",
-        "picnic table",
-        "playground",
-        "recycling",
-        "restroom",
-        "water",
-        "wheelchair accessible",
-    ]
-}
-
-# ---- Canonical designation mapping ----
-_DESIGNATION_MAP = {
-    "national and state parks": "Park",
-    "national park": "Park",
-    "park": "Park",
-    "parkway": "Parkway",
-    "national battlefield": "Battlefield",
-    "national battlefield park": "Battlefield",
-    "national historic site": "Historic Site",
-    "national historic trail": "Historic Site",
-    "national historical park": "Historical Park",
-    "national historical park and preserve": "Historical Park",
-    "part of colonial national historical park": "Historical Park",
-    "national military park": "Military Park",
-    "national monument": "Monument",
-    "national monument and historic shrine": "Monument",
-    "national preserve": "Preserve",
-    "national seashore": "National Seashore",
-    "national recreation area": "Recreation Area",
-    "national river & recreation area": "Recreation Area",
-}
-
-
-def canonical_designation(raw: str | None) -> str:
-    n = _norm(_before_dash(raw or ""))
-    if not n:
-        return "other"
-    return _DESIGNATION_MAP.get(n, n)  # fall back to normalized original
-
-
-# --- Global collectors (filled during seeding) ---
-COLLECT: dict = {
-    "activity_event_states": set(),
-    "activity_event_types": set(),
-    "greenspace_states": set(),
-    "greenspace_designations": set(),
-    "visitorcenter_states": set(),
-    "visitorcenter_amenities": set(),  # filtered + hyphen-collapsed + normalized
-}
-
-
-def compute_filtered_amenities(raw_amenities: typing.Union[str, Sequence[str]]) -> str:
-    """
-    From raw 'amenities' (CSV/JSON/list) produce a short, readable,
-    comma-separated string that includes only *filterable* amenities.
-    - collapse text before " - "
-    - normalize and match against your canonical amenity set
-    - dedupe while preserving first-seen order
-    - pretty-case the output (Title Case + keep slashes)
-    """
-    items = _to_items(raw_amenities)
-    seen, kept = set(), []
-
-    for item in items:
-        base = _before_dash(item)  # e.g., "Water - Drinking/Potable" -> "Water"
-        normed = _norm(base)  # e.g., "water"
-        if normed in _AMENITY_WHITELIST and normed not in seen:
-            # Pretty label: title-case words, preserve slashes
-            pretty = "/".join(
-                [
-                    " ".join(w.capitalize() for w in seg.split())
-                    for seg in base.split("/")
-                ]
-            )
-            kept.append(pretty)
-            seen.add(normed)
-
-    return "\n".join(kept)
-
-
-def build_park_index():
-    rows = db.session.execute(
-        select(
-            GreenSpace.parkcode,
-            GreenSpace.name,
-            GreenSpace.latitude,
-            GreenSpace.longitude,
-            GreenSpace.mapurl,
-            GreenSpace.id,
-        )
-    ).all()
-    # { "yose": {"name": "...", "lat": "...", "lon": "...", "mapurl": "...", "id": 123} }
-    return {
-        parkcode: {
-            "name": name,
-            "lat": lat,
-            "lon": lon,
-            "mapurl": mapurl,
-            "id": gid,
-        }
-        for (parkcode, name, lat, lon, mapurl, gid) in rows
-        if parkcode
-    }
-
-
-# TODO add new API's to README, about page, and tech report
-def state_abbr_from_latlon(lat: float, lon: float) -> str | None:
-    url = "https://geo.fcc.gov/api/census/area"
-    params = typing.cast(
-        "dict[str, str | int | float | typing.Iterable[str | int | float] | None]",
-        {"lat": lat, "lon": lon, "format": "json"},
-    )
-    r = requests.get(url, params, timeout=5)
-    j = r.json()
-    if j.get("results"):
-        return j["results"][0].get("state_code")  # e.g., "TX"
-    return None
 
 
 # ---------- GREEN SPACES ----------
@@ -368,7 +219,7 @@ def seed_green_spaces():
         )
         park_topics = ", ".join([t.get("name", "") for t in park.get("topics", [])])
         park_image = extract_image(park.get("images"))
-        park_designation = canonical_designation(park.get("designation", "Unknown"))
+        park_designation = DESIGNATION_DICT.get(park.get("designation", "Unknown"), park.get("designation", "Unknown"))
 
         park_attributes = [
             park_name,
@@ -390,14 +241,6 @@ def seed_green_spaces():
         if not is_incomplete(park_attributes) and not is_incomplete(
             park_media, len(park_media) - 2
         ):
-            # TODO check code
-            # collect states (parks may have "CA, NV" etc.)
-            for st in _to_items(park_state):  # handles "A, B, C" as well
-                COLLECT["greenspace_states"].add(_norm(st))
-            COLLECT["greenspace_designations"].add(
-                _norm(_before_dash(park_designation))
-            )
-
             space = GreenSpace(
                 name=park_name,
                 parkcode=park_parkcode,
@@ -438,7 +281,7 @@ def seed_visitor_centers():
     db.session.commit()
 
     valid = get_parkcodes(GreenSpace)
-    parks = build_park_index()
+    parks = return_park_info()
 
     total_seeded = dropped = 0
     url = f"{BASE_URL}/visitorcenters?limit=800&api_key={NPS_API_KEY}"
@@ -451,15 +294,10 @@ def seed_visitor_centers():
             dropped += 1
             continue
 
-        # TODO check code
-        park_info = parks.get(vc_code)  # <— NEW
+        park_info = parks.get(vc_code)
         park_name = park_info["name"] if park_info else None
         vc_name = vc.get("name", "Unknown")
-        vc_name = (
-            f"{park_name} Visitor Center"
-            if (vc_name == "Visitor Center" and park_name)
-            else vc_name
-        )
+        vc_name = f"{park_name} Visitor Center" if (vc_name == "Visitor Center" and park_name) else vc_name
 
         vc_address = (
             ", ".join(
@@ -486,7 +324,7 @@ def seed_visitor_centers():
         vc_phone, vc_email = extract_contacts(vc.get("contacts"))
         vc_description = vc.get("description", "Unknown")
         vc_amenities = ", ".join(vc.get("amenities", []))
-        filtered_label = compute_filtered_amenities(vc_amenities)
+        filtered_label = get_filtered_amenities(vc_amenities)
         vc_image = extract_image(vc.get("images"))
 
         vc_attributes = [
@@ -502,17 +340,6 @@ def seed_visitor_centers():
         if not is_incomplete(vc_attributes) and not is_incomplete(
             vc_media, len(vc_media) - 2
         ):
-            # TODO check code
-            # amenities: collapse before hyphen, normalize, filter to whitelist
-            for item in _to_items(vc_amenities):
-                collapsed = _norm(_before_dash(item))
-                if collapsed in _AMENITY_WHITELIST:
-                    COLLECT["visitorcenter_amenities"].add(collapsed)
-
-            # states: typically single, but _to_items handles lists/CSV just in case
-            for st in _to_items(vc_state):
-                COLLECT["visitorcenter_states"].add(_norm(st))
-
             center = VisitorCenter(
                 name=vc_name,
                 parkcode=vc_code,
@@ -549,7 +376,7 @@ def seed_activities_events():
     db.session.commit()
 
     valid = get_parkcodes(GreenSpace)
-    parks = build_park_index()
+    parks = return_park_info()
 
     total_seeded = dropped = 0
     page = 1
@@ -570,7 +397,8 @@ def seed_activities_events():
                 dropped += 1
                 continue
 
-            park_info = parks.get(event_code)  # <— NEW
+            park_info = parks.get(event_code)
+            event_state = park_info["state"]
             event_latitude, event_longitude, event_mapurl = extract_lat_lng(event)
             if (
                 not event_latitude
@@ -604,7 +432,6 @@ def seed_activities_events():
 
             event_name = event.get("title", "Unknown")
             event_eventid = event.get("id", "Unknown")
-            event_state = state_abbr_from_latlon(event_latitude, event_longitude)
             event_contactphone, event_contactemail = extract_contacts(
                 event,
                 event.get("contacttelephonenumber"),
@@ -646,10 +473,6 @@ def seed_activities_events():
                 and (event_type != "Other")
                 and (event_date >= today)
             ):
-                # TODO check code
-                COLLECT["activity_event_types"].add(_norm(_before_dash(event_type)))
-                COLLECT["activity_event_states"].add(_norm(_before_dash(event_state)))
-
                 activity_event = ActivityEvent(
                     name=event_name,
                     eventid=event_eventid,
@@ -693,23 +516,6 @@ def main():
         seed_activities_events()
         cleanup_unrelated_instances()
         backfill_relationships()
-
-        # TODO check code
-        # persist lookups to a JSON file next to seed.py (adjust path as you like)
-        lookups = {k: sorted(v) for k, v in COLLECT.items()}
-        out_path = os.path.join(os.path.dirname(__file__), "generated_lookups.json")
-        with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(
-                {
-                    "_generated_at": datetime.now().isoformat(timespec="seconds"),
-                    **lookups,
-                },
-                f,
-                ensure_ascii=False,
-                indent=2,
-            )
-        print(f"Saved lookup lists to {out_path}")
-
         print("All seeding complete!")
 
 

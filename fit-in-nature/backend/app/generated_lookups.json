@@ -1,7 +1,6 @@
 {
-  "_generated_at": "2025-11-05T22:31:19",
+  "_generated_at": "2025-11-09T20:52:03",
   "activity_event_states": [
-    "ar",
     "az",
     "ca",
     "co",
@@ -18,7 +17,6 @@
     "la",
     "ma",
     "md",
-    "me",
     "mo",
     "ms",
     "nc",
@@ -28,7 +26,6 @@
     "nv",
     "ny",
     "oh",
-    "or",
     "pa",
     "ri",
     "sc",
@@ -212,28 +209,5 @@
     "wv",
     "wy"
   ],
-  "visitorcenter_amenities": [
-    "assistive listening systems",
-    "atm/cash machine",
-    "baby changing station",
-    "benches/seating",
-    "bus/shuttle stop",
-    "electrical outlet/cell phone charging",
-    "first aid/medical care available",
-    "food/drink",
-    "gifts/souvenirs/books",
-    "grill",
-    "historical/interpretive information/exhibits",
-    "internet/wifi available",
-    "locker/storage",
-    "parking",
-    "pet waste disposal",
-    "pets allowed",
-    "picnic table",
-    "playground",
-    "recycling",
-    "restroom",
-    "water",
-    "wheelchair accessible"
-  ]
+  "visitorcenter_amenities": []
 }

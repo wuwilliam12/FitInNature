@@ -28,7 +28,6 @@ html, body, #root { height: 100%; }
   margin-top: auto;
 }
 
-/* TODO check code */
 /* Compact dropdown lists */
 .dropdown-compact .option-list {
   display: block;           /* single column */
@@ -79,7 +78,7 @@ details.amenities[open] .amenities-preview {
   display: none;
 }
 
-/* optional spacing for the expanded content */
+/* spacing for the expanded content */
 details.amenities[open] > pre,
 details.amenities[open] > .amenities-full {
   margin-top: 0.25rem;
@@ -93,7 +92,7 @@ details.amenities[open] > .amenities-full {
   word-break: break-word; /* allow long tokens to wrap */
 }
 
-/* (from earlier) keep wrapping sane */
+/* keep wrapping sane */
 .fin-wrap-anywhere {
   overflow-wrap: anywhere;
   word-break: break-word;

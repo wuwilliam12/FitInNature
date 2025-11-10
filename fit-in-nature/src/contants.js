@@ -1,4 +1,4 @@
-export const US_STATE_ABBRS = [
+export const STATE_ABBRS = [
   'AL',
   'AK',
   'AZ',
@@ -53,7 +53,7 @@ export const US_STATE_ABBRS = [
   'PR',
 ];
 
-export const VC_CANON_AMENITIES = [
+export const VC_AMENITIES = [
   'Assistive Listening Systems',
   'ATM/Cash Machine',
   'Baby Changing Station',
@@ -78,9 +78,9 @@ export const VC_CANON_AMENITIES = [
   'Wheelchair Accessible',
 ];
 
-export const AE_KNOWN_TYPES = [
+export const AE_TYPES = [
   'Boat Cruise',
-  'Bus tour',
+  'Bus Tour',
   'Campfire/Evening Program',
   'Children’s Program',
   'Cultural/Craft Demonstration',
