@@ -24,11 +24,7 @@ function Splash() {
                 <div className="carousel-inner">
                   <div className="carousel-item active">
                     <div className="carousel-item__grad">
-                      <img
-                        src="/img/slide1.webp"
-                        className="carousel-item__img"
-                        alt="First slide"
-                      />
+                      <img src="/img/slide1.jpg" className="carousel-item__img" alt="First slide" />
                     </div>
                     <div className="carousel-caption d-none d-md-block">
                       <h3 className="carousel-caption__title">Discover hidden gems!</h3>
@@ -41,7 +37,7 @@ function Splash() {
                   <div className="carousel-item">
                     <div className="carousel-item__grad">
                       <img
-                        src="/img/slide2.webp"
+                        src="/img/slide2.jpg"
                         className="carousel-item__img"
                         alt="Second slide"
                       />
@@ -104,7 +100,7 @@ function Splash() {
             <div className="col-12 p-0">
               <div className="splash__search-card position-relative">
                 <img
-                  src="/img/row2.avif"
+                  src="/img/row2.jpg"
                   alt="Search background"
                   className="splash__search-img img-fluid w-100"
                 />
@@ -142,10 +138,10 @@ function Splash() {
                 className="splash__card card flex-fill text-white position-relative overflow-hidden splash__card--hover"
               >
                 <div className="splash__card-grad">
-                  <img src="/img/row3-1.png" alt="Greener pastures" className="splash__card-img" />
+                  <img src="/img/row3-1.jpg" alt="Greener pastures" className="splash__card-img" />
                 </div>
                 <div className="splash__card-overlay card-img-overlay d-flex flex-column justify-content-start align-items-start p-4">
-                  <h3 className="splash__card-title card-title">Greener pastures.</h3>
+                  <h2 className="splash__card-title card-title">Greener pastures.</h2>
                   <p className="splash__card-text card-text">
                     Relax, explore, and reconnect with nature.
                   </p>
@@ -159,10 +155,10 @@ function Splash() {
                 className="splash__card card flex-fill text-white position-relative overflow-hidden splash__card--hover"
               >
                 <div className="splash__card-grad">
-                  <img src="/img/row3-2.png" alt="Greener pastures" className="splash__card-img" />
+                  <img src="/img/row3-2.jpg" alt="Greener pastures" className="splash__card-img" />
                 </div>
                 <div className="splash__card-overlay card-img-overlay d-flex flex-column justify-content-start align-items-start p-4">
-                  <h3 className="splash__card-title card-title">Find visitor centers.</h3>
+                  <h2 className="splash__card-title card-title">Find visitor centers.</h2>
                   <p className="splash__card-text card-text">
                     Everything you need to plan your trip to the park.
                   </p>
@@ -176,10 +172,10 @@ function Splash() {
                 className="splash__card card flex-fill text-white position-relative overflow-hidden splash__card--hover"
               >
                 <div className="splash__card-grad">
-                  <img src="/img/row3-3.webp" alt="Your next event" className="splash__card-img" />
+                  <img src="/img/row3-3.jpg" alt="Your next event" className="splash__card-img" />
                 </div>
                 <div className="splash__card-overlay card-img-overlay d-flex flex-column justify-content-start align-items-start p-4">
-                  <h3 className="splash__card-title card-title">Your next event.</h3>
+                  <h2 className="splash__card-title card-title">Your next event.</h2>
                   <p className="splash__card-text card-text">Attend Events!</p>
                 </div>
               </a>
