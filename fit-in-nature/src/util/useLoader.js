@@ -19,7 +19,7 @@ export function useLoader({ model, extra = {} }) {
   const initSort = (initSP.get('sort') || 'proximity').toLowerCase();
   const initOrder = (initSP.get('order') || 'asc').toLowerCase();
   const initCost = model === 'visitor-centers' ? '' : (initSP.get('cost') || 'all').toLowerCase();
-  const initToday =
+  const initOpenToday =
     model === 'activities-events' ? '' : (initSP.get('open_today') || 'either').toLowerCase();
   const initContacts =
     model !== 'visitor-centers' ? '' : (initSP.get('contacts') || 'all').toLowerCase();
@@ -30,7 +30,7 @@ export function useLoader({ model, extra = {} }) {
   const [sort, setSort] = useState(initSort);
   const [order, setOrder] = useState(initOrder);
   const [costFilter, setCostFilter] = useState(initCost);
-  const [todayFilter, setTodayFilter] = useState(initToday);
+  const [openTodayFilter, setOpenTodayFilter] = useState(initOpenToday);
   const [contactsFilter, setContactsFilter] = useState(initContacts);
   const [zip, setZip] = useState(initZip);
   const [page, setPage] = useState(initPage);
@@ -62,7 +62,7 @@ export function useLoader({ model, extra = {} }) {
         }
 
         if (model !== 'activities-events') {
-          p.set('open_today', todayFilter || 'either');
+          p.set('open_today', openTodayFilter || 'either');
         }
 
         if (model === 'visitor-centers') {
@@ -131,7 +131,18 @@ export function useLoader({ model, extra = {} }) {
 
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, page, perPage, sort, order, zip, costFilter, todayFilter, contactsFilter, extraSig]);
+  }, [
+    model,
+    page,
+    perPage,
+    sort,
+    order,
+    zip,
+    costFilter,
+    openTodayFilter,
+    contactsFilter,
+    extraSig,
+  ]);
 
   return {
     instances,
@@ -142,8 +153,8 @@ export function useLoader({ model, extra = {} }) {
     setOrder,
     costFilter,
     setCostFilter,
-    todayFilter,
-    setTodayFilter,
+    openTodayFilter,
+    setOpenTodayFilter,
     contactsFilter,
     setContactsFilter,
     zip,

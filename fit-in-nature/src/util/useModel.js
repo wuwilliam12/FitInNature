@@ -8,47 +8,42 @@ const signature = (arr) => JSON.stringify(arr);
 const loadLocalStorage = (key) => {
   return JSON.parse(localStorage.getItem(key) || 'null') ?? null;
 };
-const saveLocalStorage = (k, v) => {
-  localStorage.setItem(k, JSON.stringify(v));
+const saveLocalStorage = (key, value) => {
+  localStorage.setItem(key, JSON.stringify(value));
 };
 
 export function useModel({ model, options = {} }) {
   const localStorageKey = `fin.filters.${model}`;
+  const stored = useMemo(() => loadLocalStorage(localStorageKey), [localStorageKey]);
 
   const allStates = useMemo(() => options.states || [], [options.states]);
   const allAmenities = useMemo(() => options.amenities || [], [options.amenities]);
   const allTypes = useMemo(() => options.types || [], [options.types]);
   const allDesignations = useMemo(() => options.designations || [], [options.designations]);
 
-  // stored selections
-  const stored = useMemo(() => loadLocalStorage(localStorageKey), [localStorageKey]);
-
-  // UI state
   const [searchTerm, setSearchTerm] = useState('');
   const [zip, setZip] = useState(localStorage.getItem('userZip') || '78705');
-
   const [sort, setSort] = useState(stored?.sort || 'proximity');
   const [order, setOrder] = useState(stored?.order || 'asc');
-
-  const [cost, setCost] = useState(stored?.cost ?? (model === 'visitor-centers' ? '' : 'all'));
-  const [openToday, setToday] = useState(
-    stored?.openToday ?? (model === 'activities-events' ? '' : 'either')
+  const [cost, setCost] = useState(stored?.cost ?? (model !== 'visitor-centers' ? 'all' : ''));
+  const [openToday, setOpenToday] = useState(
+    stored?.openToday ?? (model !== 'activities-events' ? 'either' : '')
   );
   const [contacts, setContacts] = useState(
     stored?.contacts ?? (model === 'visitor-centers' ? 'all' : '')
   );
 
   const [selectedStates, setSelectedStates] = useState(
-    new Set(stored?.states?.length ? stored.states : allStates)
+    new Set(stored?.states?.length > 0 ? stored.states : allStates)
   );
   const [selectedAmenities, setSelectedAmenities] = useState(
-    new Set(stored?.amenities?.length ? stored.amenities : allAmenities)
+    new Set(stored?.amenities?.length > 0 ? stored.amenities : allAmenities)
   );
   const [selectedTypes, setSelectedTypes] = useState(
-    new Set(stored?.types?.length ? stored.types : allTypes)
+    new Set(stored?.types?.length > 0 ? stored.types : allTypes)
   );
   const [selectedDesignations, setSelectedDesignations] = useState(
-    new Set(stored?.designations?.length ? stored.designations : allDesignations)
+    new Set(stored?.designations?.length > 0 ? stored.designations : allDesignations)
   );
 
   // reconcile when lists change
@@ -189,25 +184,11 @@ export function useModel({ model, options = {} }) {
     setPage,
     totalPages,
     totalItems,
-
-    // mirrorables (we forward our controlled values into the loader via effects below)
-    // eslint-disable-next-line no-unused-vars
-    sort: _,
     setSort: setSortFromLoader,
-    // eslint-disable-next-line no-unused-vars
-    order: __,
     setOrder: setOrderFromLoader,
-    // eslint-disable-next-line no-unused-vars
-    costFilter: ___,
     setCostFilter: setCostFromLoader,
-    // eslint-disable-next-line no-unused-vars
-    todayFilter: ____,
-    setTodayFilter: setTodayFromLoader,
-    // eslint-disable-next-line no-unused-vars
-    contactsFilter: _____,
+    setOpenTodayFilter: setOpenTodayFromLoader,
     setContactsFilter: setContactsFromLoader,
-    // eslint-disable-next-line no-unused-vars
-    zip: ______,
     setZip: setZipFromLoader,
   } = useLoader({ model, extra });
 
@@ -222,8 +203,8 @@ export function useModel({ model, options = {} }) {
     setCostFromLoader(cost);
   }, [cost, setCostFromLoader]);
   useEffect(() => {
-    setTodayFromLoader(openToday);
-  }, [openToday, setTodayFromLoader]);
+    setOpenTodayFromLoader(openToday);
+  }, [openToday, setOpenTodayFromLoader]);
   useEffect(() => {
     setContactsFromLoader(contacts);
   }, [contacts, setContactsFromLoader]);
@@ -282,7 +263,7 @@ export function useModel({ model, options = {} }) {
     setOrder('asc');
     setCost(model === 'visitor-centers' ? '' : 'all');
     setContacts(model === 'visitor-centers' ? 'all' : '');
-    setToday(model === 'activities-events' ? '' : 'either');
+    setOpenToday(model === 'activities-events' ? '' : 'either');
     bulk.clearAllStates();
     bulk.clearAllAmenities();
     bulk.clearAllTypes();
@@ -329,7 +310,7 @@ export function useModel({ model, options = {} }) {
     cost,
     setCost,
     openToday,
-    setToday,
+    setOpenToday,
     contacts,
     setContacts,
 

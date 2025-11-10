@@ -23,22 +23,18 @@ const SORTS = {
 };
 
 export default function ModelControls({ m, model, totalLabel }) {
-  const storageKey = `fin.filtersOpen.${model}`;
+  const localStorageKey = `fin.filtersOpen.${model}`;
   const [filtersOpen, setFiltersOpen] = useState(() => {
     try {
-      return localStorage.getItem(storageKey) === '1';
+      return localStorage.getItem(localStorageKey) === '1';
     } catch {
       return false;
     }
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, filtersOpen ? '1' : '0');
-    } catch {
-      // Ignore
-    }
-  }, [filtersOpen, storageKey]);
+    localStorage.setItem(localStorageKey, filtersOpen ? '1' : '0');
+  }, [filtersOpen, localStorageKey]);
 
   const sortOptions = SORTS[model] || [];
   const small = { lineHeight: 1.1, margin: '2px 0', fontSize: '0.85rem' };
