@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_URL } from '../api/config';
 
-/* ---------- helpers ---------- */
+/* ---------- HERLPERS ---------- */
 function stableStringify(obj) {
   // JSON stringify with stable key order
   if (obj == null || typeof obj !== 'object') return JSON.stringify(obj);

@@ -59,25 +59,6 @@ export default function ModelControls({ m, model, totalLabel }) {
     document.addEventListener('mousedown', onDocMouseDown);
     return () => document.removeEventListener('mousedown', onDocMouseDown);
   }, [open]);
-  // const onMenuKeyDown = (e) => {
-  //   if (e.key === 'Escape') {
-  //     e.stopPropagation();
-  //     closeMenu();
-  //     requestAnimationFrame(() => btnRef.current?.focus());
-  //   }
-  // };
-  // const onButtonKeyDown = (e) => {
-  //   if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-  //     e.preventDefault();
-  //     setOpen(true);
-  //     requestAnimationFrame(() => {
-  //       const firstFocusable = menuRef.current?.querySelector(
-  //         'input,button,select,textarea,[tabindex]:not([tabindex="-1"])'
-  //       );
-  //       firstFocusable?.focus();
-  //     });
-  //   }
-  // };  // TODO delete
 
   const allChosen = (sel, all) => sel.size < 1 || all.every((s) => sel.has(s));
   const summaryLines = [
@@ -110,7 +91,6 @@ export default function ModelControls({ m, model, totalLabel }) {
     const id = setTimeout(() => {
       if (searchDraft.trim() !== m.searchTerm) {
         m.setSearchTerm(searchDraft.trim());
-        // optional: jump to page 1 when search changes
         if (typeof m.setPage === 'function') m.setPage(1);
       }
     }, 500);

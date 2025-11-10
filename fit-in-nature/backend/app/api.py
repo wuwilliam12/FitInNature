@@ -146,7 +146,6 @@ def format_hours(hours):
     return "\n".join(f"{abbr}: {times}" for abbr, times in formatted_hours)
 
 
-# TODO check code
 def is_sql(x):
     return isinstance(x, (ClauseElement, InstrumentedAttribute))
 
@@ -231,7 +230,6 @@ def contains_any(col, wanted):
     return or_(*contains)
 
 
-# TODO check code
 # pylint: disable=too-many-locals, too-many-branches, too-many-statements
 def filter_and_sort(model):
     initial_sort = "date" if model is ActivityEvent else "name"
@@ -680,7 +678,7 @@ def get_reviews():
         return jsonify({"error": "Internal Server Error"}), 500
 
 
-# TODO check code
+# ---------- ZIP ----------
 @api_bp.route("/user/zip", methods=["POST"])
 def set_user_zip():
     data = request.get_json(silent=True) or {}
@@ -692,12 +690,12 @@ def set_user_zip():
     return jsonify({"ok": True, "zip": zip_code}), 200
 
 
-# TODO check code
 @api_bp.route("/user/zip", methods=["GET"])
 def get_user_zip():
     return jsonify({"zip": session.get("zip")}), 200
 
 
+# ---------- SEARCH ----------
 @api_bp.route("/search", methods=["GET"])
 def global_search():
     search = (request.args.get("q") or "").strip().lower()
