@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import Highlighter from '../components/Highlighter';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -16,20 +16,35 @@ export default function SearchPage() {
       ? 'https://cs373-backend.fitinnature.me'
       : 'http://localhost:8080';
 
-  const fetchResults = async (searchQuery) => {
-    if (!searchQuery.trim()) return;
-    setLoading(true);
-    try {
-      const res = await axios.get(`${baseUrl}/api/search?q=${encodeURIComponent(searchQuery)}`);
-      setResults(res.data);
-    } catch (err) {
-      console.error('Error fetching search results:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // ---------- FETCH RESULTS ----------
+  const fetchResults = useCallback(
+    async (searchQuery) => {
+      if (!searchQuery.trim()) return;
 
-  // auto-run when coming from Splash/Nav (/search?q=foo)
+      setLoading(true);
+      let cancelled = false;
+
+      try {
+        const res = await axios.get(`${baseUrl}/api/search?q=${encodeURIComponent(searchQuery)}`);
+        if (!cancelled) {
+          setResults(res.data);
+        }
+      } catch (err) {
+        console.error('Error fetching search results:', err);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+
+      return () => {
+        cancelled = true;
+      };
+    },
+    [baseUrl]
+  );
+
+  // ---------- AUTO-RUN WHEN COMING FROM SPLASH/NAV ----------
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const q = params.get('q');
@@ -39,7 +54,7 @@ export default function SearchPage() {
     }
   }, [location.search, fetchResults]);
 
-  // manual search
+  // ---------- MANUAL SEARCH ----------
   const handleSearch = (e) => {
     e.preventDefault();
     navigate(`/search?q=${encodeURIComponent(query)}`);
@@ -62,12 +77,11 @@ export default function SearchPage() {
                   <Highlighter text={p.designation || 'N/A'} query={query} />
                 </li>
                 <li>
-                  {/* eslint-disable-next-line react/no-unescaped-entities */}
-                  <strong>Today's Hours:</strong>{' '}
+                  <strong>Today&apos;s Hours:</strong>{' '}
                   <Highlighter text={p.todayshours || 'Closed'} query={query} />
                 </li>
                 <li>
-                  <strong>Proximity:</strong> {(p.proximity || 'N/A') + ' miles'}
+                  <strong>Proximity:</strong> {`${p.proximity || 'N/A'} miles`}
                 </li>
                 <li>
                   <strong>States:</strong>{' '}
@@ -103,7 +117,7 @@ export default function SearchPage() {
                 <li>
                   <strong>Contact:</strong>{' '}
                   <Highlighter
-                    text={'N/A'}
+                    text="N/A"
                     query={query}
                     contact
                     phone={String(c.contactphone)}
@@ -111,12 +125,11 @@ export default function SearchPage() {
                   />
                 </li>
                 <li>
-                  {/* eslint-disable-next-line react/no-unescaped-entities */}
-                  <strong>Today's Hours:</strong>{' '}
+                  <strong>Today&apos;s Hours:</strong>{' '}
                   <Highlighter text={c.todayshours || 'Closed'} query={query} />
                 </li>
                 <li>
-                  <strong>Proximity:</strong> {(c.proximity || 'N/A') + ' miles'}
+                  <strong>Proximity:</strong> {`${c.proximity || 'N/A'} miles`}
                 </li>
                 <li>
                   <strong>State:</strong> <Highlighter text={c.state || 'N/A'} query={query} />
@@ -166,7 +179,7 @@ export default function SearchPage() {
                   <strong>Date:</strong> <Highlighter text={ev.date || 'TBD'} query={query} />
                 </li>
                 <li>
-                  <strong>Proximity:</strong> {(ev.proximity || 'N/A') + ' miles'}
+                  <strong>Proximity:</strong> {`${ev.proximity || 'N/A'} miles`}
                 </li>
                 <li>
                   <strong>State:</strong> <Highlighter text={ev.state || 'N/A'} query={query} />
@@ -205,11 +218,11 @@ export default function SearchPage() {
           className="btn position-absolute end-0 top-50 translate-middle-y bg-transparent border-0 pe-3"
           aria-label="Search"
         >
-          <i className="fas fa-search text-secondary"></i>
+          <i className="fas fa-search text-secondary" />
         </button>
       </form>
 
-      {loading && <p>Loading...</p>}
+      {loading && !results && <p>Loading...</p>}
 
       {results && (
         <>
