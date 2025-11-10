@@ -190,18 +190,22 @@ export default function SearchPage() {
   // ---------- RENDER ----------
   return (
     <div className="container py-5">
-      <h1>Search the Site</h1>
+      <h1>Search the Site:</h1>
 
-      <form onSubmit={handleSearch} className="d-flex mb-4">
+      <form onSubmit={handleSearch} className="position-relative d-flex mb-4">
         <input
           type="text"
-          className="form-control me-2"
+          className="form-control pe-5"
           placeholder="Search all models..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button className="btn btn-success" type="submit">
-          Search
+        <button
+          type="submit"
+          className="btn position-absolute end-0 top-50 translate-middle-y bg-transparent border-0 pe-3"
+          aria-label="Search"
+        >
+          <i className="fas fa-search text-secondary"></i>
         </button>
       </form>
 

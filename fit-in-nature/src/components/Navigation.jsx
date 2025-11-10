@@ -24,16 +24,23 @@ function NavigationLinksScrollable() {
 
 function SearchBar({ query, setQuery, handleSearch }) {
   return (
-    <form onSubmit={handleSearch} className="navigation__search d-flex align-items-center">
+    <form
+      onSubmit={handleSearch}
+      className="navigation__search d-flex align-items-center position-relative"
+    >
       <input
         type="text"
-        className="navigation__search-input form-control me-2"
+        className="navigation__search-input form-control pe-5"
         placeholder="Search website..."
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <button type="submit" className="visually-hidden">
-        Search
+      <button
+        type="submit"
+        className="navigation__search-btn border-0 bg-transparent position-absolute end-0 top-50 translate-middle-y pe-3"
+        aria-label="Search"
+      >
+        <i className="fas fa-search text-secondary"></i>
       </button>
     </form>
   );
@@ -70,29 +77,39 @@ function Navigation() {
   };
 
   return (
-    <nav className="navigation navbar flex-column border-bottom">
-      <div className="navigation__top-row container d-flex justify-content-between align-items-center py-2">
-        <Link className="navigation__brand d-flex align-items-center" to="/">
-          <img src="/logo.png" width="40" height="40" alt="Logo" className="navigation__logo p-1" />
-          <img
-            src="/FitInNature.png"
-            width="150"
-            height="40"
-            alt="Fit In Nature"
-            className="navigation__logo-text p-1"
-          />
-        </Link>
+    <>
+      <nav className="navigation navbar flex-column py-0">
+        <div className="navigation__top-row container d-flex justify-content-between align-items-center py-3">
+          <Link className="navigation__brand d-flex align-items-center" to="/">
+            <img
+              src="/logo.png"
+              width="40"
+              height="40"
+              alt="Logo"
+              className="navigation__logo p-1"
+            />
+            <img
+              src="/FitInNature.png"
+              width="150"
+              height="40"
+              alt="Fit In Nature"
+              className="navigation__logo-text p-1"
+            />
+          </Link>
 
-        <div className="navigation__actions d-flex align-items-center">
-          <SearchBar query={query} setQuery={setQuery} handleSearch={handleSearch} />
-          <ProfileButton user={user} />
+          <div className="navigation__actions d-flex align-items-center py-2">
+            <SearchBar query={query} setQuery={setQuery} handleSearch={handleSearch} />
+            <ProfileButton user={user} />
+          </div>
         </div>
-      </div>
 
-      <div className="navigation__links-container border-top w-100">
-        <NavigationLinksScrollable />
-      </div>
-    </nav>
+        <div className="navigation__links-container border-top w-100">
+          <div className="container">
+            <NavigationLinksScrollable />
+          </div>
+        </div>
+      </nav>
+    </>
   );
 }
 
