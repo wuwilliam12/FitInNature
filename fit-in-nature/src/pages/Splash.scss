@@ -67,8 +67,15 @@
     }
   }
 
-  &__green-spaces {
-    .splash__green-overlay {
+  &__search-section {
+    .splash__search-img {
+      height: 80vh;
+      object-fit: cover;
+
+      min-height: 500px;
+    }
+
+    .splash__search-overlay {
       background: radial-gradient(
         circle at center,
         rgba(41, 41, 41, 0.8),

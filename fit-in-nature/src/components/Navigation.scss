@@ -1,5 +1,5 @@
 .navigation {
-  background-color: var(--color-primary);
+  background-color: var(--color-bg-light);
 
   &__top-row {
     // handled by Bootstrap utilities
@@ -19,7 +19,27 @@
   }
 
   &__search {
-    // handles flex & spacing
+    position: relative;
+    width: 100%;
+    max-width: 300px;
+
+    &-input {
+      border-radius: 50px;
+      padding-right: 2.5rem; // make room for icon
+    }
+
+    &-btn {
+      cursor: pointer;
+      transition: color 0.2s ease;
+
+      i {
+        font-size: 1rem;
+      }
+
+      &:hover i {
+        color: var(--color-primary, #228b4e);
+      }
+    }
   }
 
   &__search-input {
@@ -43,13 +63,16 @@
 
   &__links-container {
     border-top: 1px solid rgba(255, 255, 255, 0.2);
+    background-color: var(--color-primary);
     width: 100%;
+    padding-bottom: .25rem;
   }
 
   &__links-scrollable {
     display: flex;
     flex-direction: row;
-    gap: 1rem;
+    padding: 0.5rem 1rem;
+    gap: 1.5rem;
     overflow-x: auto;
     white-space: nowrap;
 
@@ -64,6 +87,8 @@
   &__link {
     flex-shrink: 0;
     color: var(--color-text-light);
+    font-size: var(--font-size-h5);
+    font-weight: var(--weight-regular);
     text-decoration: none;
     transition: color 0.2s ease-in-out;
 
