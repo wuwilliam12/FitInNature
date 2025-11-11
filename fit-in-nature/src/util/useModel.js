@@ -1,15 +1,12 @@
-// TODO check code
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_URL } from '../api/config';
 import { US_STATES } from '../constants';
 
 /* ---------- HELPERS ---------- */
-const signature = (arr) => JSON.stringify(arr); // TODO check code
+const signature = (arr) => JSON.stringify(arr);
 const loadLocalStorage = (key) => JSON.parse(localStorage.getItem(key) || 'null') ?? null;
 const saveLocalStorage = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
-// TODO check code
-// Stable stringify (sorted keys) for deps
 function stableStringify(obj) {
   if (obj == null || typeof obj !== 'object') return JSON.stringify(obj);
   if (Array.isArray(obj)) return '[' + obj.map(stableStringify).join(',') + ']';
@@ -17,7 +14,6 @@ function stableStringify(obj) {
   return '{' + keys.map((k) => JSON.stringify(k) + ':' + stableStringify(obj[k])).join(',') + '}';
 }
 
-// TODO check code
 const clampSelection = (sel, allowed) => {
   const A = new Set(allowed);
   const kept = [...sel].filter((x) => A.has(x));
@@ -67,8 +63,6 @@ export function useModel({ model, options = {} }) {
   const [openToday, setOpenToday] = useState(initOpenToday);
   const [contacts, setContacts] = useState(initContacts);
 
-  // TODO check code
-  // selection state (driven by config)
   const [selections, setSelections] = useState(() => ({
     states: new Set((stored?.states?.length ? stored.states : modelFilters.states) || []),
     amenities: new Set(
@@ -80,16 +74,13 @@ export function useModel({ model, options = {} }) {
     ),
   }));
 
-  // TODO check code
-  // reconcile all selections whenever any catalog changes
-  const prevCatalogSigs = useRef({
+  const prevModelFiltersSigs = useRef({
     states: signature(modelFilters.states),
     amenities: signature(modelFilters.amenities),
     types: signature(modelFilters.types),
     designations: signature(modelFilters.designations),
   });
 
-  // TODO check code
   useEffect(() => {
     setSelections((prev) => {
       let changed = false;
@@ -97,9 +88,9 @@ export function useModel({ model, options = {} }) {
 
       for (const key of Object.keys(modelFilters)) {
         const sig = signature(modelFilters[key]);
-        if (prevCatalogSigs.current[key] !== sig) {
+        if (prevModelFiltersSigs.current[key] !== sig) {
           next[key] = clampSelection(prev[key], modelFilters[key]);
-          prevCatalogSigs.current[key] = sig;
+          prevModelFiltersSigs.current[key] = sig;
           changed = true;
         }
       }
@@ -107,9 +98,7 @@ export function useModel({ model, options = {} }) {
     });
   }, [modelFilters]);
 
-  // TODO check code
-  // “effective” selections (clamped) — computed in one pass
-  const effective = useMemo(() => {
+  const effectiveSelection = useMemo(() => {
     const out = {};
     for (const key of Object.keys(modelFilters)) {
       out[key] = clampSelection(selections[key], modelFilters[key]);
@@ -117,32 +106,26 @@ export function useModel({ model, options = {} }) {
     return out;
   }, [selections, modelFilters]);
 
-  // TODO check code
-  // build `extra` in a generic way
   const extra = useMemo(() => {
     const payload = {};
     for (const key of Object.keys(modelFilters)) {
-      if (!selectionModelFiltersGuards[key]()) continue; // skip if not relevant for this model
-      const set = effective[key];
+      if (!selectionModelFiltersGuards[key]()) continue;
+      const set = effectiveSelection[key];
       if (set.size && set.size < modelFilters[key].length) payload[key] = [...set].sort();
     }
     if (searchTerm.trim()) payload.search = searchTerm.trim();
     return payload;
-  }, [effective, modelFilters, selectionModelFiltersGuards, searchTerm]);
+  }, [effectiveSelection, modelFilters, selectionModelFiltersGuards, searchTerm]);
 
-  // TODO check code
-  /* ---------- loader (fetch + URL sync) ---------- */
   const [instances, setInstances] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(initPage);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
 
-  // TODO check code
   const extraSig = useMemo(() => stableStringify(extra), [extra]);
   const lastUrlQSRef = useRef('');
 
-  // TODO check code
   useEffect(() => {
     setLoading(true);
     const controller = new AbortController();
@@ -157,12 +140,10 @@ export function useModel({ model, options = {} }) {
           zip,
         });
 
-        // base filters by model
         if (model !== 'visitor-centers') p.set('cost', cost || 'all');
         if (model !== 'activities-events') p.set('open_today', openToday || 'either');
         if (model === 'visitor-centers') p.set('contacts', contacts || 'all');
 
-        // selections + search from `extra`
         for (const [k, v] of Object.entries(extra)) {
           p.set(k, Array.isArray(v) ? v.join(',') : String(v));
         }
@@ -220,8 +201,6 @@ export function useModel({ model, options = {} }) {
     });
   }, [localStorageKey, sort, order, cost, openToday, contacts, selections]);
 
-  // TODO check code
-  /* ---------- UI helpers ---------- */
   const setSelection = (key, updater) =>
     setSelections((prev) => {
       const next = { ...prev };
@@ -257,8 +236,6 @@ export function useModel({ model, options = {} }) {
     clearAll.clearAllDesignations();
   };
 
-  // TODO check code
-  // state list with search & “all selected” hiding
   const [stateQuery, setStateQuery] = useState('');
   const allStatesSelected = selections.states.size === modelFilters.states.length;
   const visibleStateOptions = useMemo(() => {
@@ -303,7 +280,6 @@ export function useModel({ model, options = {} }) {
     contacts,
     setContacts,
 
-    // selections (unchanged API)
     selectedStates: selections.states,
     setSelectedStates: (v) => setSelection('states', v),
     selectedAmenities: selections.amenities,
@@ -321,7 +297,6 @@ export function useModel({ model, options = {} }) {
     setStateQuery,
     visibleStateOptions,
 
-    // modelFilters (unchanged)
     allStates: modelFilters.states,
     allAmenities: modelFilters.amenities,
     allTypes: modelFilters.types,
