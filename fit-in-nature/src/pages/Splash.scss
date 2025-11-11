@@ -87,6 +87,8 @@
 
   &__cards {
     .splash__card {
+      height: clamp(250px, 30vw, 600px);
+
       &-grad {
         position: relative;
         width: 100%;
