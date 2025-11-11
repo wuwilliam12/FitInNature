@@ -33,7 +33,7 @@ def app_fixture():
         gs1 = GreenSpace(
             id=1,
             name="Zion National Park",
-            type="Park",
+            destination="Park",
             parkcode="zion",
             latitude=37.298,  # was coordinates=...
             longitude=-113.026,
@@ -51,7 +51,7 @@ def app_fixture():
         gs2 = GreenSpace(
             id=2,
             name="Arches",
-            type="Park",
+            destination="Park",
             parkcode="arch",
             latitude=38.7331,
             longitude=-109.5925,
