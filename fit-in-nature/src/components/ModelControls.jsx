@@ -1,4 +1,3 @@
-// TODO check code
 import React, { useEffect, useMemo, useState } from 'react';
 
 const SORTS = {
@@ -22,11 +21,9 @@ const SORTS = {
   ],
 };
 
-// TODO check code
-const ucFirst = (s = '') => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const upperFirst = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const small = { lineHeight: 1.1, margin: '2px 0', fontSize: '0.85rem' };
 
-// TODO check code
 function SingleSelection({ title, name, value, options, onChange }) {
   return (
     <li className="px-3 py-2">
@@ -43,7 +40,7 @@ function SingleSelection({ title, name, value, options, onChange }) {
               checked={value === opt}
               onChange={() => onChange(opt)}
             />
-            {ucFirst(opt)}
+            {upperFirst(opt)}
           </label>
         ))}
       </div>
@@ -51,8 +48,7 @@ function SingleSelection({ title, name, value, options, onChange }) {
   );
 }
 
-// TODO check code
-function CheckboxSection({
+function MultipleSection({
   title,
   items,
   selectedSet,
@@ -65,7 +61,7 @@ function CheckboxSection({
   emptyHintAllSelected = 'All selected. Type to search…',
   emptyHintNoMatch = 'No match. Type to search…',
   idPrefix,
-  itemLabel = (x) => (x ? ucFirst(x) : x),
+  itemLabel = (x) => (x ? upperFirst(x) : x),
 }) {
   return (
     <li className="px-3 py-2">
@@ -118,10 +114,7 @@ function CheckboxSection({
   );
 }
 
-// TODO check code
 export default function ModelControls({ m, model, totalLabel }) {
-  // TODO check code
-  // Persist "Filters" open/closed
   const localStorageKey = `fin.filtersOpen.${model}`;
   const [filtersOpen, setFiltersOpen] = useState(() => {
     try {
@@ -130,15 +123,13 @@ export default function ModelControls({ m, model, totalLabel }) {
       return false;
     }
   });
+
   useEffect(() => {
     localStorage.setItem(localStorageKey, filtersOpen ? '1' : '0');
   }, [filtersOpen, localStorageKey]);
 
-  // TODO check code
   const sortOptions = SORTS[model] || [];
 
-  // TODO check code
-  // Debounced search box
   const [searchDraft, setSearchDraft] = useState(m.searchTerm);
   useEffect(() => {
     const id = setTimeout(() => {
@@ -151,19 +142,17 @@ export default function ModelControls({ m, model, totalLabel }) {
     return () => clearTimeout(id);
   }, [searchDraft, m]);
 
-  // TODO check code
-  // Summary lines (driven by model rules)
   const allChosen = (sel, all) => sel.size < 1 || all.every((s) => sel.has(s));
-  const summaryLines = useMemo(() => {
+  const filterSummary = useMemo(() => {
     const lines = [];
     if (model !== 'visitor-centers' && m.cost !== 'all') {
-      lines.push(`Cost: ${ucFirst(m.cost)}`);
+      lines.push(`Cost: ${upperFirst(m.cost)}`);
     }
     if (model === 'visitor-centers' && m.contacts !== 'all') {
-      lines.push(`Available Contacts: ${ucFirst(m.contacts)}`);
+      lines.push(`Available Contacts: ${upperFirst(m.contacts)}`);
     }
     if (model !== 'activities-events' && m.openToday !== 'either') {
-      lines.push(`Open Today: ${ucFirst(m.openToday)}`);
+      lines.push(`Open Today: ${upperFirst(m.openToday)}`);
     }
     if (!allChosen(m.selectedStates, m.allStates)) {
       lines.push(`States: ${Array.from(m.selectedStates).join(', ')}`);
@@ -193,14 +182,12 @@ export default function ModelControls({ m, model, totalLabel }) {
     m.allDesignations,
   ]);
 
-  // TODO check code
-  // Section config (what to show per model)
   const sections = useMemo(() => {
     const out = [];
 
     if (model !== 'visitor-centers') {
       out.push({
-        type: 'radio',
+        type: 'single',
         props: {
           title: 'Cost',
           name: 'cost',
@@ -212,7 +199,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     }
     if (model !== 'activities-events') {
       out.push({
-        type: 'radio',
+        type: 'single',
         props: {
           title: 'Open Today',
           name: 'openToday',
@@ -224,7 +211,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     }
     if (model === 'visitor-centers') {
       out.push({
-        type: 'radio',
+        type: 'single',
         props: {
           title: 'Available Contacts',
           name: 'contacts',
@@ -235,10 +222,9 @@ export default function ModelControls({ m, model, totalLabel }) {
       });
     }
 
-    // TODO check code
-    // States (always)
+    // States
     out.push({
-      type: 'checkbox',
+      type: 'multiple',
       props: {
         title: 'States',
         items: m.visibleStateOptions,
@@ -249,8 +235,8 @@ export default function ModelControls({ m, model, totalLabel }) {
             next.has(abbr) ? next.delete(abbr) : next.add(abbr);
             return next;
           }),
-        onSelectAll: () => m.selectClearAll?.selectAllStates?.(),
-        onClearAll: () => m.selectClearAll?.clearAllStates?.(),
+        onSelectAll: () => m.selectAll?.selectAllStates?.(),
+        onClearAll: () => m.clearAll?.clearAllStates?.(),
         searchable: true,
         searchValue: m.stateQuery,
         onSearchChange: m.setStateQuery,
@@ -261,10 +247,10 @@ export default function ModelControls({ m, model, totalLabel }) {
       },
     });
 
-    // TODO check code
+    // Amenities
     if (model === 'visitor-centers') {
       out.push({
-        type: 'checkbox',
+        type: 'multiple',
         props: {
           title: 'Amenities',
           items: m.allAmenities,
@@ -275,17 +261,17 @@ export default function ModelControls({ m, model, totalLabel }) {
               next.has(a) ? next.delete(a) : next.add(a);
               return next;
             }),
-          onSelectAll: () => m.selectClearAll?.selectAllAmenities?.(),
-          onClearAll: () => m.selectClearAll?.clearAllAmenities?.(),
+          onSelectAll: () => m.selectAll?.selectAllAmenities?.(),
+          onClearAll: () => m.clearAll?.clearAllAmenities?.(),
           idPrefix: 'am',
         },
       });
     }
 
-    // TODO check code
+    // Types
     if (model === 'activities-events') {
       out.push({
-        type: 'checkbox',
+        type: 'multiple',
         props: {
           title: 'Types',
           items: m.allTypes,
@@ -296,18 +282,18 @@ export default function ModelControls({ m, model, totalLabel }) {
               next.has(t) ? next.delete(t) : next.add(t);
               return next;
             }),
-          onSelectAll: () => m.selectClearAll?.selectAllTypes?.(),
-          onClearAll: () => m.selectClearAll?.clearAllTypes?.(),
+          onSelectAll: () => m.selectAll?.selectAllTypes?.(),
+          onClearAll: () => m.clearAll?.clearAllTypes?.(),
           idPrefix: 'ty',
-          itemLabel: ucFirst,
+          itemLabel: upperFirst,
         },
       });
     }
 
-    // TODO check code
+    // Designations
     if (model === 'green-spaces') {
       out.push({
-        type: 'checkbox',
+        type: 'multiple',
         props: {
           title: 'Designations',
           items: m.allDesignations,
@@ -318,10 +304,10 @@ export default function ModelControls({ m, model, totalLabel }) {
               next.has(d) ? next.delete(d) : next.add(d);
               return next;
             }),
-          onSelectAll: () => m.selectClearAll?.selectAllDesignations?.(),
-          onClearAll: () => m.selectClearAll?.clearAllDesignations?.(),
+          onSelectAll: () => m.selectAll?.selectAllDesignations?.(),
+          onClearAll: () => m.clearAll?.clearAllDesignations?.(),
           idPrefix: 'dg',
-          itemLabel: ucFirst,
+          itemLabel: upperFirst,
         },
       });
     }
@@ -329,10 +315,9 @@ export default function ModelControls({ m, model, totalLabel }) {
     return out;
   }, [model, m]);
 
-  // TODO check code
   return (
     <>
-      {/* Row 1: total + sort */}
+      {/* Row 1: total + sort + order */}
       <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap">
         <p className="mb-3 mb-md-0">
           <strong>{totalLabel}</strong> {m.totalItems}
@@ -424,7 +409,6 @@ export default function ModelControls({ m, model, totalLabel }) {
                   whiteSpace: 'normal',
                   zIndex: 1000,
                 }}
-                // keep it open; prevent Bootstrap/global handlers
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
                 onKeyDown={(e) => {
@@ -435,7 +419,7 @@ export default function ModelControls({ m, model, totalLabel }) {
                   s.type === 'radio' ? (
                     <SingleSelection key={`rg-${i}`} {...s.props} />
                   ) : (
-                    <CheckboxSection key={`cb-${i}`} {...s.props} />
+                    <MultipleSection key={`cb-${i}`} {...s.props} />
                   )
                 )}
               </ul>
@@ -444,8 +428,8 @@ export default function ModelControls({ m, model, totalLabel }) {
         </div>
       </div>
 
-      {/* Summary + Reset */}
-      {(summaryLines.length > 0 ||
+      {/* Filter summary + Reset */}
+      {(filterSummary.length > 0 ||
         m.order !== 'asc' ||
         m.sort !== 'proximity' ||
         m.searchTerm !== '') && (
@@ -458,7 +442,7 @@ export default function ModelControls({ m, model, totalLabel }) {
             alignItems: 'start',
           }}
         >
-          <p className="fin-summary-fixed fin-summary-xs mb-0">{summaryLines.join('\n')}</p>
+          <p className="fin-summary-fixed fin-summary-xs mb-0">{filterSummary.join('\n')}</p>
           <button type="button" className="btn btn-sm btn-link p-0" onClick={m.resetAll}>
             Reset filters
           </button>

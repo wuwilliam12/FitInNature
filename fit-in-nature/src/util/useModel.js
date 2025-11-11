@@ -2,41 +2,23 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_URL } from '../api/config';
 import { US_STATES } from '../constants';
 
-/* ---------- HELPERS ---------- */
 const signature = (arr) => JSON.stringify(arr);
 const loadLocalStorage = (key) => JSON.parse(localStorage.getItem(key) || 'null') ?? null;
 const saveLocalStorage = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
-function stableStringify(obj) {
-  if (obj == null || typeof obj !== 'object') return JSON.stringify(obj);
-  if (Array.isArray(obj)) return '[' + obj.map(stableStringify).join(',') + ']';
-  const keys = Object.keys(obj).sort();
-  return '{' + keys.map((k) => JSON.stringify(k) + ':' + stableStringify(obj[k])).join(',') + '}';
-}
-
-const clampSelection = (sel, allowed) => {
-  const A = new Set(allowed);
-  const kept = [...sel].filter((x) => A.has(x));
-  return new Set(kept.length ? kept : allowed);
+const clampSelection = (selected, allowed) => {
+  const keep = [...selected].filter((x) => allowed.includes(x));
+  return new Set(keep);
 };
 
 export function useModel({ model, options = {} }) {
   const localStorageKey = `fin.filters.${model}`;
   const stored = useMemo(() => loadLocalStorage(localStorageKey), [localStorageKey]);
 
-  const modelFilters = {
-    states: useMemo(() => options.states || [], [options.states]),
-    amenities: useMemo(() => options.amenities || [], [options.amenities]),
-    types: useMemo(() => options.types || [], [options.types]),
-    designations: useMemo(() => options.designations || [], [options.designations]),
-  };
-
-  const selectionModelFiltersGuards = {
-    states: () => true,
-    amenities: () => model === 'visitor-centers',
-    types: () => model === 'activities-events',
-    designations: () => model === 'green-spaces',
-  };
+  const allStates = useMemo(() => options.states || [], [options.states]);
+  const allAmenities = useMemo(() => options.amenities || [], [options.amenities]);
+  const allTypes = useMemo(() => options.types || [], [options.types]);
+  const allDesignations = useMemo(() => options.designations || [], [options.designations]);
 
   const perPage = 15;
   const initSP = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
@@ -63,68 +45,54 @@ export function useModel({ model, options = {} }) {
   const [openToday, setOpenToday] = useState(initOpenToday);
   const [contacts, setContacts] = useState(initContacts);
 
-  const [selections, setSelections] = useState(() => ({
-    states: new Set((stored?.states?.length ? stored.states : modelFilters.states) || []),
-    amenities: new Set(
-      (stored?.amenities?.length ? stored.amenities : modelFilters.amenities) || []
-    ),
-    types: new Set((stored?.types?.length ? stored.types : modelFilters.types) || []),
-    designations: new Set(
-      (stored?.designations?.length ? stored.designations : modelFilters.designations) || []
-    ),
-  }));
+  const [selectedStates, setSelectedStates] = useState(
+    new Set((stored?.states?.length ? stored.states : allStates) || [])
+  );
+  const [selectedAmenities, setSelectedAmenities] = useState(
+    new Set((stored?.amenities?.length ? stored.amenities : allAmenities) || [])
+  );
+  const [selectedTypes, setSelectedTypes] = useState(
+    new Set((stored?.types?.length ? stored.types : allTypes) || [])
+  );
+  const [selectedDesignations, setSelectedDesignations] = useState(
+    new Set((stored?.designations?.length ? stored.designations : allDesignations) || [])
+  );
 
-  const prevModelFiltersSigs = useRef({
-    states: signature(modelFilters.states),
-    amenities: signature(modelFilters.amenities),
-    types: signature(modelFilters.types),
-    designations: signature(modelFilters.designations),
-  });
+  const sigStates = useMemo(() => signature(allStates), [allStates]);
+  const sigAmenities = useMemo(() => signature(allAmenities), [allAmenities]);
+  const sigTypes = useMemo(() => signature(allTypes), [allTypes]);
+  const sigDesignations = useMemo(() => signature(allDesignations), [allDesignations]);
 
   useEffect(() => {
-    setSelections((prev) => {
-      let changed = false;
-      const next = { ...prev };
-
-      for (const key of Object.keys(modelFilters)) {
-        const sig = signature(modelFilters[key]);
-        if (prevModelFiltersSigs.current[key] !== sig) {
-          next[key] = clampSelection(prev[key], modelFilters[key]);
-          prevModelFiltersSigs.current[key] = sig;
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [modelFilters]);
-
-  const effectiveSelection = useMemo(() => {
-    const out = {};
-    for (const key of Object.keys(modelFilters)) {
-      out[key] = clampSelection(selections[key], modelFilters[key]);
-    }
-    return out;
-  }, [selections, modelFilters]);
-
-  const extra = useMemo(() => {
-    const payload = {};
-    for (const key of Object.keys(modelFilters)) {
-      if (!selectionModelFiltersGuards[key]()) continue;
-      const set = effectiveSelection[key];
-      if (set.size && set.size < modelFilters[key].length) payload[key] = [...set].sort();
-    }
-    if (searchTerm.trim()) payload.search = searchTerm.trim();
-    return payload;
-  }, [effectiveSelection, modelFilters, selectionModelFiltersGuards, searchTerm]);
+    setSelectedStates((prev) => clampSelection(prev, allStates));
+  }, [sigStates, allStates]);
+  useEffect(() => {
+    setSelectedAmenities((prev) => clampSelection(prev, allAmenities));
+  }, [sigAmenities, allAmenities]);
+  useEffect(() => {
+    setSelectedTypes((prev) => clampSelection(prev, allTypes));
+  }, [sigTypes, allTypes]);
+  useEffect(() => {
+    setSelectedDesignations((prev) => clampSelection(prev, allDesignations));
+  }, [sigDesignations, allDesignations]);
 
   const [instances, setInstances] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(initPage);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const lastUrl = useRef('');
 
-  const extraSig = useMemo(() => stableStringify(extra), [extra]);
-  const lastUrlQSRef = useRef('');
+  const selectionSigStates = useMemo(() => signature([...selectedStates].sort()), [selectedStates]);
+  const selectionSigAmenities = useMemo(
+    () => signature([...selectedAmenities].sort()),
+    [selectedAmenities]
+  );
+  const selectionSigTypes = useMemo(() => signature([...selectedTypes].sort()), [selectedTypes]);
+  const selectionSigDesignations = useMemo(
+    () => signature([...selectedDesignations].sort()),
+    [selectedDesignations]
+  );
 
   useEffect(() => {
     setLoading(true);
@@ -144,40 +112,44 @@ export function useModel({ model, options = {} }) {
         if (model !== 'activities-events') p.set('open_today', openToday || 'either');
         if (model === 'visitor-centers') p.set('contacts', contacts || 'all');
 
-        for (const [k, v] of Object.entries(extra)) {
-          p.set(k, Array.isArray(v) ? v.join(',') : String(v));
-        }
+        const addSubset = (k, set, all) => {
+          if (!all.length) return;
+          const kept = [...set].filter((x) => all.includes(x));
+          if (kept.length && kept.length < all.length) p.set(k, kept.sort().join(','));
+        };
+        addSubset('states', selectedStates, allStates);
+        if (model === 'visitor-centers') addSubset('amenities', selectedAmenities, allAmenities);
+        if (model === 'activities-events') addSubset('types', selectedTypes, allTypes);
+        if (model === 'green-spaces')
+          addSubset('designations', selectedDesignations, allDesignations);
+
+        if (searchTerm.trim()) p.set('search', searchTerm.trim());
 
         const qs = p.toString();
 
         if (typeof window !== 'undefined') {
-          const nextUrl = `${window.location.pathname}?${qs}`;
-          const current = `${window.location.pathname}${window.location.search}`;
-          if (nextUrl !== current) {
-            window.history.replaceState({}, '', nextUrl);
-            lastUrlQSRef.current = `?${qs}`;
+          const next = `${window.location.pathname}?${qs}`;
+          if (next !== lastUrl.current) {
+            window.history.replaceState({}, '', next);
+            lastUrl.current = next;
           }
         }
 
-        const res = await fetch(`${BASE_URL}/api/${model}?${qs}`, {
-          signal: controller.signal,
-          redirect: 'manual',
-        });
+        const res = await fetch(`${BASE_URL}/api/${model}?${qs}`, { signal: controller.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const json = await res.json();
-        const items = json?.items ?? [];
+        setInstances(json?.items ?? []);
         const tp = Math.max(1, Number(json?.total_pages ?? 1));
-        const ti = Number(json?.total_items ?? 0);
-
-        setInstances(items);
         setTotalPages(tp);
-        setTotalItems(ti);
+        setTotalItems(Number(json?.total_items ?? 0));
         if (page > tp) setPage(tp);
-      } catch {
-        setInstances([]);
-        setTotalPages(1);
-        setTotalItems(0);
+      } catch (e) {
+        if (e?.name !== 'AbortError') {
+          setInstances([]);
+          setTotalPages(1);
+          setTotalItems(0);
+        }
       } finally {
         setLoading(false);
       }
@@ -185,7 +157,26 @@ export function useModel({ model, options = {} }) {
 
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, page, perPage, sort, order, zip, cost, openToday, contacts, extraSig]);
+  }, [
+    model,
+    page,
+    perPage,
+    sort,
+    order,
+    zip,
+    cost,
+    openToday,
+    contacts,
+    searchTerm,
+    selectionSigStates,
+    selectionSigAmenities,
+    selectionSigTypes,
+    selectionSigDesignations,
+    sigStates,
+    sigAmenities,
+    sigTypes,
+    sigDesignations,
+  ]);
 
   useEffect(() => {
     saveLocalStorage(localStorageKey, {
@@ -194,33 +185,35 @@ export function useModel({ model, options = {} }) {
       cost,
       openToday,
       contacts,
-      states: [...selections.states].sort(),
-      amenities: [...selections.amenities].sort(),
-      types: [...selections.types].sort(),
-      designations: [...selections.designations].sort(),
+      states: [...selectedStates].sort(),
+      amenities: [...selectedAmenities].sort(),
+      types: [...selectedTypes].sort(),
+      designations: [...selectedDesignations].sort(),
     });
-  }, [localStorageKey, sort, order, cost, openToday, contacts, selections]);
-
-  const setSelection = (key, updater) =>
-    setSelections((prev) => {
-      const next = { ...prev };
-      const curr = prev[key];
-      const updated = typeof updater === 'function' ? updater(curr) : updater;
-      next[key] = updated instanceof Set ? updated : new Set(updated);
-      return next;
-    });
+  }, [
+    localStorageKey,
+    sort,
+    order,
+    cost,
+    openToday,
+    contacts,
+    selectionSigStates,
+    selectionSigAmenities,
+    selectionSigTypes,
+    selectionSigDesignations,
+  ]);
 
   const selectAll = {
-    selectAllStates: () => setSelection('states', new Set(modelFilters.states)),
-    selectAllAmenities: () => setSelection('amenities', new Set(modelFilters.amenities)),
-    selectAllTypes: () => setSelection('types', new Set(modelFilters.types)),
-    selectAllDesignations: () => setSelection('designations', new Set(modelFilters.designations)),
+    selectAllStates: () => setSelectedStates(new Set(allStates)),
+    selectAllAmenities: () => setSelectedAmenities(new Set(allAmenities)),
+    selectAllTypes: () => setSelectedTypes(new Set(allTypes)),
+    selectAllDesignations: () => setSelectedDesignations(new Set(allDesignations)),
   };
   const clearAll = {
-    clearAllStates: () => setSelection('states', new Set()),
-    clearAllAmenities: () => setSelection('amenities', new Set()),
-    clearAllTypes: () => setSelection('types', new Set()),
-    clearAllDesignations: () => setSelection('designations', new Set()),
+    clearAllStates: () => setSelectedStates(new Set()),
+    clearAllAmenities: () => setSelectedAmenities(new Set()),
+    clearAllTypes: () => setSelectedTypes(new Set()),
+    clearAllDesignations: () => setSelectedDesignations(new Set()),
   };
 
   const resetAll = () => {
@@ -237,24 +230,18 @@ export function useModel({ model, options = {} }) {
   };
 
   const [stateQuery, setStateQuery] = useState('');
-  const allStatesSelected = selections.states.size === modelFilters.states.length;
+  const allStatesSelected = selectedStates.size === allStates.length;
   const visibleStateOptions = useMemo(() => {
-    const q = (stateQuery.trim() || '').toLowerCase();
-    const noneSelected = selections.states.size === 0;
-    const pool =
-      allStatesSelected && !q
-        ? []
-        : noneSelected || q
-          ? modelFilters.states
-          : [...selections.states];
+    const q = stateQuery.trim().toLowerCase();
+    const none = selectedStates.size === 0;
+    const pool = allStatesSelected && !q ? [] : none || q ? allStates : [...selectedStates];
     return pool
-      .filter((abbr) => {
-        if (!q) return true;
-        const full = (US_STATES[abbr] || '').toLowerCase();
-        return (abbr || '').toLowerCase().includes(q) || full.includes(q);
-      })
+      .filter(
+        (abbr) =>
+          !q || abbr.toLowerCase().includes(q) || (US_STATES[abbr] || '').toLowerCase().includes(q)
+      )
       .sort();
-  }, [stateQuery, selections.states, modelFilters.states, allStatesSelected]);
+  }, [stateQuery, selectedStates, allStates, allStatesSelected]);
 
   return {
     instances,
@@ -272,7 +259,6 @@ export function useModel({ model, options = {} }) {
     setOrder,
     zip,
     setZip,
-
     cost,
     setCost,
     openToday,
@@ -280,14 +266,14 @@ export function useModel({ model, options = {} }) {
     contacts,
     setContacts,
 
-    selectedStates: selections.states,
-    setSelectedStates: (v) => setSelection('states', v),
-    selectedAmenities: selections.amenities,
-    setSelectedAmenities: (v) => setSelection('amenities', v),
-    selectedTypes: selections.types,
-    setSelectedTypes: (v) => setSelection('types', v),
-    selectedDesignations: selections.designations,
-    setSelectedDesignations: (v) => setSelection('designations', v),
+    selectedStates,
+    setSelectedStates,
+    selectedAmenities,
+    setSelectedAmenities,
+    selectedTypes,
+    setSelectedTypes,
+    selectedDesignations,
+    setSelectedDesignations,
 
     resetAll,
     selectAll,
@@ -297,9 +283,9 @@ export function useModel({ model, options = {} }) {
     setStateQuery,
     visibleStateOptions,
 
-    allStates: modelFilters.states,
-    allAmenities: modelFilters.amenities,
-    allTypes: modelFilters.types,
-    allDesignations: modelFilters.designations,
+    allStates,
+    allAmenities,
+    allTypes,
+    allDesignations,
   };
 }
