@@ -2,12 +2,36 @@
   background-color: var(--color-primary);
   color: var(--color-text-light);
 
-  &__container {
-    // Bootstrap handles most spacing and flex
-  }
-
   &__brand,
   &__copyright {
     margin: 0;
+  }
+
+  &__link {
+    flex-shrink: 0;
+    color: var(--color-text-light);
+    font-size: var(--font-size-p);
+    font-weight: var(--weight-regular);
+    text-decoration: none;
+    transition: color 0.2s ease-in-out;
+
+    &:hover {
+      color: var(--color-text-dark);
+      text-decoration: none;
+    }
+  }
+
+  &__links-button {
+    // Bootstrap handles padding, border-radius, colors
+    &.btn-outline-primary {
+      color: var(--color-text-light);
+      border-color: var(--color-text-light);
+
+      &:hover {
+        background-color: var(--color-text-light);
+        border-color: var(--color-text-light);
+        color: #000;
+      }
+    }
   }
 }
