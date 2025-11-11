@@ -41,3 +41,31 @@ def test_visitor_centers_filter_by_amenities(client):
     j = r.get_json()
     for item in j["items"]:
         assert "parking" in (item["amenities"] or "").lower()
+
+# --- SORTING TESTS ---
+
+@pytest.mark.parametrize("endpoint,sort_field", [
+    ("/api/green-spaces", "name"),
+    ("/api/visitor-centers", "state"),
+    ("/api/activities-events", "date"),
+])
+def test_sorting_ascending(client, endpoint, sort_field):
+    r = client.get(f"{endpoint}?sort={sort_field}&order=asc")
+    assert r.status_code == 200
+    j = r.get_json()
+    items = j["items"]
+    vals = [i.get(sort_field) for i in items if i.get(sort_field) is not None]
+    assert vals == sorted(vals), f"{sort_field} should sort ascending"
+
+@pytest.mark.parametrize("endpoint,sort_field", [
+    ("/api/green-spaces", "name"),
+    ("/api/visitor-centers", "state"),
+    ("/api/activities-events", "date"),
+])
+def test_sorting_descending(client, endpoint, sort_field):
+    r = client.get(f"{endpoint}?sort={sort_field}&order=desc")
+    assert r.status_code == 200
+    j = r.get_json()
+    items = j["items"]
+    vals = [i.get(sort_field) for i in items if i.get(sort_field) is not None]
+    assert vals == sorted(vals, reverse=True), f"{sort_field} should sort descending"
