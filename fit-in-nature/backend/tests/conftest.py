@@ -33,7 +33,6 @@ def app_fixture():
         gs1 = GreenSpace(
             id=1,
             name="Zion National Park",
-            destination="Park",
             parkcode="zion",
             latitude=37.298,  # was coordinates=...
             longitude=-113.026,
@@ -47,11 +46,11 @@ def app_fixture():
             hours='{"monday":"9-5","tuesday":"9-5"}',
             description="A beautiful park.",
             image="https://img/z1.jpg",  # was images=...
+            designation="National Park",
         )
         gs2 = GreenSpace(
             id=2,
             name="Arches",
-            destination="Park",
             parkcode="arch",
             latitude=38.7331,
             longitude=-109.5925,
@@ -65,6 +64,7 @@ def app_fixture():
             hours="{'mon':'9-6'}",
             description="Arches park.",
             image="https://img/a1.jpg",  # was images=...
+            designation="National Park",
         )
         db.session.add_all([gs1, gs2])
         db.session.flush()
@@ -109,7 +109,6 @@ def app_fixture():
             name="Guided Hike",
             eventid="E-1",
             parkcode="zion",
-            location="Zion",
             time="08:00 - 10:00",
             date=date(2099, 1, 1),
             contactphone="999-999-9999",
@@ -128,7 +127,6 @@ def app_fixture():
             name="Stargazing",
             eventid="E-2",
             parkcode="arch",
-            location="Arches",
             time="21:00 - 23:00",
             date=None,  # NULL date for nulls-last tests
             type="Astronomy",
@@ -145,7 +143,6 @@ def app_fixture():
             name="Campfire Talk",
             eventid="E-3",
             parkcode="arch",
-            location="Arches",
             time=None,
             date=date(2099, 5, 1),
             type="Education",
