@@ -271,7 +271,7 @@ def filter_and_sort(model):
             q = q.filter(func.lower(ActivityEvent.state).in_(states))
 
     if (model is VisitorCenter) and amenities:
-        contains = contains_any(VisitorCenter.amenities, amenities)
+        contains = contains_any(VisitorCenter.filtered_amenities, amenities)
         q = q.filter(contains)
 
     if (model is ActivityEvent) and types:

@@ -37,6 +37,28 @@ AMENITIES_LIST = [
     "Wheelchair Accessible",
 ]
 
+TYPES_LIST = [
+    "Boat Cruise",
+    "Bus Tour",
+    "Campfire/Evening Program",
+    "Children’s Program",
+    "Cultural/Craft Demonstration",
+    "Exhibition/Show",
+    "Festival",
+    "Guided Tour",
+    "Hike",
+    "Living History",
+    "Management/Planning",
+    "Partner program",
+    "Performance",
+    "Ride",
+    "Talk",
+    "Volunteer Event",
+    "Walk",
+    "Other",
+]
+
+
 DESIGNATION_DICT = {
     "National and State Parks": "Park",
     "National Park": "Park",

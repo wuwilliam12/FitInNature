@@ -76,6 +76,7 @@ export const VC_AMENITIES = [
   'Restroom',
   'Water',
   'Wheelchair Accessible',
+  'Other',
 ];
 
 export const AE_TYPES = [
@@ -96,6 +97,7 @@ export const AE_TYPES = [
   'Talk',
   'Volunteer Event',
   'Walk',
+  'Other',
 ];
 
 export const GS_DESIGNATIONS = [
@@ -109,4 +111,5 @@ export const GS_DESIGNATIONS = [
   'Preserve',
   'National Seashore',
   'Recreation Area',
+  'Other',
 ];

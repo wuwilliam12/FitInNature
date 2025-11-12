@@ -5,7 +5,14 @@ import requests
 from sqlalchemy import select
 
 from . import create_app, db
-from .models import ActivityEvent, GreenSpace, VisitorCenter, AMENITIES_LIST, DESIGNATION_DICT
+from .models import (
+    ActivityEvent,
+    GreenSpace,
+    VisitorCenter,
+    AMENITIES_LIST,
+    TYPES_LIST,
+    DESIGNATION_DICT,
+)
 from .relate import backfill_relationships
 
 NPS_API_KEY = "J6wJAjKJBXacLpp4IBySSXPzyrgndIHdqRWw1ye8"
@@ -99,12 +106,17 @@ def extract_hours(operatinghours):
 def get_filtered_amenities(amenities):
     items = re.split(r", ", (amenities or ""))
     filtered_amenities = []
+    has_other = False
 
     for item in items:
         amenity = re.split(r"\s*-\s*", item, maxsplit=1)[0]
         if amenity in AMENITIES_LIST and not amenity in filtered_amenities:
             filtered_amenities.append(amenity)
+        elif not amenity in AMENITIES_LIST and not has_other:
+            has_other = True
 
+    if has_other:
+        filtered_amenities.append("Other")
     return "\n".join(filtered_amenities)
 
 
@@ -143,11 +155,16 @@ def return_park_info():
     }
 
 
-def is_incomplete(data, threshold = 0):
+def is_incomplete(data, threshold=0):
     missing_count = 0
     for d in data:
         if d:
-            if (d is None) or (d == "N/A") or (d == "Unknown") or (hasattr(d, "__len__") and len(d) < 1):
+            if (
+                (d is None)
+                or (d == "N/A")
+                or (d == "Unknown")
+                or (hasattr(d, "__len__") and len(d) < 1)
+            ):
                 missing_count += 1
         else:
             missing_count += 1
@@ -218,7 +235,9 @@ def seed_green_spaces():
         )
         park_topics = ", ".join([t.get("name", "") for t in park.get("topics", [])])
         park_image = extract_image(park.get("images"))
-        park_designation = DESIGNATION_DICT.get(park.get("designation", "Unknown"), park.get("designation", "Unknown"))
+        park_designation = DESIGNATION_DICT.get(
+            park.get("designation", "Other"), park.get("designation", "Other")
+        )
 
         park_attributes = [
             park_name,
@@ -296,7 +315,11 @@ def seed_visitor_centers():
         park_info = parks.get(vc_code)
         park_name = park_info["name"] if park_info else None
         vc_name = vc.get("name", "Unknown")
-        vc_name = f"{park_name} Visitor Center" if (vc_name == "Visitor Center" and park_name) else vc_name
+        vc_name = (
+            f"{park_name} Visitor Center"
+            if (vc_name == "Visitor Center" and park_name)
+            else vc_name
+        )
 
         vc_address = (
             ", ".join(
@@ -438,7 +461,9 @@ def seed_activities_events():
             )
             event_category = event.get("category", "Unknown")
             event_type = (
-                event.get("types", ["Event"])[0] if event.get("types") else "Other"
+                event.get("types", ["Event"])[0]
+                if event.get("types") and event.get("types")[0] in TYPES_LIST
+                else "Other"
             )
             event_infourl = event.get("infourl", "Unknown")
             event_regresurl = event.get("regresurl", "Unknown")

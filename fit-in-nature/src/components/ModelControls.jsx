@@ -24,7 +24,7 @@ const SORTS = {
 const upperFirst = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const small = { lineHeight: 1.1, margin: '2px 0', fontSize: '0.85rem' };
 
-function SingleSelection({ title, name, value, options, onChange }) {
+function RadioSelection({ title, name, value, options, onChange }) {
   return (
     <li className="px-3 py-2">
       <div className="fw-semibold mb-1" style={{ fontSize: '0.9rem' }}>
@@ -48,10 +48,10 @@ function SingleSelection({ title, name, value, options, onChange }) {
   );
 }
 
-function MultipleSection({
+function CheckboxSection({
   title,
-  items,
-  selectedSet,
+  items = [],
+  selectedSet = new Set(),
   onToggle,
   onSelectAll,
   onClearAll,
@@ -187,7 +187,7 @@ export default function ModelControls({ m, model, totalLabel }) {
 
     if (model !== 'visitor-centers') {
       out.push({
-        type: 'single',
+        type: 'radio',
         props: {
           title: 'Cost',
           name: 'cost',
@@ -199,7 +199,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     }
     if (model !== 'activities-events') {
       out.push({
-        type: 'single',
+        type: 'radio',
         props: {
           title: 'Open Today',
           name: 'openToday',
@@ -211,7 +211,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     }
     if (model === 'visitor-centers') {
       out.push({
-        type: 'single',
+        type: 'radio',
         props: {
           title: 'Available Contacts',
           name: 'contacts',
@@ -417,9 +417,9 @@ export default function ModelControls({ m, model, totalLabel }) {
               >
                 {sections.map((s, i) =>
                   s.type === 'radio' ? (
-                    <SingleSelection key={`rg-${i}`} {...s.props} />
+                    <RadioSelection key={`rg-${i}`} {...s.props} />
                   ) : (
-                    <MultipleSection key={`cb-${i}`} {...s.props} />
+                    <CheckboxSection key={`cb-${i}`} {...s.props} />
                   )
                 )}
               </ul>
