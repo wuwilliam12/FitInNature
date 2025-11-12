@@ -53,6 +53,7 @@ function CheckboxSection({
   items = [],
   selectedSet = new Set(),
   onToggle,
+  allOptions = true,
   onSelectAll,
   onClearAll,
   searchable = false,
@@ -69,14 +70,16 @@ function CheckboxSection({
         <div className="fw-semibold" style={{ fontSize: '0.9rem' }}>
           {title}
         </div>
-        <div className="btn-group btn-group-sm" role="group">
-          <button type="button" className="btn btn-light" onClick={onSelectAll}>
-            Select all
-          </button>
-          <button type="button" className="btn btn-light" onClick={onClearAll}>
-            Clear all
-          </button>
-        </div>
+        {allOptions && (
+          <div className="btn-group btn-group-sm" role="group">
+            <button type="button" className="btn btn-light" onClick={onSelectAll}>
+              Select all
+            </button>
+            <button type="button" className="btn btn-light" onClick={onClearAll}>
+              Clear all
+            </button>
+          </div>
+        )}
       </div>
 
       {searchable && (
@@ -142,40 +145,41 @@ export default function ModelControls({ m, model, totalLabel }) {
     return () => clearTimeout(id);
   }, [searchDraft, m]);
 
-  const allChosen = (sel, all) => sel.size < 1 || all.every((s) => sel.has(s));
+  const allSelected = (sel, all) => sel.size < 1 || all.every((s) => sel.has(s));
   const filterSummary = useMemo(() => {
     const lines = [];
     if (model !== 'visitor-centers' && m.cost !== 'all') {
       lines.push(`Cost: ${upperFirst(m.cost)}`);
     }
-    if (model === 'visitor-centers' && m.contacts !== 'all') {
-      lines.push(`Available Contacts: ${upperFirst(m.contacts)}`);
-    }
     if (model !== 'activities-events' && m.openToday !== 'either') {
       lines.push(`Open Today: ${upperFirst(m.openToday)}`);
     }
-    if (!allChosen(m.selectedStates, m.allStates)) {
+    if (!allSelected(m.selectedStates, m.allStates)) {
       lines.push(`States: ${Array.from(m.selectedStates).join(', ')}`);
     }
-    if (model === 'activities-events' && !allChosen(m.selectedTypes, m.allTypes)) {
+    if (model === 'activities-events' && !allSelected(m.selectedTypes, m.allTypes)) {
       lines.push(`Types: ${Array.from(m.selectedTypes).join(', ')}`);
     }
-    if (model === 'visitor-centers' && !allChosen(m.selectedAmenities, m.allAmenities)) {
+    if (model === 'visitor-centers' && !allSelected(m.selectedContacts, m.allContacts)) {
+      lines.push(`Contacts: ${Array.from(m.selectedContacts).join(', ')}`);
+    }
+    if (model === 'visitor-centers' && !allSelected(m.selectedAmenities, m.allAmenities)) {
       lines.push(`Amenities: ${Array.from(m.selectedAmenities).join(', ')}`);
     }
-    if (model === 'green-spaces' && !allChosen(m.selectedDesignations, m.allDesignations)) {
+    if (model === 'green-spaces' && !allSelected(m.selectedDesignations, m.allDesignations)) {
       lines.push(`Designations: ${Array.from(m.selectedDesignations).join(', ')}`);
     }
     return lines;
   }, [
     model,
     m.cost,
-    m.contacts,
     m.openToday,
     m.selectedStates,
     m.allStates,
     m.selectedTypes,
     m.allTypes,
+    m.selectedContacts,
+    m.allContacts,
     m.selectedAmenities,
     m.allAmenities,
     m.selectedDesignations,
@@ -185,6 +189,7 @@ export default function ModelControls({ m, model, totalLabel }) {
   const sections = useMemo(() => {
     const out = [];
 
+    // Cost
     if (model !== 'visitor-centers') {
       out.push({
         type: 'radio',
@@ -197,6 +202,8 @@ export default function ModelControls({ m, model, totalLabel }) {
         },
       });
     }
+
+    // Open Today
     if (model !== 'activities-events') {
       out.push({
         type: 'radio',
@@ -209,15 +216,23 @@ export default function ModelControls({ m, model, totalLabel }) {
         },
       });
     }
+
+    // Contact
     if (model === 'visitor-centers') {
       out.push({
-        type: 'radio',
+        type: 'multiple',
         props: {
-          title: 'Available Contacts',
-          name: 'contacts',
-          value: m.contacts,
-          options: ['all', 'phone', 'email'],
-          onChange: m.setContacts,
+          title: 'Contact',
+          items: m.allContacts,
+          selectedSet: m.selectedContacts,
+          onToggle: (a) =>
+            m.setSelectedContacts((prev) => {
+              const next = new Set(prev);
+              next.has(a) ? next.delete(a) : next.add(a);
+              return next;
+            }),
+          allOptions: false,
+          idPrefix: 'am',
         },
       });
     }

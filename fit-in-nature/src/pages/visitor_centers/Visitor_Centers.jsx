@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useModel } from '../../util/useModel';
-import { US_STATES, VC_AMENITIES } from '../../constants';
+import { US_STATES, VC_CONTACTS, VC_AMENITIES } from '../../constants';
 import Highlighter from '../../components/Highlighter';
 import ModelControls from '../../components/ModelControls';
 
@@ -9,7 +9,7 @@ export default function Visitor_Centers() {
   const model = 'visitor-centers';
   const m = useModel({
     model,
-    options: { states: Object.keys(US_STATES), amenities: VC_AMENITIES },
+    options: { states: Object.keys(US_STATES), contacts: VC_CONTACTS, amenities: VC_AMENITIES },
   });
 
   return (

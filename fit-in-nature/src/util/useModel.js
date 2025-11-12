@@ -16,6 +16,7 @@ export function useModel({ model, options = {} }) {
   const stored = useMemo(() => loadLocalStorage(localStorageKey), [localStorageKey]);
 
   const allStates = useMemo(() => options.states || [], [options.states]);
+  const allContacts = useMemo(() => options.contacts || [], [options.contacts]);
   const allAmenities = useMemo(() => options.amenities || [], [options.amenities]);
   const allTypes = useMemo(() => options.types || [], [options.types]);
   const allDesignations = useMemo(() => options.designations || [], [options.designations]);
@@ -32,10 +33,6 @@ export function useModel({ model, options = {} }) {
     model === 'activities-events'
       ? ''
       : (initSP.get('open_today') || stored?.openToday || 'either').toLowerCase();
-  const initContacts =
-    model !== 'visitor-centers'
-      ? ''
-      : (initSP.get('contacts') || stored?.contacts || 'all').toLowerCase();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [zip, setZip] = useState(initZip);
@@ -43,22 +40,25 @@ export function useModel({ model, options = {} }) {
   const [order, setOrder] = useState(initOrder);
   const [cost, setCost] = useState(initCost);
   const [openToday, setOpenToday] = useState(initOpenToday);
-  const [contacts, setContacts] = useState(initContacts);
 
   const [selectedStates, setSelectedStates] = useState(
-    new Set((stored?.states?.length ? stored.states : allStates) || [])
+    new Set((stored?.states?.length > 0 ? stored.states : allStates) || [])
+  );
+  const [selectedContacts, setSelectedContacts] = useState(
+    new Set((stored?.contacts?.length > 0 ? stored.contacts : allContacts) || [])
   );
   const [selectedAmenities, setSelectedAmenities] = useState(
-    new Set((stored?.amenities?.length ? stored.amenities : allAmenities) || [])
+    new Set((stored?.amenities?.length > 0 ? stored.amenities : allAmenities) || [])
   );
   const [selectedTypes, setSelectedTypes] = useState(
-    new Set((stored?.types?.length ? stored.types : allTypes) || [])
+    new Set((stored?.types?.length > 0 ? stored.types : allTypes) || [])
   );
   const [selectedDesignations, setSelectedDesignations] = useState(
-    new Set((stored?.designations?.length ? stored.designations : allDesignations) || [])
+    new Set((stored?.designations?.length > 0 ? stored.designations : allDesignations) || [])
   );
 
   const sigStates = useMemo(() => signature(allStates), [allStates]);
+  const sigContacts = useMemo(() => signature(allContacts), [allContacts]);
   const sigAmenities = useMemo(() => signature(allAmenities), [allAmenities]);
   const sigTypes = useMemo(() => signature(allTypes), [allTypes]);
   const sigDesignations = useMemo(() => signature(allDesignations), [allDesignations]);
@@ -66,6 +66,9 @@ export function useModel({ model, options = {} }) {
   useEffect(() => {
     setSelectedStates((prev) => clampSelection(prev, allStates));
   }, [sigStates, allStates]);
+  useEffect(() => {
+    setSelectedContacts((prev) => clampSelection(prev, allContacts));
+  }, [sigContacts, allContacts]);
   useEffect(() => {
     setSelectedAmenities((prev) => clampSelection(prev, allAmenities));
   }, [sigAmenities, allAmenities]);
@@ -84,6 +87,10 @@ export function useModel({ model, options = {} }) {
   const lastUrl = useRef('');
 
   const selectionSigStates = useMemo(() => signature([...selectedStates].sort()), [selectedStates]);
+  const selectionSigContacts = useMemo(
+    () => signature([...selectedContacts].sort()),
+    [selectedContacts]
+  );
   const selectionSigAmenities = useMemo(
     () => signature([...selectedAmenities].sort()),
     [selectedAmenities]
@@ -110,7 +117,6 @@ export function useModel({ model, options = {} }) {
 
         if (model !== 'visitor-centers') p.set('cost', cost || 'all');
         if (model !== 'activities-events') p.set('open_today', openToday || 'either');
-        if (model === 'visitor-centers') p.set('contacts', contacts || 'all');
 
         const addSubset = (k, set, all) => {
           if (!all.length) return;
@@ -118,6 +124,7 @@ export function useModel({ model, options = {} }) {
           if (kept.length && kept.length < all.length) p.set(k, kept.sort().join(','));
         };
         addSubset('states', selectedStates, allStates);
+        if (model === 'visitor-centers') addSubset('contacts', selectedContacts, allContacts);
         if (model === 'visitor-centers') addSubset('amenities', selectedAmenities, allAmenities);
         if (model === 'activities-events') addSubset('types', selectedTypes, allTypes);
         if (model === 'green-spaces')
@@ -166,13 +173,14 @@ export function useModel({ model, options = {} }) {
     zip,
     cost,
     openToday,
-    contacts,
     searchTerm,
     selectionSigStates,
+    selectionSigContacts,
     selectionSigAmenities,
     selectionSigTypes,
     selectionSigDesignations,
     sigStates,
+    sigContacts,
     sigAmenities,
     sigTypes,
     sigDesignations,
@@ -184,8 +192,8 @@ export function useModel({ model, options = {} }) {
       order,
       cost,
       openToday,
-      contacts,
       states: [...selectedStates].sort(),
+      contacts: [...selectedContacts].sort(),
       amenities: [...selectedAmenities].sort(),
       types: [...selectedTypes].sort(),
       designations: [...selectedDesignations].sort(),
@@ -196,8 +204,8 @@ export function useModel({ model, options = {} }) {
     order,
     cost,
     openToday,
-    contacts,
     selectionSigStates,
+    selectionSigContacts,
     selectionSigAmenities,
     selectionSigTypes,
     selectionSigDesignations,
@@ -205,12 +213,14 @@ export function useModel({ model, options = {} }) {
 
   const selectAll = {
     selectAllStates: () => setSelectedStates(new Set(allStates)),
+    selectAllContacts: () => setSelectedContacts(new Set(allContacts)),
     selectAllAmenities: () => setSelectedAmenities(new Set(allAmenities)),
     selectAllTypes: () => setSelectedTypes(new Set(allTypes)),
     selectAllDesignations: () => setSelectedDesignations(new Set(allDesignations)),
   };
   const clearAll = {
     clearAllStates: () => setSelectedStates(new Set()),
+    clearAllContacts: () => setSelectedContacts(new Set()),
     clearAllAmenities: () => setSelectedAmenities(new Set()),
     clearAllTypes: () => setSelectedTypes(new Set()),
     clearAllDesignations: () => setSelectedDesignations(new Set()),
@@ -221,12 +231,12 @@ export function useModel({ model, options = {} }) {
     setSort('proximity');
     setOrder('asc');
     setCost(model === 'visitor-centers' ? '' : 'all');
-    setContacts(model === 'visitor-centers' ? 'all' : '');
     setOpenToday(model === 'activities-events' ? '' : 'either');
-    clearAll.clearAllStates();
-    clearAll.clearAllAmenities();
-    clearAll.clearAllTypes();
-    clearAll.clearAllDesignations();
+    selectAll.selectAllStates();
+    selectAll.selectAllContacts();
+    selectAll.selectAllAmenities();
+    selectAll.selectAllTypes();
+    selectAll.selectAllDesignations();
   };
 
   const [stateQuery, setStateQuery] = useState('');
@@ -263,17 +273,23 @@ export function useModel({ model, options = {} }) {
     setCost,
     openToday,
     setOpenToday,
-    contacts,
-    setContacts,
 
     selectedStates,
     setSelectedStates,
+    selectedContacts,
+    setSelectedContacts,
     selectedAmenities,
     setSelectedAmenities,
     selectedTypes,
     setSelectedTypes,
     selectedDesignations,
     setSelectedDesignations,
+
+    allStates,
+    allContacts,
+    allAmenities,
+    allTypes,
+    allDesignations,
 
     resetAll,
     selectAll,
@@ -282,10 +298,5 @@ export function useModel({ model, options = {} }) {
     stateQuery,
     setStateQuery,
     visibleStateOptions,
-
-    allStates,
-    allAmenities,
-    allTypes,
-    allDesignations,
   };
 }
