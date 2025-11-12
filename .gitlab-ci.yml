@@ -152,7 +152,7 @@ api_tests:
 deploy_frontend:
   stage: deploy
   image: alpine:3.20
-  needs: [build, tests]
+  needs: [build, backend_tests, frontend_unit_tests, frontend_acceptance_tests, api_tests]
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
@@ -190,7 +190,7 @@ deploy_frontend:
 backend_deploy:
   stage: deploy
   image: alpine:3.20
-  needs: [build, tests]
+  needs: [build, backend_tests, frontend_unit_tests, frontend_acceptance_tests, api_tests]
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
