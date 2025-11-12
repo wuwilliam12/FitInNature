@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import Activities_Events from "../pages/activities_events/Activities_Events";
 import { UserContext } from "../contexts/UserContext";
 
-import { useModel } from "../util/useModel";
+import { useModel } from '../util/useModel';
 
 // Mock the useModel hook
 jest.mock("../util/useModel", () => ({
