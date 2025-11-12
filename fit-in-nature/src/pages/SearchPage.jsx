@@ -220,6 +220,7 @@ export default function SearchPage() {
       {loading && <p>Loading...</p>}
 
       {!loading &&
+        results &&
         results['green-spaces']?.items?.length < 1 &&
         results['visitor-centers']?.items?.length < 1 &&
         results['activities-events']?.items?.length < 1 && <p>No results found.</p>}
