@@ -152,7 +152,7 @@ api_tests:
 deploy_frontend:
   stage: deploy
   image: alpine:3.20
-  needs: [build, backend_tests]
+  needs: [build, tests]
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
@@ -190,7 +190,7 @@ deploy_frontend:
 backend_deploy:
   stage: deploy
   image: alpine:3.20
-  needs: [backend_tests]
+  needs: [build, tests]
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   before_script:
@@ -271,11 +271,12 @@ backend_deploy:
       echo "[EC2] Docker build completed. Image info:"
       sudo docker images backend
 
-      echo "[EC2] Starting DB recreate & seed..."
+      echo "[EC2] Running recreate.py..."
       sudo docker run --rm --network=host \
         -e DATABASE_URL="$DATABASE_URL" \
         backend python3 recreate.py
 
+      echo "[EC2] Running app.seed..."
       sudo docker run --rm --network=host \
         -e DATABASE_URL="$DATABASE_URL" \
         backend python3 -m app.seed

@@ -46,6 +46,7 @@ Responsibilities:
 - Ensuring all team members are on track
 - Coordinating communication between team members
 
+
 ### Phase 1: Estimated/Actual Times
 - Meghana Chinta
     - Estimated completion time: 15 hours
@@ -90,23 +91,23 @@ Responsibilities:
 
 ### Phase 3: Estimated/Actual Times
 - Meghana Chinta
-    - Estimated completion time: ... hours
-    - Actual completion time: ... hours
+    - Estimated completion time: 10 hours
+    - Actual completion time: 8 hours
 - Aarish Rajwani
-    - Estimated completion time: ... hours
-    - Actual completion time: ... hours
+    - Estimated completion time: 10 hours
+    - Actual completion time: 12 hours
 - Noga Rosenberg
     - Estimated completion time: 40 hours
-    - Actual completion time: ... hours
+    - Actual completion time: 30 hours
 - Asrith Sreeram
-    - Estimated completion time: ... hours
-    - Actual completion time: ... hours
+    - Estimated completion time: 10 hours
+    - Actual completion time: 10 hours
 - William R. Wu
-    - Estimated completion time: ... hours
-    - Actual completion time: ... hours
+    - Estimated completion time: 30 hours
+    - Actual completion time: 30 hours
 - User Stories
-    - Estimated completion time: ... hours
-    - Actual completion time: ... hours
+    - Estimated completion time: 2 hours
+    - Actual completion time: 3 hours
 
 
 ### Git Info
