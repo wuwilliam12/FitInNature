@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Highlighter from '../components/Highlighter';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { BASE_URL } from '../api/config';
-import handleApiResponse from '../util/handleApiResponse';
+import { handleApiResponse } from '../util/handleApiResponse';
 
 export default function SearchPage() {
   const [query, setQuery] = useState('');
@@ -13,53 +13,50 @@ export default function SearchPage() {
   const location = useLocation();
 
   // ---------- FETCH RESULTS ----------
-  const fetchResults = useCallback(
-    async (searchQuery) => {
-      if (!searchQuery.trim()) return;
+  const fetchResults = useCallback(async (searchQuery, signal) => {
+    if (!searchQuery.trim()) return;
+    setLoading(true);
 
-      setLoading(true);
-      let cancelled = false;
-
-      try {
-        const res = await fetch(`${BASE_URL}/api/search?q=${encodeURIComponent(searchQuery)}`);
-        const data = await handleApiResponse(res, 'Failed to fetch search results', '');
-
-        if (!cancelled) {
-          setResults(data);
-        }
-      } catch (err) {
+    try {
+      const res = await fetch(
+        `${BASE_URL}/api/search?q=${encodeURIComponent(searchQuery)}`,
+        { signal } // attach AbortSignal
+      );
+      const data = await handleApiResponse(res, 'Failed to fetch search results', '');
+      setResults(data);
+    } catch (err) {
+      if (err.name !== 'AbortError') {
         console.error('Error fetching search results:', err);
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
       }
-
-      return () => {
-        cancelled = true;
-      };
-    },
-    [BASE_URL]
-  );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   // ---------- AUTO-RUN WHEN COMING FROM SPLASH/NAV ----------
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const q = params.get('q');
-    if (q) {
-      setQuery(q);
-      fetchResults(q);
-    }
+    if (!q) return;
+
+    setQuery(q);
+    const controller = new AbortController();
+    fetchResults(q, controller.signal);
+
+    return () => {
+      controller.abort(); // cancel fetch on cleanup
+    };
   }, [location.search, fetchResults]);
 
   // ---------- MANUAL SEARCH ----------
   const handleSearch = (e) => {
     e.preventDefault();
     navigate(`/search?q=${encodeURIComponent(query)}`);
-    fetchResults(query);
+    const controller = new AbortController();
+    fetchResults(query, controller.signal);
   };
 
-  // ---------- GREEN SPACES ----------
+  // ---------- RENDER HELPERS ----------
   const renderGreenSpaces = (items) => (
     <div className="row mt-4">
       {items.map((p) => (
