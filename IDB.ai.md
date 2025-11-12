@@ -8,7 +8,8 @@
 \*Error explanation,   
 \* Git help,   
 \* Bug location,   
-\* Runtime issues,   
+\* Runtime issues, 
+\* unit tests,  
 \* backend setup commands
 
 \#\#\# Conceptual clarification   
