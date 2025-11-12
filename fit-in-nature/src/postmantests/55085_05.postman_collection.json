@@ -85,7 +85,7 @@
 							"    const response = pm.response.json();",
 							"    pm.expect(response).to.have.property(\"id\");",
 							"    pm.expect(response).to.have.property(\"name\");",
-							"    pm.expect(response).to.have.property(\"type\");",
+							"    pm.expect(response).to.have.property(\"topics\");",
 							"    pm.expect(response).to.have.property(\"parkcode\");",
 							"    pm.expect(response).to.have.property(\"activities\");",
 							"});",
@@ -200,7 +200,7 @@
 				"method": "GET",
 				"header": [],
 				"url": {
-					"raw": "{{baseUrl}}/api/visitor-centers?id=30",
+					"raw": "{{baseUrl}}/api/visitor-centers?id=10",
 					"host": [
 						"{{baseUrl}}"
 					],
@@ -211,7 +211,7 @@
 					"query": [
 						{
 							"key": "id",
-							"value": "30"
+							"value": "10"
 						},
 						{
 							"key": "",
