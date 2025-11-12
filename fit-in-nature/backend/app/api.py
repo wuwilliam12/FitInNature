@@ -15,7 +15,7 @@ api_bp = Blueprint("api", __name__)
 
 DEFAULT_ZIP = "78709"
 DEFAULT_LAT_LON = (30.2672, -97.7431)
-PROXIMITY_LRU: dict = dict()
+PROXIMITY_LRU: dict = {}
 
 
 # TODO add new API's to README, about page, and tech report
@@ -715,7 +715,7 @@ def global_search():
 
     def score_item(item):
         name = item.name.lower()
-        desc = getattr(item, 'description', '').lower()
+        desc = getattr(item, "description", "").lower()
         score = 0
         if phrase in name:
             score += 10000
@@ -758,7 +758,7 @@ def global_search():
     for key, item, _ in page_slice:
         update_proximity([item], key)
 
-    results_by_model = {k: [] for k in model_map.keys()}
+    results_by_model = {k: [] for k in model_map}
     for key, item, score in page_slice:
         serializer = model_map[key][1]
         data = serializer(item)
@@ -787,4 +787,3 @@ def global_search():
     }
 
     return jsonify(results), 200
-

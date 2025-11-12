@@ -47,7 +47,10 @@ def create_app():
         print("Home route called")
         return "Hello I Am Here!"
 
-    if app.config.get("ENV", "").lower() != "production" and app.config.get("FLASK_ENV", "").lower() != "production": # pylint: disable=line-too-long
+    if (
+        app.config.get("ENV", "").lower() != "production"
+        and app.config.get("FLASK_ENV", "").lower() != "production"
+    ):  # pylint: disable=line-too-long
         with app.app_context():
             print("Database initialized (tables should already exist)")
             db.create_all()  # create tables for non-seeded models
