@@ -6,7 +6,7 @@
 
 GitLab Link: [https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085\_05](https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05)
 
-Postman/API Doc Link: [https://www.postman.com/security-architect-16135226/idb1-public-workspace/collection/ectsfiu/idb1-fit-in-nature](https://www.postman.com/security-architect-16135226/idb1-public-workspace/collection/ectsfiu/idb1-fit-in-nature)
+Postman/API Doc Link: [https://www.postman.com/lively-moon-98878/fit-in-nature/collection/90xfott/idb2-fit-in-nature?action=share&creator=9118343 ](https://www.postman.com/lively-moon-98878/fit-in-nature/collection/90xfott/idb2-fit-in-nature?action=share&creator=9118343)
 
 ### **1.2: Architecture**
 
