@@ -46,9 +46,8 @@ backend_tests:
     - python --version
     - pip install --upgrade pip
     - pip install -r fit-in-nature/backend/requirements.ci.txt
-    - cd fit-in-nature/backend
   script:
-    - pytest -q tests --maxfail=1 --disable-warnings --junitxml=../results/backend-tests.xml
+    - pytest -q fit-in-nature/backend/tests --maxfail=1 --disable-warnings --junitxml=fit-in-nature/results/backend-tests.xml
   artifacts:
     when: always
     paths:

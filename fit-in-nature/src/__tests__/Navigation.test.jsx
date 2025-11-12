@@ -1,10 +1,10 @@
-import React from "react";
-import { BrowserRouter } from "react-router-dom";
-import { render, screen } from "@testing-library/react";
-import { useUser } from "../contexts/UserContext";
-import Navigation from "../pages/components/Navigation";
+import React from 'react';
+import { BrowserRouter } from 'react-router-dom';
+import { render, screen } from '@testing-library/react';
+import { useUser } from '../contexts/UserContext';
+import Navigation from '../components/Navigation';
 
-jest.mock("../contexts/UserContext", () => ({
+jest.mock('../contexts/UserContext', () => ({
   useUser: jest.fn(),
 }));
 
@@ -15,36 +15,36 @@ const renderNav = () =>
     </BrowserRouter>
   );
 
-describe("Navigation Component", () => {
+describe('Navigation Component', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it("renders brand images and main nav links", () => {
+  it('renders brand images and main nav links', () => {
     useUser.mockReturnValue({ user: null });
 
     renderNav();
 
-    const imgs = screen.getAllByRole("presentation");
-    expect(imgs.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByAltText('Logo')).toBeInTheDocument();
+    expect(screen.getByAltText('Fit In Nature')).toBeInTheDocument();
 
-    expect(screen.getByRole("link", { name: /about/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /green spaces/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /visitor centers/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /activities\/events/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /about/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /green spaces/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /visitor centers/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /activities\/events/i })).toBeInTheDocument();
   });
 
-  it("shows Login when logged out", () => {
+  it('shows Login when logged out', () => {
     useUser.mockReturnValue({ user: null });
 
     renderNav();
-    expect(screen.getByRole("link", { name: /login/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /login/i })).toBeInTheDocument();
   });
 
-  it("shows Profile when logged in", () => {
-    useUser.mockReturnValue({ user: { id: "u1", name: "Tester" } });
+  it('shows Profile when logged in', () => {
+    useUser.mockReturnValue({ user: { id: 'u1', name: 'Tester' } });
 
     renderNav();
-    expect(screen.getByRole("link", { name: /profile/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /profile/i })).toBeInTheDocument();
   });
 });
