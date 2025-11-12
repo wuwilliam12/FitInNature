@@ -199,6 +199,7 @@ backend_deploy:
     - chmod 600 ~/.ssh/id_ec2
     - ssh-keyscan -H "$(echo "$EC2_HOST" | cut -d@ -f2)" >> ~/.ssh/known_hosts
   script:
+    - set -euo pipefail
     - |
       REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
       REMOTE_BACKEND="$REMOTE_ROOT/backend"
@@ -207,7 +208,6 @@ backend_deploy:
       pwd && ls -la && echo && ls -la fit-in-nature && echo && ls -la fit-in-nature/backend
 
       echo "[CI] Remote prep: keep instance/, remove the rest..."
-      # NOTE: -nT avoids interactive stdin/tty that can keep SSH open
       timeout 900s ssh -nT -i ~/.ssh/id_ec2 "$EC2_HOST" <<'REMOTE_PREP'
       set -euo pipefail
       REMOTE_ROOT="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature"
@@ -241,13 +241,19 @@ backend_deploy:
         --exclude '__pycache__' \
         --exclude 'instance/**' \
         -e "ssh -i ~/.ssh/id_ec2 -o BatchMode=yes -o StrictHostKeyChecking=yes" \
-        fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/" || { echo "RSYNC FAILED"; exit 1; }
+        fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/" || {
+          echo "[CI] RSYNC FAILED, aborting backend deploy"
+          exit 1
+        }
 
       echo "[CI] Build & run on EC2…"
       timeout 1800s ssh -nT -i ~/.ssh/id_ec2 "$EC2_HOST" <<'REMOTE_CMDS'
       set -euo pipefail
       APP="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
       cd "$APP"
+
+      echo "[EC2] Listing backend tree:"
+      ls -la
 
       [ -f Dockerfile ] || { echo "[EC2] ERROR: Dockerfile not found in $APP"; ls -la; exit 1; }
 
@@ -257,9 +263,14 @@ backend_deploy:
       fi
 
       sudo docker rm -f backend || true
+
+      echo "[EC2] Building Docker image with --no-cache..."
       sudo docker build --no-cache -t backend "$APP"
 
-      # DB recreate and seed (as before)
+      echo "[EC2] Docker build completed. Image info:"
+      sudo docker images backend
+
+      echo "[EC2] Starting DB recreate & seed..."
       sudo docker run --rm --network=host \
         -e DATABASE_URL="$DATABASE_URL" \
         backend python3 recreate.py
@@ -268,23 +279,27 @@ backend_deploy:
         -e DATABASE_URL="$DATABASE_URL" \
         backend python3 -m app.seed
 
-      # Run detached
+      echo "[EC2] Starting backend container..."
       sudo docker run -d --name backend --restart unless-stopped \
         --network=host \
         -e DATABASE_URL="$DATABASE_URL" \
         backend
 
-      # Health check with strict timeouts so we never hang
+      echo "[EC2] Starting health check (max 120 seconds)..."
       for i in $(seq 1 60); do
-        code=$(curl --connect-timeout 2 --max-time 3 -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || true)
+        code=$(curl --connect-timeout 2 --max-time 3 -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || echo "ERROR")
         if [ "$code" = "200" ]; then
-          echo "APP UP"
+          echo "[EC2] Health check PASSED on attempt $i (HTTP $code)"
           exit 0
         fi
+        echo "[EC2] Health check attempt $i: HTTP $code"
         sleep 2
       done
 
-      echo "Service did not become healthy in time" >&2
-      sudo docker logs --tail=200 backend >&2 || true
+      echo "[EC2] Service did not become healthy in time" >&2
+      echo "[EC2] Docker container status:" >&2
+      sudo docker ps -a >&2
+      echo "[EC2] Docker logs:" >&2
+      sudo docker logs --tail=50 backend >&2 || true
       exit 1
       REMOTE_CMDS
