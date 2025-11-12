@@ -150,7 +150,7 @@ describe("FitInNature Frontend Acceptance Tests", () => {
     await waitForNav();
 
     const homeLink = await driver.findElement(
-        By.xpath("//a[contains(@class, 'navbar-brand') or contains(., 'Home') or contains(., 'Fit')]")
+        By.xpath("//a[contains(@class, 'navigation__brand') or contains(., 'Home') or contains(., 'Fit')]")
     );
     await driver.executeScript("arguments[0].scrollIntoView(true);", homeLink);
     await driver.sleep(200);
