@@ -705,6 +705,35 @@ def global_search():
     if not search:
         return jsonify({"error": "Missing query"}), 400
 
+    words = search.split()
+    phrase = search
+
+    def score_item(item):
+        name = item.name.lower()
+        desc = getattr(item, 'description', '').lower()
+        score = 0
+        # Phrase match in name (highest)
+        if phrase in name:
+            score += 10000
+        # Phrase match in desc
+        if phrase in desc:
+            score += 1000
+        # All words in name
+        if all(w in name for w in words):
+            score += 1000
+        # All words in desc
+        if all(w in desc for w in words):
+            score += 100
+        # Individual words in name
+        for w in words:
+            if w in name:
+                score += 10
+        # Individual words in desc
+        for w in words:
+            if w in desc:
+                score += 1
+        return score
+
     results = {}
     models = {
         "green-spaces": (GreenSpace, gs_to_dict),
@@ -713,23 +742,27 @@ def global_search():
     }
 
     for key, (model, serializer) in models.items():
-        q = filter_and_sort(model).filter(
-            or_(
-                func.lower(model.name).like(f"%{search}%"),
-                func.lower(model.description).like(f"%{search}%"),
-            )
-        )
-
-        pagination = q.paginate(page=page, per_page=per_page, error_out=False)
-        items = list(pagination.items)
+        q = model.query  # Get all items for scoring
+        all_items = q.all()
+        # Score and sort
+        scored_items = [(item, score_item(item)) for item in all_items]
+        scored_items.sort(key=lambda x: x[1], reverse=True)
+        # Filter out zero score
+        scored_items = [item for item in scored_items if item[1] > 0]
+        # Paginate
+        total_items = len(scored_items)
+        start = (page - 1) * per_page
+        end = start + per_page
+        page_items = scored_items[start:end]
+        items = [item for item, score in page_items]
         update_proximity(items, key)
 
         results[key] = {
             "items": [serializer(item) for item in items],
-            "page": pagination.page,
-            "per_page": pagination.per_page,
-            "total_pages": pagination.pages,
-            "total_items": pagination.total,
+            "page": page,
+            "per_page": per_page,
+            "total_pages": math.ceil(total_items / per_page),
+            "total_items": total_items,
         }
 
     return jsonify(results), 200
