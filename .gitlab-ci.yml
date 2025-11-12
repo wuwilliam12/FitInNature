@@ -244,7 +244,7 @@ backend_deploy:
         fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/" || { echo "RSYNC FAILED"; exit 1; }
 
       echo "[CI] Build & run on EC2…"
-      timeout 1800s ssh -tt -i ~/.ssh/id_ec2 "$EC2_HOST" bash -c '
+      timeout 1800s ssh -tt -i ~/.ssh/id_ec2 "$EC2_HOST" "DATABASE_URL='$DATABASE_URL'" bash -c '
       set -euxo pipefail
       APP="/home/ubuntu/cs373-fall-2025-55085_05/fit-in-nature/backend"
       cd "$APP"
