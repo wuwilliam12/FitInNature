@@ -40,12 +40,11 @@ Responsibilities:
 
 
 ### Phase 3: Project Leader
-Name: ...<br>
+Name: Aarish Rajwani<br>
 Responsibilities:
-- ...
-- ...
-- ...
-
+- Ensuring timely completion of tasks
+- Ensuring all team members are on track
+- Coordinating communication between team members
 
 ### Phase 1: Estimated/Actual Times
 - Meghana Chinta
