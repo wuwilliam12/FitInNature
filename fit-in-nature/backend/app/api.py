@@ -768,15 +768,15 @@ def global_search():
     results = {
         "green-spaces": {
             "items": results_by_model["green-spaces"],
-            "count_total": len(scored_data["green-spaces"]),
+            "total_items": len(scored_data["green-spaces"]),
         },
         "visitor-centers": {
             "items": results_by_model["visitor-centers"],
-            "count_total": len(scored_data["visitor-centers"]),
+            "total_items": len(scored_data["visitor-centers"]),
         },
         "activities-events": {
             "items": results_by_model["activities-events"],
-            "count_total": len(scored_data["activities-events"]),
+            "total_items": len(scored_data["activities-events"]),
         },
         "meta": {
             "page": page,
