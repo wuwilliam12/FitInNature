@@ -149,7 +149,6 @@ export default function ModelControls({ m, model, totalLabel }) {
     const selected = sel instanceof Set ? sel : new Set();
     return selected.size < 1 || all.every((s) => selected.has(s));
   };
-  
   const filterSummary = useMemo(() => {
     const lines = [];
     if (model !== 'visitor-centers' && m.cost !== 'all') {
