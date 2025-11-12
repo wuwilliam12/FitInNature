@@ -35,6 +35,12 @@
 							"        pm.expect(item).to.have.property(\"parkcode\");",
 							"    }",
 							"});",
+							"pm.test(\"Store first green space id\", function () {",
+							"    const response = pm.response.json();",
+							"    pm.expect(response.items.length).to.be.above(0);",
+							"    const id = response.items[0].id;",
+							"    pm.environment.set(\"green_space_id\", id);",
+							"});",
 							""
 						],
 						"type": "text/javascript",
@@ -101,7 +107,7 @@
 				"method": "GET",
 				"header": [],
 				"url": {
-					"raw": "{{baseUrl}}/api/green-spaces?id=50",
+					"raw": "{{baseUrl}}/api/green-spaces?id={{green_space_id}}",
 					"host": [
 						"{{baseUrl}}"
 					],
@@ -112,7 +118,7 @@
 					"query": [
 						{
 							"key": "id",
-							"value": "50"
+							"value": "{{green_space_id}}"
 						}
 					]
 				}
