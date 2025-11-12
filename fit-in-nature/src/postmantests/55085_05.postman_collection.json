@@ -35,6 +35,7 @@
 							"        pm.expect(item).to.have.property(\"parkcode\");",
 							"    }",
 							"});",
+							"",
 							"pm.test(\"Store first green space id\", function () {",
 							"    const response = pm.response.json();",
 							"    pm.expect(response.items.length).to.be.above(0);",
@@ -153,6 +154,13 @@
 							"        pm.expect(item).to.have.property(\"parkcode\");",
 							"    }",
 							"});",
+							"",
+							"pm.test(\"Store first visitor center id\", function () {",
+    						"    const response = pm.response.json();",
+							"    pm.expect(response.items.length).to.be.above(0);",
+							"    const id = response.items[0].id;",
+							"    pm.environment.set(\"visitor_center_id\", id);",
+							"});",
 							""
 						],
 						"type": "text/javascript",
@@ -206,7 +214,7 @@
 				"method": "GET",
 				"header": [],
 				"url": {
-					"raw": "{{baseUrl}}/api/visitor-centers?id=21`",
+					"raw": "{{baseUrl}}/api/visitor-centers?id={{visitor_center_id}}",
 					"host": [
 						"{{baseUrl}}"
 					],
@@ -217,12 +225,7 @@
 					"query": [
 						{
 							"key": "id",
-							"value": "21"
-						},
-						{
-							"key": "",
-							"value": "",
-							"disabled": true
+							"value": "{{visitor_center_id}}"
 						}
 					]
 				}
@@ -256,6 +259,13 @@
 							"        pm.expect(item).to.have.property(\"date\");",
 							"        pm.expect(item).to.have.property(\"parkcode\");",
 							"    }",
+							"});",
+							"",
+							"pm.test(\"Store first activity/event id\", function () {",
+							"    const response = pm.response.json();",
+							"    pm.expect(response.items.length).to.be.above(0);",
+							"    const id = response.items[0].id;",
+							"    pm.environment.set(\"activity_id\", id);",
 							"});",
 							""
 						],
@@ -311,7 +321,7 @@
 				"method": "GET",
 				"header": [],
 				"url": {
-					"raw": "{{baseUrl}}/api/activities-events?id=90",
+					"raw": "{{baseUrl}}/api/activities-events?id={{activity_id}}",
 					"host": [
 						"{{baseUrl}}"
 					],
@@ -321,13 +331,8 @@
 					],
 					"query": [
 						{
-							"key": "",
-							"value": "",
-							"disabled": true
-						},
-						{
 							"key": "id",
-							"value": "90"
+							"value": "{{activity_id}}"
 						}
 					]
 				}
@@ -403,7 +408,7 @@
 				"method": "GET",
 				"header": [],
 				"url": {
-					"raw": "{{baseUrl}}/api/reviews?targetType=green_space&targetId=107",
+					"raw": "{{baseUrl}}/api/reviews?targetType=green_space&targetId={{green_space_id}}",
 					"host": [
 						"{{baseUrl}}"
 					],
@@ -412,13 +417,13 @@
 						"reviews"
 					],
 					"query": [
-						{
-							"key": "targetType",
-							"value": "green_space"
+						{ 
+							"key": "targetType", 
+							"value": "green_space" 
 						},
-						{
-							"key": "targetId",
-							"value": "107"
+						{ 
+							"key": "targetId", 
+							"value": "{{green_space_id}}" 
 						}
 					]
 				}
