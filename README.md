@@ -39,6 +39,14 @@ Responsibilities:
 - Familiar with fullstack (ensure seamless connections)
 
 
+### Phase 3: Project Leader
+Name: ...<br>
+Responsibilities:
+- ...
+- ...
+- ...
+
+
 ### Phase 1: Estimated/Actual Times
 - Meghana Chinta
     - Estimated completion time: 15 hours
@@ -80,6 +88,7 @@ Responsibilities:
     - Estimated completion time: 15 hours
     - Actual completion time: 30 hours
 
+
 ### Phase 3: Estimated/Actual Times
 - Meghana Chinta
     - Estimated completion time: ... hours
@@ -100,10 +109,11 @@ Responsibilities:
     - Estimated completion time: ... hours
     - Actual completion time: ... hours
 
+
 ### Git Info
 - GitLab URL: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05
-- Git SHA: 06e01b36164bed92a374f9225cd4d08271bce0d0
-- GitLab Pipelines: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05/-/pipelines/2115249413
+- Git SHA: ...
+- GitLab Pipelines: ...
 
 
 ### Other
