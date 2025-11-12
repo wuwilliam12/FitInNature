@@ -236,12 +236,12 @@ backend_deploy:
       REMOTE_PREP
 
       echo "[CI] Rsync fit-in-nature/backend -> $REMOTE_BACKEND"
-      rsync -az --delete \
+      rsync -az --delete --verbose \
         --exclude '.venv/' \
         --exclude '__pycache__' \
         --exclude 'instance/**' \
         -e "ssh -i ~/.ssh/id_ec2 -o BatchMode=yes -o StrictHostKeyChecking=yes" \
-        fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
+        fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/" || { echo "RSYNC FAILED"; exit 1; }
 
       echo "[CI] Build & run on EC2…"
       timeout 1800s ssh -nT -i ~/.ssh/id_ec2 "$EC2_HOST" <<'REMOTE_CMDS'
