@@ -4,14 +4,23 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import Activities_Events from "../pages/activities_events/Activities_Events";
 import { UserContext } from "../contexts/UserContext";
 
-const eventsPayload = {
-  items: [
+import { useModel } from "../util/useModel";
+
+// Mock the useModel hook
+jest.mock("../util/useModel", () => ({
+  useModel: jest.fn(),
+}));
+
+const mockModel = {
+  loading: false,
+  instances: [
     {
       id: "1",
       name: "Alpha Event",
       type: "Hike",
       date: "2025-05-01",
-      location: "X",
+      proximity: 3,
+      state: "TX",
       cost: "Free",
     },
     {
@@ -19,20 +28,19 @@ const eventsPayload = {
       name: "Beta Event",
       type: "Talk",
       date: "2025-06-01",
-      location: "Y",
+      proximity: 7,
+      state: "CA",
       cost: "$5",
     },
   ],
-  total_items: 2,
-  total_pages: 1,
   page: 1,
+  totalPages: 1,
+  searchTerm: "",
+  setPage: jest.fn(),
+  selectedStates: new Set(),
+  selectedTypes: new Set(),
+  cost: "all",
 };
-
-const mockFetch = () =>
-  jest.spyOn(global, "fetch").mockResolvedValue({
-    ok: true,
-    json: async () => eventsPayload,
-  });
 
 const renderEvents = () =>
   render(
@@ -48,16 +56,17 @@ const renderEvents = () =>
     </BrowserRouter>
   );
 
-describe("Events Component", () => {
+describe("Activities_Events Component", () => {
   beforeEach(() => {
-    mockFetch();
+    useModel.mockReturnValue({ ...mockModel });
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    jest.clearAllMocks();
   });
 
   it("renders loading spinner initially", () => {
+    useModel.mockReturnValue({ ...mockModel, loading: true, instances: [] });
     renderEvents();
     expect(screen.getByText(/loading activities\/events/i)).toBeInTheDocument();
   });
@@ -80,7 +89,7 @@ describe("Events Component", () => {
     fireEvent.click(openBtn);
 
     expect(
-      await screen.findByText(/Enter In Event Details/i)
+      await screen.findByText(/Create a New Event/i)
     ).toBeInTheDocument();
 
     const closeBtn = screen.getByLabelText(/close/i);

@@ -2,15 +2,26 @@ import React from "react";
 import { BrowserRouter } from "react-router-dom";
 import { render, screen, waitFor } from "@testing-library/react";
 import Visitor_Centers from "../pages/visitor_centers/Visitor_Centers";
+import { useModel } from "../util/useModel";
 
-const mockPayload = {
-  items: [
-    { id: "1", name: "Alpha VC" },
-    { id: "2", name: "Beta VC" },
+jest.mock("../util/useModel", () => ({
+  useModel: jest.fn(),
+}));
+
+const mockModel = {
+  loading: false,
+  instances: [
+    { id: "1", name: "Alpha VC", state: "CA", filtered_amenities: "Parking\nRestrooms", todayshours: "9am - 5pm", contactphone: "123", contactemail: "a@vc.com", proximity: 5 },
+    { id: "2", name: "Beta VC", state: "NY", filtered_amenities: "Picnic Area", todayshours: "10am - 6pm", contactphone: "456", contactemail: "b@vc.com", proximity: 10 },
   ],
-  total_items: 2,
-  total_pages: 3,
   page: 1,
+  totalPages: 3,
+  searchTerm: "",
+  setPage: jest.fn(),
+
+  selectedStates: new Set(),
+  selectedAmenities: new Set(),
+  cost: 'all',
 };
 
 const renderCenters = () =>
@@ -20,24 +31,22 @@ const renderCenters = () =>
     </BrowserRouter>
   );
 
-describe("Centers Component", () => {
+describe("Visitor_Centers Component", () => {
   beforeEach(() => {
-    jest.spyOn(global, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => mockPayload,
-    });
+    useModel.mockReturnValue({ ...mockModel });
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    jest.clearAllMocks();
   });
 
   it("shows loading spinner initially", () => {
+    useModel.mockReturnValue({ ...mockModel, loading: true, instances: [] });
     renderCenters();
     expect(screen.getByText(/loading visitor centers/i)).toBeInTheDocument();
   });
 
-  it("renders visitor centers data and pagination buttons", async () => {
+  it("renders visitor centers and pagination buttons", async () => {
     renderCenters();
 
     await waitFor(() => {
@@ -45,13 +54,13 @@ describe("Centers Component", () => {
       expect(screen.getByText("Beta VC")).toBeInTheDocument();
     });
 
-    const pageLabels = await screen.findAllByText((content, node) =>
-      node.textContent.includes("Page 1 of 3")
-    );
-    expect(pageLabels.length).toBeGreaterThan(0);
+    const pageLabel = screen.getByText((content, node) => {
+      return node?.textContent === `Page ${mockModel.page} of ${mockModel.totalPages}`;
+    });
+    expect(pageLabel).toBeInTheDocument();
 
-    const prevButton = screen.getByRole("button", { name: /Prev/i });
-    const nextButton = screen.getByRole("button", { name: /Next/i });
+    const prevButton = screen.getByRole("button", { name: "‹" });
+    const nextButton = screen.getByRole("button", { name: "›" });
 
     expect(prevButton).toBeDisabled();
     expect(nextButton).not.toBeDisabled();

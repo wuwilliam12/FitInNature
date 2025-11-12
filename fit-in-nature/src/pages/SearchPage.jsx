@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
 import Highlighter from '../components/Highlighter';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { BASE_URL } from '../api/config';
+import handleApiResponse from '../util/handleApiResponse';
 
 export default function SearchPage() {
   const [query, setQuery] = useState('');
@@ -10,11 +11,6 @@ export default function SearchPage() {
 
   const navigate = useNavigate();
   const location = useLocation();
-
-  const baseUrl =
-    process.env.NODE_ENV === 'production'
-      ? 'https://cs373-backend.fitinnature.me'
-      : 'http://localhost:8080';
 
   // ---------- FETCH RESULTS ----------
   const fetchResults = useCallback(
@@ -25,9 +21,11 @@ export default function SearchPage() {
       let cancelled = false;
 
       try {
-        const res = await axios.get(`${baseUrl}/api/search?q=${encodeURIComponent(searchQuery)}`);
+        const res = await fetch(`${BASE_URL}/api/search?q=${encodeURIComponent(searchQuery)}`);
+        const data = await handleApiResponse(res, 'Failed to fetch search results', '');
+
         if (!cancelled) {
-          setResults(res.data);
+          setResults(data);
         }
       } catch (err) {
         console.error('Error fetching search results:', err);
@@ -41,7 +39,7 @@ export default function SearchPage() {
         cancelled = true;
       };
     },
-    [baseUrl]
+    [BASE_URL]
   );
 
   // ---------- AUTO-RUN WHEN COMING FROM SPLASH/NAV ----------

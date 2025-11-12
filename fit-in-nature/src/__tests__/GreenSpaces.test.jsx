@@ -2,15 +2,44 @@ import React from "react";
 import { BrowserRouter } from "react-router-dom";
 import { render, screen, waitFor } from "@testing-library/react";
 import Green_Spaces from "../pages/green_spaces/Green_Spaces";
+import { useModel } from "../util/useModel";
 
-const mockPayload = {
-  items: [
-    { id: "1", name: "Alpha Park", address: "123", states: "TX", cost: "Free" },
-    { id: "2", name: "Beta Park", address: "456", states: "CA", cost: "$10" },
+// Mock the useModel hook
+jest.mock("../util/useModel", () => ({
+  useModel: jest.fn(),
+}));
+
+const mockModel = {
+  loading: false,
+  instances: [
+    {
+      id: "1",
+      name: "Alpha Park",
+      designation: "National",
+      todayshours: "9am - 5pm",
+      proximity: 3,
+      state: "TX",
+      cost: "Free",
+    },
+    {
+      id: "2",
+      name: "Beta Park",
+      designation: "State",
+      todayshours: "10am - 6pm",
+      proximity: 7,
+      state: "CA",
+      cost: "$10",
+    },
   ],
-  total_items: 2,
-  total_pages: 1,
   page: 1,
+  totalPages: 1,
+  searchTerm: "",
+  setPage: jest.fn(),
+
+  // Needed by ModelControls
+  selectedStates: new Set(),
+  selectedDesignations: new Set(),
+  cost: "all",
 };
 
 const renderParks = () =>
@@ -22,22 +51,20 @@ const renderParks = () =>
 
 describe("Green_Spaces Component", () => {
   beforeEach(() => {
-    jest.spyOn(global, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => mockPayload,
-    });
+    useModel.mockReturnValue({ ...mockModel });
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    jest.clearAllMocks();
   });
 
   it("shows loading spinner initially", () => {
+    useModel.mockReturnValue({ ...mockModel, loading: true, instances: [] });
     renderParks();
     expect(screen.getByText(/loading green spaces/i)).toBeInTheDocument();
   });
 
-  it("renders green spaces data correctly after load", async () => {
+  it("renders green spaces data and pagination buttons", async () => {
     renderParks();
 
     await waitFor(() => {
@@ -45,17 +72,20 @@ describe("Green_Spaces Component", () => {
       expect(screen.getByText("Beta Park")).toBeInTheDocument();
     });
 
-    const totalText = await screen.findAllByText((content, node) =>
-      node?.textContent.includes("Total green spaces:")
+    const totalLabels = screen.getAllByText((content, node) =>
+      node.textContent.includes('Total green spaces:')
     );
-    expect(totalText.length).toBeGreaterThan(0);
+    expect(totalLabels.length).toBeGreaterThan(0);
 
-    const pageLabels = await screen.findAllByText((content, node) =>
-      node?.textContent.includes("Page 1 of 1")
-    );
-    expect(pageLabels.length).toBeGreaterThan(0);
+    const pageLabel = screen.getByText((content, node) => {
+      return node?.textContent === `Page ${mockModel.page} of ${mockModel.totalPages}`;
+    });
+    expect(pageLabel).toBeInTheDocument();
 
-    expect(screen.getByRole("button", { name: /Prev/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Next/i })).toBeDisabled();
+    const prevButton = screen.getByRole("button", { name: "‹" });
+    const nextButton = screen.getByRole("button", { name: "›" });
+
+    expect(prevButton).toBeDisabled();
+    expect(nextButton).toBeDisabled(); // since page == totalPages == 1
   });
 });

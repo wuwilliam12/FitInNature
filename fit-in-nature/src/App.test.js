@@ -3,7 +3,7 @@ import App from "./App";
 
 test("renders navigation bar", () => {
   render(<App />);
-  expect(screen.getByText(/FitInNature/i)).toBeInTheDocument();
+  expect(screen.getByText(/Login/i)).toBeInTheDocument();
 });
 
 test("renders footer text", () => {
