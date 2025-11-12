@@ -186,3 +186,11 @@ We implemented search using a server-side implementation building off our new pa
 ### **5.2: Pagination**
 
 We have switched how our pagination works on our website from client-side to server-side. Now, only the requested amount of data to fill a page is requested, and the API call/backend handles the actual data. The client side only needs to calculate page/per page. The benefit of this strategy is that it uses fewer backend resources per request, less data being sent at a time, and also makes our implementation for searching and sorting easier. The most important thing is that it makes the website load much faster than before.
+
+### **5.3: Database**
+
+We implemented the database using SQLAlchemy ORM. To implement the tables that represent all the models, we generally followed a relational structure, with some caveats for certain smaller auxiliary models. Specifically for Reviews, we implemented a polymorphic relationship so it can be connected to any of the other models, but for now, only GreenSpaces and ActivityEvents. To securely store user passwords, we used Werkzeug to hash the password and store it. For the many-to-many relationships between the main models, we created association tables.
+
+### **5.4: User Functionality**
+
+Since this is a small project with a limited scope, we chose the least resource-intensive method of implementing users. We decided to use JWT tokens for logging/authentication since it was the easiest to implement (very little overhead), and security was not a major issue (all we store is a username/password combo - no sensitive information). Session-based login was a bit overkill, and we didn’t want to stress server resources since they are limited. We tied user authentication to protect certain areas like reviews, bookmarking, and submitting user-created events.
