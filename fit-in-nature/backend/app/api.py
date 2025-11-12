@@ -59,7 +59,8 @@ def api_root():
         jsonify(
             {
                 "message": "FitInNature Backend API",
-                "version": "1.0.0",
+                "version": "1.0.1",
+                "build_time": "2025-11-12T21:00:00",
                 "endpoints": {
                     "visitor-centers": "/api/visitor-centers - Get visitor centers (paginated)",
                     "green-spaces": "/api/green-spaces - Get green spaces (paginated)",
@@ -768,15 +769,15 @@ def global_search():
     results = {
         "green-spaces": {
             "items": results_by_model["green-spaces"],
-            "count_total": len(scored_data["green-spaces"]),
+            "total_items": len(scored_data["green-spaces"]),
         },
         "visitor-centers": {
             "items": results_by_model["visitor-centers"],
-            "count_total": len(scored_data["visitor-centers"]),
+            "total_items": len(scored_data["visitor-centers"]),
         },
         "activities-events": {
             "items": results_by_model["activities-events"],
-            "count_total": len(scored_data["activities-events"]),
+            "total_items": len(scored_data["activities-events"]),
         },
         "meta": {
             "page": page,
