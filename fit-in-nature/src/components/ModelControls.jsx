@@ -93,9 +93,9 @@ function CheckboxSection({
       )}
 
       <div style={{ maxHeight: 220, overflowY: 'auto' }}>
-        {items.length === 0 && (
+        {searchable && items.length === 0 && (
           <div className="text-muted" style={{ fontSize: '0.85rem' }}>
-            {selectedSet.size === 0 ? emptyHintNoMatch : emptyHintAllSelected}
+            {selectedSet.size === 0 ? emptyHintAllSelected : emptyHintNoMatch}
           </div>
         )}
         {items.map((v) => (
@@ -139,11 +139,11 @@ export default function ModelControls({ m, model, totalLabel }) {
       const next = searchDraft.trim();
       if (next !== m.searchTerm) {
         m.setSearchTerm(next);
-        if (typeof m.setPage === 'function') m.setPage(1);
+        if (typeof setPage === 'function') m.setPage(1);
       }
     }, 500);
     return () => clearTimeout(id);
-  }, [searchDraft, m]);
+  }, [searchDraft, m.searchTerm, m.setSearchTerm, m.setPage]);
 
   const allSelected = (sel, all) => {
     const selected = sel instanceof Set ? sel : new Set();
@@ -189,7 +189,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     m.allDesignations,
   ]);
 
-  const sections = useMemo(() => {
+  const sections = (() => {
     const out = [];
 
     // Cost
@@ -331,7 +331,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     }
 
     return out;
-  }, [model, m]);
+  })();
 
   return (
     <>
