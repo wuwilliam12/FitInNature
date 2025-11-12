@@ -6,9 +6,16 @@ const signature = (arr) => JSON.stringify(arr);
 const loadLocalStorage = (key) => JSON.parse(localStorage.getItem(key) || 'null') ?? null;
 const saveLocalStorage = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
+function setsEqual(a, b) {
+  if (a === b) return true;
+  if (a?.size !== b?.size) return false;
+  for (const v of a) if (!b.has(v)) return false;
+  return true;
+}
+
 const clampSelection = (selected, allowed) => {
-  const keep = [...selected].filter((x) => allowed.includes(x));
-  return new Set(keep);
+  const kept = [...(selected ?? [])].filter((x) => allowed.includes(x));
+  return new Set(kept);
 };
 
 export function useModel({ model, options = {} }) {
@@ -64,20 +71,35 @@ export function useModel({ model, options = {} }) {
   const sigDesignations = useMemo(() => signature(allDesignations), [allDesignations]);
 
   useEffect(() => {
-    setSelectedStates((prev) => clampSelection(prev, allStates));
-  }, [sigStates, allStates]);
+    setSelectedStates((prev) => {
+      const next = clampSelection(prev, allStates);
+      return setsEqual(prev, next) ? prev : next;
+    });
+  }, [sigStates]);
   useEffect(() => {
-    setSelectedContacts((prev) => clampSelection(prev, allContacts));
-  }, [sigContacts, allContacts]);
+    setSelectedContacts((prev) => {
+      const next = clampSelection(prev, allContacts);
+      return setsEqual(prev, next) ? prev : next;
+    });
+  }, [sigContacts]);
   useEffect(() => {
-    setSelectedAmenities((prev) => clampSelection(prev, allAmenities));
-  }, [sigAmenities, allAmenities]);
+    setSelectedAmenities((prev) => {
+      const next = clampSelection(prev, allAmenities);
+      return setsEqual(prev, next) ? prev : next;
+    });
+  }, [sigAmenities]);
   useEffect(() => {
-    setSelectedTypes((prev) => clampSelection(prev, allTypes));
-  }, [sigTypes, allTypes]);
+    setSelectedTypes((prev) => {
+      const next = clampSelection(prev, allTypes);
+      return setsEqual(prev, next) ? prev : next;
+    });
+  }, [sigTypes]);
   useEffect(() => {
-    setSelectedDesignations((prev) => clampSelection(prev, allDesignations));
-  }, [sigDesignations, allDesignations]);
+    setSelectedDesignations((prev) => {
+      const next = clampSelection(prev, allDesignations);
+      return setsEqual(prev, next) ? prev : next;
+    });
+  }, [sigDesignations]);
 
   const [instances, setInstances] = useState([]);
   const [loading, setLoading] = useState(true);

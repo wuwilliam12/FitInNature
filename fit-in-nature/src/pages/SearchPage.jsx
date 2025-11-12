@@ -244,23 +244,37 @@ export default function SearchPage() {
             </>
           )}
 
-          <div className="d-flex justify-content-between align-items-center mt-4">
+          <div className="d-flex justify-content-center align-items-center mt-4">
             <button
-              className="btn btn-secondary"
+              className="btn btn-secondary m-2"
+              onClick={() => handlePageChange(1)}
+              disabled={currentPage <= 1}
+            >
+              «
+            </button>
+            <button
+              className="btn btn-secondary m-2"
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage <= 1}
             >
               ← Previous
             </button>
-            <p className="mb-0">
+            <p className="m-4 text-center">
               Page {currentPage} of {totalPages}
             </p>
             <button
-              className="btn btn-secondary"
+              className="btn btn-secondary m-2"
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage >= totalPages}
             >
               Next →
+            </button>
+            <button
+              className="btn btn-secondary m-2"
+              onClick={() => handlePageChange(totalPages)}
+              disabled={currentPage >= totalPages}
+            >
+              »
             </button>
           </div>
         </>

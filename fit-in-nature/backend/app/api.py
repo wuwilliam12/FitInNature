@@ -298,7 +298,6 @@ def filter_and_sort(model):
                     func.lower(GreenSpace.state).like(f"%{search}%"),
                     func.lower(GreenSpace.cost).like(f"%{search}%"),
                     func.lower(GreenSpace.activities).like(f"%{search}%"),
-                    func.lower(GreenSpace.activities_events).like(f"%{search}%"),
                     func.lower(GreenSpace.latitude).like(f"%{search}%"),
                     func.lower(GreenSpace.longitude).like(f"%{search}%"),
                     func.lower(GreenSpace.parkcode).like(f"%{search}%"),
