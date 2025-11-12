@@ -238,7 +238,7 @@ backend_deploy:
       echo "[CI] Rsync fit-in-nature/backend -> $REMOTE_BACKEND"
       rsync -az --delete \
         --exclude '.venv/' \
-        --exclude '**/__pycache__/**' \
+        --exclude '__pycache__' \
         --exclude 'instance/**' \
         -e "ssh -i ~/.ssh/id_ec2 -o BatchMode=yes -o StrictHostKeyChecking=yes" \
         fit-in-nature/backend/ "$EC2_HOST:$REMOTE_BACKEND/"
