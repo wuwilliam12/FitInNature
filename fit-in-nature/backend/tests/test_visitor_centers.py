@@ -17,10 +17,3 @@ def test_visitor_center_single_with_related(client):
     rel = j["related"]
     assert rel["green_space"]["name"] == "Zion National Park"
     assert any(e["name"] for e in rel["events"])
-    # TODO delete
-    # j = r.get_json()
-    # assert "related" in j and isinstance(j["related"], dict)
-    # rel = j["related"]
-    # # for green-space:
-    # assert isinstance(rel.get("events"), list)
-    # assert isinstance(rel.get("green_space"), dict)
