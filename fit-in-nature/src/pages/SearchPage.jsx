@@ -12,15 +12,14 @@ export default function SearchPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // ---------- FETCH RESULTS ----------
-  const fetchResults = useCallback(async (searchQuery, signal) => {
+  const fetchResults = useCallback(async (searchQuery, page = 1, signal) => {
     if (!searchQuery.trim()) return;
     setLoading(true);
 
     try {
       const res = await fetch(
-        `${BASE_URL}/api/search?q=${encodeURIComponent(searchQuery)}`,
-        { signal } // attach AbortSignal
+        `${BASE_URL}/api/search?q=${encodeURIComponent(searchQuery)}&page=${page}`,
+        { signal }
       );
       const data = await handleApiResponse(res, 'Failed to fetch search results', '');
       setResults(data);
@@ -33,30 +32,32 @@ export default function SearchPage() {
     }
   }, []);
 
-  // ---------- AUTO-RUN WHEN COMING FROM SPLASH/NAV ----------
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const q = params.get('q');
+    const page = parseInt(params.get('page') || '1', 10);
     if (!q) return;
 
     setQuery(q);
     const controller = new AbortController();
-    fetchResults(q, controller.signal);
+    fetchResults(q, page, controller.signal);
 
-    return () => {
-      controller.abort(); // cancel fetch on cleanup
-    };
+    return () => controller.abort();
   }, [location.search, fetchResults]);
 
-  // ---------- MANUAL SEARCH ----------
   const handleSearch = (e) => {
     e.preventDefault();
-    navigate(`/search?q=${encodeURIComponent(query)}`);
+    navigate(`/search?q=${encodeURIComponent(query)}&page=1`);
     const controller = new AbortController();
-    fetchResults(query, controller.signal);
+    fetchResults(query, 1, controller.signal);
   };
 
-  // ---------- RENDER HELPERS ----------
+  const handlePageChange = (newPage) => {
+    const params = new URLSearchParams(location.search);
+    const q = params.get('q') || query;
+    navigate(`/search?q=${encodeURIComponent(q)}&page=${newPage}`);
+  };
+
   const renderGreenSpaces = (items) => (
     <div className="row mt-4">
       {items.map((p) => (
@@ -98,7 +99,6 @@ export default function SearchPage() {
     </div>
   );
 
-  // ---------- VISITOR CENTERS ----------
   const renderVisitorCenters = (items) => (
     <div className="row mt-4">
       {items.map((c) => (
@@ -156,7 +156,6 @@ export default function SearchPage() {
     </div>
   );
 
-  // ---------- ACTIVITIES / EVENTS ----------
   const renderActivitiesEvents = (items) => (
     <div className="row mt-4">
       {items.map((ev) => (
@@ -195,7 +194,10 @@ export default function SearchPage() {
     </div>
   );
 
-  // ---------- RENDER ----------
+  const meta = results?.meta || {};
+  const currentPage = meta.page || 1;
+  const totalPages = meta.total_pages || 1;
+
   return (
     <div className="container py-5">
       <h1>Search the Site:</h1>
@@ -219,11 +221,7 @@ export default function SearchPage() {
 
       {loading && <p>Loading...</p>}
 
-      {!loading &&
-        results &&
-        results['green-spaces']?.items?.length < 1 &&
-        results['visitor-centers']?.items?.length < 1 &&
-        results['activities-events']?.items?.length < 1 && <p>No results found.</p>}
+      {!loading && results && results['all']?.length < 1 && <p>No results found.</p>}
 
       {results && (
         <>
@@ -245,6 +243,26 @@ export default function SearchPage() {
               {renderActivitiesEvents(results['activities-events'].items)}
             </>
           )}
+
+          <div className="d-flex justify-content-between align-items-center mt-4">
+            <button
+              className="btn btn-secondary"
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage <= 1}
+            >
+              ← Previous
+            </button>
+            <p className="mb-0">
+              Page {currentPage} of {totalPages}
+            </p>
+            <button
+              className="btn btn-secondary"
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage >= totalPages}
+            >
+              Next →
+            </button>
+          </div>
         </>
       )}
     </div>

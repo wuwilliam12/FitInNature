@@ -695,12 +695,11 @@ def get_user_zip():
     return jsonify({"zip": session.get("zip")}), 200
 
 
-# ---------- SEARCH ----------
 @api_bp.route("/search", methods=["GET"])
 def global_search():
     search = (request.args.get("q") or "").strip().lower()
     page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 50, type=int)
+    per_page = request.args.get("per_page", 15, type=int)
 
     if not search:
         return jsonify({"error": "Missing query"}), 400
@@ -709,60 +708,77 @@ def global_search():
     phrase = search
 
     def score_item(item):
-        name = item.name.lower()
-        desc = getattr(item, 'description', '').lower()
+        name = (item.name or "").lower()
+        desc = getattr(item, "description", "").lower()
         score = 0
-        # Phrase match in name (highest)
         if phrase in name:
             score += 10000
-        # Phrase match in desc
         if phrase in desc:
             score += 1000
-        # All words in name
         if all(w in name for w in words):
             score += 1000
-        # All words in desc
         if all(w in desc for w in words):
             score += 100
-        # Individual words in name
         for w in words:
             if w in name:
                 score += 10
-        # Individual words in desc
-        for w in words:
             if w in desc:
                 score += 1
         return score
 
-    results = {}
-    models = {
+    scored_data = {}
+    model_map = {
         "green-spaces": (GreenSpace, gs_to_dict),
         "visitor-centers": (VisitorCenter, vc_to_dict),
         "activities-events": (ActivityEvent, ae_to_dict),
     }
 
-    for key, (model, serializer) in models.items():
-        q = model.query  # Get all items for scoring
-        all_items = q.all()
-        # Score and sort
-        scored_items = [(item, score_item(item)) for item in all_items]
-        scored_items.sort(key=lambda x: x[1], reverse=True)
-        # Filter out zero score
-        scored_items = [item for item in scored_items if item[1] > 0]
-        # Paginate
-        total_items = len(scored_items)
-        start = (page - 1) * per_page
-        end = start + per_page
-        page_items = scored_items[start:end]
-        items = [item for item, score in page_items]
-        update_proximity(items, key)
+    for key, (model, serializer) in model_map.items():
+        items = model.query.all()
+        scored = [(item, score_item(item)) for item in items if score_item(item) > 0]
+        scored.sort(key=lambda x: x[1], reverse=True)
+        scored_data[key] = scored
 
-        results[key] = {
-            "items": [serializer(item) for item in items],
+    combined = []
+    for key in ["green-spaces", "visitor-centers", "activities-events"]:
+        combined.extend([(key, item, score) for item, score in scored_data[key]])
+
+    total_items = len(combined)
+    total_pages = math.ceil(total_items / per_page)
+    start = (page - 1) * per_page
+    end = start + per_page
+    page_slice = combined[start:end]
+
+    for key, item, _ in page_slice:
+        update_proximity([item], key)
+
+    results_by_model = {k: [] for k in model_map.keys()}
+    for key, item, score in page_slice:
+        serializer = model_map[key][1]
+        data = serializer(item)
+        data["score"] = score
+        results_by_model[key].append(data)
+
+    results = {
+        "green-spaces": {
+            "items": results_by_model["green-spaces"],
+            "count_total": len(scored_data["green-spaces"]),
+        },
+        "visitor-centers": {
+            "items": results_by_model["visitor-centers"],
+            "count_total": len(scored_data["visitor-centers"]),
+        },
+        "activities-events": {
+            "items": results_by_model["activities-events"],
+            "count_total": len(scored_data["activities-events"]),
+        },
+        "meta": {
             "page": page,
             "per_page": per_page,
-            "total_pages": math.ceil(total_items / per_page),
+            "total_pages": total_pages,
             "total_items": total_items,
-        }
+        },
+    }
 
     return jsonify(results), 200
+
