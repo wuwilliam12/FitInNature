@@ -145,6 +145,7 @@ Responsibilities:
 - Models: [https://www.nps.gov/subjects/developer/api-documentation.htm\#/](https://www.nps.gov/subjects/developer/api-documentation.htm#/)   
 - Weather: [https://api.weather.gov/](https://api.weather.gov/)  
 - Nearest transit options (stops, etc): [https://www.transit.land/documentation/rest-api](https://www.transit.land/documentation/rest-api)
+- Zip code to coordinates: [https://api.zippopotam.us/](https://api.zippopotam.us/)
 
 
 ### Three models

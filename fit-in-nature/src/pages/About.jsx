@@ -188,6 +188,19 @@ function About() {
               <small className="text-muted">Provides information on nearest transit stops</small>
             </a>
 
+            <a
+              href="https://api.zippopotam.us/"
+              target="_blank"
+              rel="noreferrer"
+              className="list-group-item list-group-item-action"
+            >
+              <strong>Zippopotam.us API:</strong>
+              <br />
+              <small className="text-muted">
+                Provides information on getting coordinates from zip codes
+              </small>
+            </a>
+
             <p>
               The interesting result of integrating disparate data is that we were able to utilize a
               variety of resources to collect and organize them inot one informational website. We

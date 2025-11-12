@@ -18,7 +18,6 @@ DEFAULT_LAT_LON = (30.2672, -97.7431)
 PROXIMITY_LRU: dict = {}
 
 
-# TODO add new API's to README, about page, and tech report
 @lru_cache(maxsize=512)
 def get_lat_lon_from_zip(zip_code):
     r = requests.get(f"https://api.zippopotam.us/us/{zip_code}", timeout=10)
