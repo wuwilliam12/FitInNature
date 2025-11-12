@@ -42,6 +42,7 @@ backend_tests:
   image: python:3.11-slim
   variables:
     PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+    PYTHONPATH: "$CI_PROJECT_DIR/fit-in-nature/backend" #add python path
   before_script:
     - python --version
     - pip install --upgrade pip
