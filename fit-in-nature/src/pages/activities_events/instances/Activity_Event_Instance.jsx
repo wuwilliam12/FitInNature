@@ -230,18 +230,6 @@ function Activity_Event_Instance() {
       </div>
 
       <Reviews targetType="event" targetId={event.id} />
-
-      <div className="mt-4">
-        <Link to="/models/activities_events" className="btn btn-secondary me-2">
-          ← Back to Activities / Events
-        </Link>
-        <Link to="/models/green_spaces" className="btn btn-info">
-          View Green Spaces
-        </Link>
-        <Link to="/models/visitor_centers" className="btn btn-success ms-2">
-          View Visitor Centers
-        </Link>
-      </div>
     </>
   );
 }

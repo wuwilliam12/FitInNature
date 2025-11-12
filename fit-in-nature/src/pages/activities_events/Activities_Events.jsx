@@ -18,7 +18,7 @@ export default function Activities_Events() {
     <div className="container py-5">
       <div className="row">
         <div className="col-6">
-          <h1>Activities / Events</h1>
+          <h1>Activities/Events</h1>
         </div>
         <div className="col-6 d-flex justify-content-end">
           <EventForm />
@@ -95,14 +95,14 @@ export default function Activities_Events() {
               disabled={m.page <= 1}
               onClick={() => m.setPage(1)}
             >
-              « Start
+              «
             </button>
             <button
               className="btn btn-outline-secondary"
               disabled={m.page <= 1}
               onClick={() => m.setPage((p) => Math.max(1, p - 1))}
             >
-              ‹ Prev
+              ‹
             </button>
             <span className="mx-2">
               Page <strong>{m.page}</strong> of <strong>{m.totalPages}</strong>
@@ -112,14 +112,14 @@ export default function Activities_Events() {
               disabled={m.page >= m.totalPages}
               onClick={() => m.setPage((p) => Math.min(m.totalPages, p + 1))}
             >
-              Next ›
+              ›
             </button>
             <button
               className="btn btn-outline-secondary"
               disabled={m.page >= m.totalPages}
               onClick={() => m.setPage(m.totalPages)}
             >
-              End »
+              »
             </button>
           </div>
         </>

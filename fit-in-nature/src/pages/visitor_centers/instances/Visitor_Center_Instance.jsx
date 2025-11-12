@@ -237,18 +237,6 @@ function Visitor_Center_Instance() {
           </div>
         )}
       </div>
-
-      <div className="mt-4">
-        <Link to="/models/visitor_centers" className="btn btn-secondary me-2">
-          ← Back to Visitor Centers
-        </Link>
-        <Link to="/models/green_spaces" className="btn btn-success me-2">
-          View Green Spaces
-        </Link>
-        <Link to="/models/activities_events" className="btn btn-info">
-          View Activities / Events
-        </Link>
-      </div>
     </>
   );
 }

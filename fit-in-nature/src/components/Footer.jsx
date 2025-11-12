@@ -15,7 +15,7 @@ function DropdownNavigationLinks() {
         Visitor Centers
       </Link>
       <Link className="footer__link mb-1" to="/models/activities_events">
-        Activities / Events
+        Activities/Events
       </Link>
     </div>
   );

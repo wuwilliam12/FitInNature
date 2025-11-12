@@ -262,18 +262,6 @@ function Green_Space_Instance() {
       </div>
 
       <Reviews targetType="green_space" targetId={space.id} />
-
-      <div className="mt-4">
-        <Link to="/models/green_spaces" className="btn btn-secondary me-2">
-          ← Back to Green Spaces
-        </Link>
-        <Link to="/models/visitor_centers" className="btn btn-success me-2">
-          View Visitor Centers
-        </Link>
-        <Link to="/models/activities_events" className="btn btn-info">
-          View Activities / Events
-        </Link>
-      </div>
     </>
   );
 }
