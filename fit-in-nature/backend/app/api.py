@@ -149,10 +149,11 @@ def format_hours(hours):
 def is_sql(x):
     return isinstance(x, (ClauseElement, InstrumentedAttribute))
 
+
 def get_miles(lat1, lon1, lat2, lon2):
     if lat1 is None or lon1 is None or lat2 is None or lon2 is None:
         return None
-    
+
     r = 3958.7613
 
     # SQL path
@@ -164,11 +165,9 @@ def get_miles(lat1, lon1, lat2, lon2):
 
         dlat = func.radians(lat2_sql - lat1_sql)
         dlon = func.radians(lon2_sql - lon1_sql)
-        a = (
-            func.sin(dlat / 2) * func.sin(dlat / 2)
-            + func.cos(func.radians(lat1_sql)) * func.cos(func.radians(lat2_sql))
-            * func.sin(dlon / 2) * func.sin(dlon / 2)
-        )
+        a = func.sin(dlat / 2) * func.sin(dlat / 2) + func.cos(
+            func.radians(lat1_sql)
+        ) * func.cos(func.radians(lat2_sql)) * func.sin(dlon / 2) * func.sin(dlon / 2)
         c = 2 * func.atan2(func.sqrt(a), func.sqrt(1 - a))
         return literal(r) * c
 
@@ -176,9 +175,12 @@ def get_miles(lat1, lon1, lat2, lon2):
     lat1, lon1, lat2, lon2 = float(lat1), float(lon1), float(lat2), float(lon2)
     dlat = math.radians(lat2 - lat1)
     dlon = math.radians(lon2 - lon1)
-    a = (math.sin(dlat / 2) ** 2 +
-         math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) *
-         math.sin(dlon / 2) ** 2)
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(math.radians(lat1))
+        * math.cos(math.radians(lat2))
+        * math.sin(dlon / 2) ** 2
+    )
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
     return r * c
 
@@ -192,12 +194,8 @@ def update_proximity(items, model_name):
         key = (curr_zip, model_name, i.id)
         miles = PROXIMITY_LRU.get(key, None)
         if miles is None:
-            curr_lat = (
-                float(i.latitude) if i.latitude not in (None, "N/A") else None
-            )
-            curr_lon = (
-                float(i.longitude) if i.longitude not in (None, "N/A") else None
-            )
+            curr_lat = float(i.latitude) if i.latitude not in (None, "N/A") else None
+            curr_lon = float(i.longitude) if i.longitude not in (None, "N/A") else None
             miles = get_miles(lat, lon, curr_lat, curr_lon)
             PROXIMITY_LRU[key] = miles
         setattr(i, "proximity", miles)
@@ -208,7 +206,9 @@ def calculate_proximity(model, user_lat, user_lon):
     lon_col = cast(getattr(model, "longitude"), Float)
     if user_lat is None or user_lon is None:
         return literal(None, type_=Float)
-    return get_miles(lat_col, lon_col, literal(float(user_lat)), literal(float(user_lon)))
+    return get_miles(
+        lat_col, lon_col, literal(float(user_lat)), literal(float(user_lon))
+    )
 
 
 def parse_multiple_args(name):
@@ -237,7 +237,6 @@ def filter_and_sort(model):
     order = (request.args.get("order") or "asc").lower()
     cost = (request.args.get("cost") or "all").lower()
     open_today = (request.args.get("open_today") or "either").lower()
-    contacts = (request.args.get("contacts") or "all").lower()
     ulat, ulon = g.user_lat, g.user_lon
     q = model.query
 
@@ -251,12 +250,8 @@ def filter_and_sort(model):
     elif open_today == "no" and hasattr(model, "todayshours"):
         q = q.filter(model.todayshours.ilike("%closed%"))
 
-    elif contacts == "phone" and hasattr(model, "contactphone"):
-        q = q.filter(~model.contactphone.ilike("%n/a%"))
-    elif contacts == "email" and hasattr(model, "contactemail"):
-        q = q.filter(~model.contactemail.ilike("%n/a%"))
-
     states = parse_multiple_args("states")
+    contacts = parse_multiple_args("contacts")
     amenities = parse_multiple_args("amenities")
     types = parse_multiple_args("types")
     designations = parse_multiple_args("designations")
@@ -269,6 +264,17 @@ def filter_and_sort(model):
             q = q.filter(func.lower(VisitorCenter.state).in_(states))
         elif model is ActivityEvent:
             q = q.filter(func.lower(ActivityEvent.state).in_(states))
+
+    if (model is VisitorCenter) and contacts:
+        if "Phone" in contacts and "Email" in contacts:
+            q = q.filter(
+                ~model.contactphone.ilike("%n/a%")
+                and ~model.contactemail.ilike("%n/a%")
+            )
+        elif "Phone" in contacts:
+            q = q.filter(~model.contactphone.ilike("%n/a%"))
+        elif "Email" in contacts:
+            q = q.filter(~model.contactemail.ilike("%n/a%"))
 
     if (model is VisitorCenter) and amenities:
         contains = contains_any(VisitorCenter.filtered_amenities, amenities)
@@ -710,7 +716,7 @@ def global_search():
 
     def score_item(item):
         name = item.name.lower()
-        desc = getattr(item, 'description', '').lower()
+        desc = getattr(item, "description", "").lower()
         score = 0
         # Phrase match in name (highest)
         if phrase in name:

@@ -53,6 +53,8 @@ export const US_STATES = {
   PR: 'Puerto Rico',
 };
 
+export const VC_CONTACTS = ['Phone', 'Email'];
+
 export const VC_AMENITIES = [
   'Assistive Listening Systems',
   'ATM/Cash Machine',
