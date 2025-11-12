@@ -139,7 +139,7 @@ export default function ModelControls({ m, model, totalLabel }) {
       const next = searchDraft.trim();
       if (next !== m.searchTerm) {
         m.setSearchTerm(next);
-        if (typeof setPage === 'function') m.setPage(1);
+        if (typeof m.setPage === 'function') m.setPage(1);
       }
     }, 500);
     return () => clearTimeout(id);
@@ -223,7 +223,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     // Contact
     if (model === 'visitor-centers') {
       out.push({
-        type: 'multiple',
+        type: 'checkbox',
         props: {
           title: 'Contact',
           items: m.allContacts,
@@ -242,7 +242,7 @@ export default function ModelControls({ m, model, totalLabel }) {
 
     // States
     out.push({
-      type: 'multiple',
+      type: 'checkbox',
       props: {
         title: 'States',
         items: m.visibleStateOptions,
@@ -268,7 +268,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     // Amenities
     if (model === 'visitor-centers') {
       out.push({
-        type: 'multiple',
+        type: 'checkbox',
         props: {
           title: 'Amenities',
           items: m.allAmenities,
@@ -289,7 +289,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     // Types
     if (model === 'activities-events') {
       out.push({
-        type: 'multiple',
+        type: 'checkbox',
         props: {
           title: 'Types',
           items: m.allTypes,
@@ -311,7 +311,7 @@ export default function ModelControls({ m, model, totalLabel }) {
     // Designations
     if (model === 'green-spaces') {
       out.push({
-        type: 'multiple',
+        type: 'checkbox',
         props: {
           title: 'Designations',
           items: m.allDesignations,
