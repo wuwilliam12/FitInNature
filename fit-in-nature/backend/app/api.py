@@ -59,7 +59,8 @@ def api_root():
         jsonify(
             {
                 "message": "FitInNature Backend API",
-                "version": "1.0.0",
+                "version": "1.0.1",
+                "build_time": "2025-11-12T21:00:00",
                 "endpoints": {
                     "visitor-centers": "/api/visitor-centers - Get visitor centers (paginated)",
                     "green-spaces": "/api/green-spaces - Get green spaces (paginated)",
