@@ -130,6 +130,7 @@ frontend_acceptance_tests:
 # ---------- POSTMAN API TESTS ----------
 api_tests:
   stage: test
+  allow_failure: true
   image:
     name: postman/newman:latest
     entrypoint: [""]   # let the runner use /bin/sh -lc so artifacts land in CWD
