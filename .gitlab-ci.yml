@@ -263,33 +263,37 @@ backend_deploy:
         sudo systemctl enable --now docker
       fi
 
-      sudo docker rm -f backend || true
+      # --- CLEAN UP OLD CONTAINERS/IMAGES ---
+      echo "[EC2] Stopping/removing old containers..."
+      sudo docker rm -f backend fitin-backend || true
 
-      echo "[EC2] Building Docker image with --no-cache..."
-      sudo docker build --no-cache -t backend "$APP"
+      # --- 1) BUILD IMAGE (same as manual) ---
+      echo "[EC2] Building Docker image (backend)..."
+      sudo docker build --no-cache -t backend .
 
-      echo "[EC2] Docker build completed. Image info:"
-      sudo docker images backend
-
+      # --- 2) RUN recreate.py (DB schema) ---
       echo "[EC2] Running recreate.py..."
       sudo docker run --rm --network=host \
         -e DATABASE_URL="$DATABASE_URL" \
         backend python3 recreate.py
 
+      # --- 3) RUN app.seed (seed data) ---
       echo "[EC2] Running app.seed..."
       sudo docker run --rm --network=host \
         -e DATABASE_URL="$DATABASE_URL" \
         backend python3 -m app.seed
 
+      # --- 4) START THE APP CONTAINER ---
       echo "[EC2] Starting backend container..."
       sudo docker run -d --name backend --restart unless-stopped \
         --network=host \
         -e DATABASE_URL="$DATABASE_URL" \
         backend
 
+      # --- HEALTH CHECK ---
       echo "[EC2] Starting health check (max 120 seconds)..."
       for i in $(seq 1 60); do
-        code=$(curl --connect-timeout 2 --max-time 3 -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/ || echo "ERROR")
+        code=$(curl --connect-timeout 2 --max-time 3 -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/green-spaces || echo "ERROR")
         if [ "$code" = "200" ]; then
           echo "[EC2] Health check PASSED on attempt $i (HTTP $code)"
           exit 0
