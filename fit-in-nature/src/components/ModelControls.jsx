@@ -335,20 +335,45 @@ export default function ModelControls({ m, model, totalLabel }) {
 
   return (
     <>
-      {/* Row 1: total + sort + order */}
-      <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap">
-        <p className="mb-3 mb-md-0">
+      {/* Row 1: total */}
+      <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+        <p className="mb-2">
           <strong>{totalLabel}</strong> {m.totalItems}
         </p>
+      </div>
 
-        <div className="d-flex flex-wrap align-items-center">
-          <label className="me-2">
-            <strong>Sort by:</strong>
+      {/* Row 2: search + sorts */}
+      <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-3">
+        {/* Search */}
+        <div className="position-relative d-flex flex-grow-1">
+          <input
+            type="text"
+            placeholder="Search instances..."
+            value={searchDraft}
+            onChange={(e) => setSearchDraft(e.target.value)}
+            className="form-control pe-5"
+            style={{ minWidth: '150px', flexGrow: 1 }}
+          />
+          <button
+            type="submit"
+            className="btn position-absolute end-0 top-50 translate-middle-y bg-transparent border-0 pe-3"
+            aria-label="Search"
+          >
+            <i className="fas fa-search text-secondary" />
+          </button>
+        </div>
+
+        {/* Sort and Order */}
+        <div className="d-flex align-items-center flex-wrap gap-3">
+          <div className="d-flex align-items-center">
+            <label htmlFor="sort" className="me-2 mb-0">
+              <strong>Sort by:</strong>
+            </label>
             <select
               id="sort"
               value={m.sort}
               onChange={(e) => m.setSort(e.target.value)}
-              className="form-select d-inline-block w-auto"
+              className="form-select w-auto"
             >
               {sortOptions.map(([val, label]) => (
                 <option key={val} value={val}>
@@ -356,42 +381,76 @@ export default function ModelControls({ m, model, totalLabel }) {
                 </option>
               ))}
             </select>
-          </label>
+          </div>
 
-          <label className="ms-3 me-2">
-            <strong>Order:</strong>
+          <div className="d-flex align-items-center">
+            <strong className="me-2 mb-0">Order:</strong>
             <button
               type="button"
               className="btn btn-outline-secondary"
               onClick={() => m.setOrder(m.order === 'desc' ? 'asc' : 'desc')}
             >
-              {m.order === 'desc' ? 'Z-A' : 'A-Z'}
+              {m.order === 'desc' ? 'Z–A' : 'A–Z'}
             </button>
-          </label>
+          </div>
         </div>
       </div>
 
-      {/* Row 2: search + zip + filters */}
-      <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap">
-        <div className="d-flex align-items-center">
-          <input
-            type="text"
-            placeholder="Search instances..."
-            value={searchDraft}
-            onChange={(e) => setSearchDraft(e.target.value)}
-            className="form-control me-3 w-auto"
-          />
+      {/* Row 3: filters + reset */}
+      <div className="d-flex flex-wrap justify-content-start align-items-center gap-3 mb-3">
+        {/* Filters dropdown */}
+        <div className="dropdown">
+          <button
+            type="button"
+            className="btn btn-outline-secondary dropdown-toggle"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((o) => !o)}
+          >
+            Filters
+          </button>
+
+          {filtersOpen && (
+            <ul
+              role="menu"
+              className="dropdown-menu dropdown-menu-end show shadow-sm p-2"
+              style={{
+                display: 'block',
+                position: 'absolute',
+                right: 'auto',
+                left: 0,
+                maxWidth: 420,
+                minWidth: 320,
+                whiteSpace: 'normal',
+                zIndex: 1000,
+              }}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (['Enter', ' ', 'Escape'].includes(e.key)) e.stopPropagation();
+              }}
+            >
+              {sections.map((s, i) =>
+                s.type === 'radio' ? (
+                  <RadioSelection key={`rg-${i}`} {...s.props} />
+                ) : (
+                  <CheckboxSection key={`cb-${i}`} {...s.props} />
+                )
+              )}
+            </ul>
+          )}
         </div>
 
-        <div className="d-flex justify-content-end align-items-center">
-          <label htmlFor="zip" className="me-2">
+        {/* ZIP */}
+        <div className="d-flex align-items-center">
+          <label htmlFor="zip" className="me-2 mb-0">
             ZIP Code:
           </label>
           <input
             id="zip"
             type="text"
             inputMode="numeric"
-            pattern="\\d{5}"
+            pattern="\d{5}"
+            maxLength={5}
             placeholder={m.zip}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && e.target.value.length === 5) {
@@ -399,71 +458,35 @@ export default function ModelControls({ m, model, totalLabel }) {
                 localStorage.setItem('userZip', e.target.value);
               }
             }}
-            className="border rounded px-2 py-1 form-control w-25 me-3"
+            className="form-control"
+            style={{
+              width: '8ch',
+            }}
           />
-
-          {/* Filters dropdown */}
-          <div className="dropdown" style={{ position: 'relative' }}>
-            <button
-              type="button"
-              className="btn btn-outline-secondary dropdown-toggle"
-              aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen((o) => !o)}
-            >
-              Filters
-            </button>
-
-            {filtersOpen && (
-              <ul
-                role="menu"
-                className="dropdown-menu dropdown-menu-end show"
-                style={{
-                  display: 'block',
-                  position: 'absolute',
-                  right: 0,
-                  left: 'auto',
-                  maxWidth: 420,
-                  minWidth: 320,
-                  whiteSpace: 'normal',
-                  zIndex: 1000,
-                }}
-                onMouseDown={(e) => e.stopPropagation()}
-                onClick={(e) => e.stopPropagation()}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') e.stopPropagation();
-                }}
-              >
-                {sections.map((s, i) =>
-                  s.type === 'radio' ? (
-                    <RadioSelection key={`rg-${i}`} {...s.props} />
-                  ) : (
-                    <CheckboxSection key={`cb-${i}`} {...s.props} />
-                  )
-                )}
-              </ul>
-            )}
-          </div>
         </div>
+
+        {/* Reset filters */}
+        <button type="button" className="btn btn-outline-danger" onClick={m.resetAll}>
+          Reset Filters
+        </button>
       </div>
 
-      {/* Filter summary + Reset */}
+      {/* Row 4: filter summary */}
       {(filterSummary.length > 0 ||
         m.order !== 'asc' ||
         m.sort !== 'proximity' ||
         m.searchTerm !== '') && (
-        <div
-          className="mb-2"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr auto',
-            columnGap: '.75rem',
-            alignItems: 'start',
-          }}
-        >
-          <p className="fin-summary-fixed fin-summary-xs mb-0">{filterSummary.join('\n')}</p>
-          <button type="button" className="btn btn-sm btn-link p-0" onClick={m.resetAll}>
-            Reset filters
-          </button>
+        <div className="border-top pt-3">
+          <p className="fw-bold mb-2">Filter Summary:</p>
+          <div
+            className="bg-light p-2 rounded"
+            style={{
+              whiteSpace: 'pre-line',
+              fontFamily: 'monospace',
+            }}
+          >
+            {filterSummary.join('\n')}
+          </div>
         </div>
       )}
     </>
