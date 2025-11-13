@@ -1,7 +1,7 @@
 from sqlalchemy import text
 
-from app import create_app
-from app.db import db
+from app import create_app  # type: ignore[import]
+from app.db import db  # type: ignore[import]
 
 LEGACY_TABLES = [
     "visitor_center_green_spaces",

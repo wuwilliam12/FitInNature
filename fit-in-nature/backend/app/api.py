@@ -5,7 +5,7 @@ from functools import lru_cache
 
 import requests
 from flask import Blueprint, g, jsonify, request, session
-from sqlalchemy import ClauseElement, Float, case, cast, func, literal, or_
+from sqlalchemy import ClauseElement, Float, and_, case, cast, func, literal, or_
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
@@ -16,6 +16,104 @@ api_bp = Blueprint("api", __name__)
 DEFAULT_ZIP = "78709"
 DEFAULT_LAT_LON = (30.2672, -97.7431)
 PROXIMITY_LRU: dict = {}
+
+SEARCHABLE_COLUMNS = {
+    GreenSpace: [
+        GreenSpace.name,
+        GreenSpace.designation,
+        GreenSpace.todayshours,
+        GreenSpace.state,
+        GreenSpace.cost,
+        GreenSpace.proximity,
+        GreenSpace.description,
+        GreenSpace.activities,
+        GreenSpace.topics,
+        GreenSpace.directions,
+        GreenSpace.contactemail,
+        GreenSpace.contactphone,
+        GreenSpace.hours,
+        GreenSpace.address,
+    ],
+    VisitorCenter: [
+        VisitorCenter.name,
+        VisitorCenter.contactphone,
+        VisitorCenter.contactemail,
+        VisitorCenter.todayshours,
+        VisitorCenter.state,
+        VisitorCenter.amenities,
+        VisitorCenter.proximity,
+        VisitorCenter.description,
+        VisitorCenter.address,
+        VisitorCenter.hours,
+        VisitorCenter.directions,
+    ],
+    ActivityEvent: [
+        ActivityEvent.name,
+        ActivityEvent.type,
+        ActivityEvent.date,
+        ActivityEvent.state,
+        ActivityEvent.cost,
+        ActivityEvent.time,
+        ActivityEvent.proximity,
+        ActivityEvent.description,
+        ActivityEvent.contactemail,
+        ActivityEvent.contactphone,
+        ActivityEvent.category,
+    ],
+}
+
+
+# pylint: disable=too-many-locals
+def get_search_score(model, search):
+    cols = SEARCHABLE_COLUMNS.get(model, [])
+    phrase_pattern = f"%{search}%"
+    terms = list(re.split("\\s+", search))
+
+    phrase_matches_per_col = []
+    term_matches_per_col = [[] for _ in terms]
+    score = 0
+
+    def col_like(col, pattern):
+        return func.lower(col).like(pattern)
+
+    for idx, col in enumerate(cols):
+        phrase_match = col_like(col, phrase_pattern)
+        phrase_matches_per_col += [phrase_match]
+        score += case(
+            (phrase_match, 100 * (len(cols) - idx)),
+            else_=0,
+        )
+
+        for term_idx, term in enumerate(terms):
+            p = f"%{term}%"
+            term_match = col_like(col, p)
+            term_matches_per_col[term_idx] += [term_match]
+            score += case(
+                (term_match, 10 * (len(cols) - idx)),
+                else_=0,
+            )
+
+    any_phrase_match = or_(*phrase_matches_per_col) if phrase_matches_per_col else None
+    any_term_match = [
+        or_(*per_term_preds)
+        for per_term_preds in term_matches_per_col
+        if per_term_preds
+    ]
+
+    all_terms_present = and_(*any_term_match) if any_term_match else None
+    if all_terms_present is not None:
+        score += case(
+            (all_terms_present, 50 * len(cols)),
+            else_=0,
+        )
+
+    filters = []
+    if any_phrase_match is not None:
+        filters.append(any_phrase_match)
+    filters.extend(any_term_match)
+
+    score = score.label("relevance")
+    return filters, score
 
 
 @lru_cache(maxsize=512)
@@ -288,80 +386,10 @@ def filter_and_sort(model):
 
     search = (request.args.get("search") or "").strip().lower()
     if search:
-        if model is GreenSpace:
-            q = q.filter(
-                or_(
-                    func.lower(GreenSpace.name).like(f"%{search}%"),
-                    func.lower(GreenSpace.designation).like(f"%{search}%"),
-                    func.lower(GreenSpace.todayshours).like(f"%{search}%"),
-                    func.lower(GreenSpace.state).like(f"%{search}%"),
-                    func.lower(GreenSpace.cost).like(f"%{search}%"),
-                    func.lower(GreenSpace.activities).like(f"%{search}%"),
-                    func.lower(GreenSpace.latitude).like(f"%{search}%"),
-                    func.lower(GreenSpace.longitude).like(f"%{search}%"),
-                    func.lower(GreenSpace.parkcode).like(f"%{search}%"),
-                    func.lower(GreenSpace.mapurl).like(f"%{search}%"),
-                    func.lower(GreenSpace.directions).like(f"%{search}%"),
-                    func.lower(GreenSpace.directionsurl).like(f"%{search}%"),
-                    func.lower(GreenSpace.contactemail).like(f"%{search}%"),
-                    func.lower(GreenSpace.contactphone).like(f"%{search}%"),
-                    func.lower(GreenSpace.hours).like(f"%{search}%"),
-                    func.lower(GreenSpace.description).like(f"%{search}%"),
-                    func.lower(GreenSpace.proximity).like(f"%{search}%"),
-                    func.lower(GreenSpace.address).like(f"%{search}%"),
-                    func.lower(GreenSpace.topics).like(f"%{search}%"),
-                    func.lower(GreenSpace.url).like(f"%{search}%"),
-                    func.lower(GreenSpace.image).like(f"%{search}%"),
-                )
-            )
-        elif model is VisitorCenter:
-            q = q.filter(
-                or_(
-                    func.lower(VisitorCenter.name).like(f"%{search}%"),
-                    func.lower(VisitorCenter.contactphone).like(f"%{search}%"),
-                    func.lower(VisitorCenter.contactemail).like(f"%{search}%"),
-                    func.lower(VisitorCenter.todayshours).like(f"%{search}%"),
-                    func.lower(VisitorCenter.state).like(f"%{search}%"),
-                    func.lower(VisitorCenter.filtered_amenities).like(f"%{search}%"),
-                    func.lower(VisitorCenter.parkcode).like(f"%{search}%"),
-                    func.lower(VisitorCenter.directions).like(f"%{search}%"),
-                    func.lower(VisitorCenter.directionsurl).like(f"%{search}%"),
-                    func.lower(VisitorCenter.latitude).like(f"%{search}%"),
-                    func.lower(VisitorCenter.longitude).like(f"%{search}%"),
-                    func.lower(VisitorCenter.hours).like(f"%{search}%"),
-                    func.lower(VisitorCenter.proximity).like(f"%{search}%"),
-                    func.lower(VisitorCenter.description).like(f"%{search}%"),
-                    func.lower(VisitorCenter.address).like(f"%{search}%"),
-                    func.lower(VisitorCenter.url).like(f"%{search}%"),
-                    func.lower(VisitorCenter.amenities).like(f"%{search}%"),
-                    func.lower(VisitorCenter.mapurl).like(f"%{search}%"),
-                    func.lower(VisitorCenter.image).like(f"%{search}%"),
-                )
-            )
-        elif model is ActivityEvent:
-            q = q.filter(
-                or_(
-                    func.lower(ActivityEvent.name).like(f"%{search}%"),
-                    func.lower(ActivityEvent.type).like(f"%{search}%"),
-                    func.lower(ActivityEvent.date).like(f"%{search}%"),
-                    func.lower(ActivityEvent.state).like(f"%{search}%"),
-                    func.lower(ActivityEvent.cost).like(f"%{search}%"),
-                    func.lower(ActivityEvent.eventid).like(f"%{search}%"),
-                    func.lower(ActivityEvent.parkcode).like(f"%{search}%"),
-                    func.lower(ActivityEvent.latitude).like(f"%{search}%"),
-                    func.lower(ActivityEvent.longitude).like(f"%{search}%"),
-                    func.lower(ActivityEvent.mapurl).like(f"%{search}%"),
-                    func.lower(ActivityEvent.time).like(f"%{search}%"),
-                    func.lower(ActivityEvent.contactemail).like(f"%{search}%"),
-                    func.lower(ActivityEvent.contactphone).like(f"%{search}%"),
-                    func.lower(ActivityEvent.category).like(f"%{search}%"),
-                    func.lower(ActivityEvent.infourl).like(f"%{search}%"),
-                    func.lower(ActivityEvent.regresurl).like(f"%{search}%"),
-                    func.lower(ActivityEvent.description).like(f"%{search}%"),
-                    func.lower(ActivityEvent.image).like(f"%{search}%"),
-                    func.lower(ActivityEvent.proximity).like(f"%{search}%"),
-                )
-            )
+        filters, score = get_search_score(model, search)
+        if filters:
+            q = q.filter(or_(*filters))
+        q = q.order_by(score.desc())
 
     col = model.name
     nulls_last = None
@@ -700,6 +728,7 @@ def get_user_zip():
     return jsonify({"zip": session.get("zip")}), 200
 
 
+# ---------- OVERALL SEARCH ----------
 @api_bp.route("/search", methods=["GET"])
 def global_search():
     search = (request.args.get("q") or "").strip().lower()
@@ -709,28 +738,6 @@ def global_search():
     if not search:
         return jsonify({"error": "Missing query"}), 400
 
-    words = search.split()
-    phrase = search
-
-    def score_item(item):
-        name = item.name.lower()
-        desc = getattr(item, "description", "").lower()
-        score = 0
-        if phrase in name:
-            score += 10000
-        if phrase in desc:
-            score += 1000
-        if all(w in name for w in words):
-            score += 1000
-        if all(w in desc for w in words):
-            score += 100
-        for w in words:
-            if w in name:
-                score += 10
-            if w in desc:
-                score += 1
-        return score
-
     scored_data = {}
     model_map = {
         "green-spaces": (GreenSpace, gs_to_dict),
@@ -739,14 +746,20 @@ def global_search():
     }
 
     for key, (model, serializer) in model_map.items():
-        items = model.query.all()
-        scored = [(item, score_item(item)) for item in items if score_item(item) > 0]
-        scored.sort(key=lambda x: x[1], reverse=True)
-        scored_data[key] = scored
+        filters, score = get_search_score(model, search)
+        q = model.query
+        if filters:
+            q = q.filter(or_(*filters))
+        q = q.add_columns(score).order_by(score.desc())
+        rows = q.all()
+        scored_data[key] = rows
 
     combined = []
     for key in ["green-spaces", "visitor-centers", "activities-events"]:
-        combined.extend([(key, item, score) for item, score in scored_data[key]])
+        for item, score in scored_data[key]:
+            combined.append((key, item, score))
+
+    combined.sort(key=lambda x: x[2], reverse=True)
 
     total_items = len(combined)
     total_pages = math.ceil(total_items / per_page)

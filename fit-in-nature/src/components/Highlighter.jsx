@@ -49,7 +49,11 @@ export default function Highlighter({
       const end = start + m[0].length;
 
       if (start > lastIndex) parts.push(text.slice(lastIndex, start));
-      parts.push(<mark key={start}>{text.slice(start, end)}</mark>);
+      parts.push(
+        <mark key={start} style={{ padding: 0, borderRadius: 0 }}>
+          {text.slice(start, end)}
+        </mark>
+      );
       lastIndex = end;
     }
 
