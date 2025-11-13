@@ -150,7 +150,7 @@ FitInNature is a website created to spread awareness and promote accessibility t
 
 - **GitLab** – Source control, collaboration, and CI/CD pipelines
 - **React** – Frontend framework for building interactive UI
-- **REST APIs** – Data integration from external sources (Geoapify, Eventbrite, etc.)
+- **REST APIs** – Data integration from external sources
 - **Bootstrap** – Styling and responsive layout for a clean design
 - **Docker** – Container applications used on the frontend/backend
 - **Web Framework:**

@@ -118,7 +118,7 @@ FitInNature helps low-income individuals seeking affordable, healthy ways to rec
 
 * **GitLab** – Source control, collaboration, and CI/CD pipelines  
 * **React** – Frontend framework for building interactive UI  
-* **REST APIs** – Data integration from external sources (Geoapify, Eventbrite, etc.)  
+* **REST APIs** – Data integration from external sources
 * **Bootstrap** – Styling and responsive layout for a clean design
 
 ### **4.2: Hosting:**
