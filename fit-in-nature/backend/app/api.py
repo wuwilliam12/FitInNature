@@ -66,18 +66,14 @@ SEARCHABLE_COLUMNS = {
 # pylint: disable=too-many-locals
 def get_search_score(model, search):
     cols = SEARCHABLE_COLUMNS.get(model, [])
-    phrase_pattern = f"%{search}%"
     terms = list(re.split("\\s+", search))
 
     phrase_matches_per_col = []
     term_matches_per_col = [[] for _ in terms]
     score = 0
 
-    def col_like(col, pattern):
-        return func.lower(col).like(pattern)
-
     for idx, col in enumerate(cols):
-        phrase_match = col_like(col, phrase_pattern)
+        phrase_match = func.lower(col).like(f"%{search}%")
         phrase_matches_per_col += [phrase_match]
         score += case(
             (phrase_match, 100 * (len(cols) - idx)),
@@ -85,8 +81,7 @@ def get_search_score(model, search):
         )
 
         for term_idx, term in enumerate(terms):
-            p = f"%{term}%"
-            term_match = col_like(col, p)
+            term_match = func.lower(col).like(f"%{term}%")
             term_matches_per_col[term_idx] += [term_match]
             score += case(
                 (term_match, 10 * (len(cols) - idx)),
@@ -385,6 +380,7 @@ def filter_and_sort(model):
         q = q.filter(func.lower(GreenSpace.designation).in_(designations))
 
     search = (request.args.get("search") or "").strip().lower()
+    print("DEBUG search params:", request.args.get("search"), request.args.get("q"))
     if search:
         filters, score = get_search_score(model, search)
         if filters:
