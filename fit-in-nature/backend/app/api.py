@@ -390,6 +390,7 @@ def filter_and_sort(model):
         if filters:
             q = q.filter(or_(*filters))
         q = q.order_by(score.desc())
+        return q
 
     col = model.name
     nulls_last = None
