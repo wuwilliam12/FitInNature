@@ -18,6 +18,9 @@ function NavigationLinksScrollable() {
       <Link className="navigation__link" to="/models/activities_events">
         Activities/Events
       </Link>
+      <Link className="navigation__link" to="/visualizations">
+        Developer Visualizations
+      </Link>
     </div>
   );
 }

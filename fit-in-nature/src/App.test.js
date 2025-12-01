@@ -1,12 +1,12 @@
-import { render, screen } from "@testing-library/react";
-import App from "./App";
+import { render, screen } from '@testing-library/react';
+import App from './App';
 
-test("renders navigation bar", () => {
+test('renders navigation bar', () => {
   render(<App />);
   expect(screen.getByText(/Login/i)).toBeInTheDocument();
 });
 
-test("renders footer text", () => {
+test('renders footer text', () => {
   render(<App />);
-  expect(screen.getByText(/©/i)).toBeInTheDocument(); 
+  expect(screen.getByText(/©/i)).toBeInTheDocument();
 });
