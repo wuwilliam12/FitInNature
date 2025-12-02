@@ -46,6 +46,11 @@
     ]
   },
   "proxy": "https://cs373-backend.fitinnature.me",
+  "jest": {
+    "transformIgnorePatterns": [
+      "node_modules/(?!(d3|d3-.*|internmap|delaunator|robust-predicates)/)"
+    ]
+  },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
