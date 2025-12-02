@@ -12,7 +12,7 @@ import Splash from './pages/Splash';
 import About from './pages/About';
 import SearchPage from './pages/SearchPage';
 import DeveloperVisualizations from './pages/DeveloperVisualizations';
-
+import Visualizations from './pages/Visualizations';
 import Visitor_Centers from './pages/visitor_centers/Visitor_Centers';
 import Visitor_Center_Instance from './pages/visitor_centers/instances/Visitor_Center_Instance';
 import Green_Spaces from './pages/green_spaces/Green_Spaces';
@@ -157,7 +157,11 @@ function App() {
                     <Routes>
                       <Route path="/" element={<Splash />} />
                       <Route path="/about" element={<About />} />
-                      <Route path="/visualizations" element={<DeveloperVisualizations />} />
+                      <Route
+                        path="/developer_visualizations"
+                        element={<DeveloperVisualizations />}
+                      />
+                      <Route path="/visualizations" element={<Visualizations />} />
                       <Route path="/search" element={<SearchPage />} />
 
                       <Route path="/models/visitor_centers" element={<Visitor_Centers />} />

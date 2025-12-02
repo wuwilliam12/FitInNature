@@ -19,6 +19,9 @@ function NavigationLinksScrollable() {
         Activities/Events
       </Link>
       <Link className="navigation__link" to="/visualizations">
+        Our Visualizations
+      </Link>
+      <Link className="navigation__link" to="/developer_visualizations">
         Developer Visualizations
       </Link>
     </div>
