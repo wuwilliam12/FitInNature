@@ -124,8 +124,8 @@ Responsibilities:
 ### Git Info
 
 - GitLab URL: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05
-- Git SHA: ...
-- GitLab Pipelines: ...
+- Git SHA: 496a3d80a7fe041f93591fea9388c75c51677758
+- GitLab Pipelines: https://gitlab.com/noga.rosenberg007/cs373-fall-2025-55085_05/-/pipelines/2192753329 
 
 ### Other
 
