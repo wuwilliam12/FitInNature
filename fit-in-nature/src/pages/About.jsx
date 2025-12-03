@@ -144,6 +144,20 @@ function About() {
           historical monuments all across the US, along with the visitor resources and
           events/activities each has to offer.
         </p>
+        <br />
+        <p>
+          <strong>Underserved Community: </strong> Nature-deprived communities are those typically
+          living in areas characterized with limited access to natural environments. Despite all the
+          mental, social, emotional, and physical benefits of nature, most American adults spend
+          less than an hour a day outside. Furthermore, individuals of certain demographics (such as
+          female, low-income, and non-white individuals) are significantly less likely to have
+          nature access.
+        </p>
+        <p>
+          <strong>Our Mission: </strong> FitInNature compiles information about the National Parks
+          Service’s green spaces, visitor centers, and activities/events in order to make searching
+          for nearby natural locations and things to do in them simple for the user.
+        </p>
 
         {/* Data Sources */}
         <div className="mt-5">

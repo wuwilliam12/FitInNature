@@ -1,4 +1,4 @@
-# **Project #4: IDB3: Technical Report**
+# **Project #5: IDB4: Technical Report**
 
 ## **Section 1: General Info and Purpose/Motivation**
 
@@ -60,30 +60,30 @@ FitInNature is a website created to spread awareness and promote accessibility t
 
 ## **Section 2: User Stories**
 
-### **2.2: User Story 11**
+### **2.2: User Story 16**
 
-* **Story:** “As a visitor interested in National Park resources, I want to search for green spaces, visitor centers, or activities/events by name, so that I can quickly find a specific location or event I already know about.”
-* **Implementation:** We added search functionality using name criteria on all pages. This is an option on the individual model pages and the general search page. Also, a bookmarking system allows users to keep track of events. (Estimated: 1 hr, Actual: 1 hr)
+- **Story:** “Visitor Center Amenities Distribution Visual is a bit hard to read for the playground and other amenities towards the bottom right. I was wondering if it is possible to display this better?”
+- **Implementation:** Added a tooltip and a filter on cells that were too small. Now hovering over small cells makes a tooltip pop up with its information. (Estimated: 1 hr, Actual: 1 hr)
 
-### **2.3: User Story 12**
+### **2.3: User Story 17**
 
-* **Story:** “As a user trying to plan a trip near me, I want to filter green spaces, visitor centers, and events by my ZIP code, so that I can see only the options that are close to where I live or where I am traveling.”
-* **Implementation:** For the individual model pages, we added a filter input box where you can input your ZIP code. Inputting your ZIP code into the filter section on the individual pages makes a distance stat pop up on the instance cards, allowing users to quickly see how far specific instances are from them. (Estimated: 1 hr, Actual: 2 hr)
+- **Story:** “For the Candidate Funding by Party visual, it says the republican party has contributed 131 dollars, I was wondering if this is meant to be 131 million since the bar is larger. I would like to see these statistics displayed correctly\!”
+- **Implementation:** Fixed the margins that were causing the label to get chopped off. (Estimated: 1 hr, Actual: 1 hr)
 
-### **2.4: User Story 13**
+### **2.4: User Story 18**
 
-* **Story:** “As a user evaluating possible places to visit, I want to sort all spaces, centers, and events by distance from my location, so that I can choose the most convenient options.”
-* **Implementation:** In the sort section, we have an option for users to sort activities and events by proximity. This makes all of the closest options appear at the front to make it easier for users to find close spaces, centers, and events. (Estimated: 5 hr, Actual: 4 hr)
+- **Story:** “I would like to see a pie chart that displays Events by their type.”
+- **Implementation:** Added a pie chart using D3 that shows the event type distribution. (Estimated: 1 hr, Actual: 1 hr)
 
-### **2.5: User Story 14**
+### **2.5: User Story 19**
 
-* **Story:** “As a budget-conscious user, I want to filter events by cost (e.g., free activities only), so that I can find experiences that fit within my financial limitations.”
-* **Implementation:** In the advanced filters dropdown menu, there is the option to filter out paid activities for users with financial limitations. Also, you can select specific types of events like volunteer events that will likely be more cost-friendly. (Estimated: 1 hr, Actual: 1 hr)
+- **Story:** “I would like to see your developers' visuals as well.”
+- **Implementation:** Added developer visuals page using D3. We implemented a bar graph, a pie chart, and a scatter plot chart with a summary at the bottom. (Estimated: 3 hr, Actual: 5 hr)
 
-### **2.6: User Story 15**
+### **2.6: User Story 20**
 
-* **Story:** “As a user with specific needs (e.g., restrooms, accessibility, water, parking), I want to filter visitor centers by available amenities so that I can find locations that support my requirements.”
-* **Implementation:** The amenities filter is listed in the visitor center filter dropdown menu, and all of the filterable amenities are listed in a checklist to make it easy for users to filter. There is also a filter summary that makes it easy to see what the search query is looking for (amenities especially). (Estimated: 4 hr, Actual: 3 hr)
+- **Story:** “Is there a way we can view a little bit more about the community you are trying to help? Maybe some more details on the about page.”
+- **Implementation:** Added a section in our about page that includes information about the underserved community and our mission for helping that community. (Estimated: 0.5 hr, Actual: 0.5 hr)
 
 ---
 
@@ -94,6 +94,7 @@ FitInNature is a website created to spread awareness and promote accessibility t
 **Estimated number of instances:** About 200 instances
 
 **Attributes:**
+
 - Name
 - State
 - Location
@@ -101,6 +102,7 @@ FitInNature is a website created to spread awareness and promote accessibility t
 - Amenities
 
 **Attribute Connection:**
+
 - Green Spaces: Visitor Centers associated with those specific Green Spaces
 - Activities/Events: Visitor Centers associated with the Green Spaces where those specific Activities/Events are being held
 
@@ -111,6 +113,7 @@ FitInNature is a website created to spread awareness and promote accessibility t
 **Estimated number of instances:** About 400 instances
 
 **Attributes:**
+
 - Name
 - State
 - Location
@@ -119,6 +122,7 @@ FitInNature is a website created to spread awareness and promote accessibility t
 - Entrance fees
 
 **Attribute Connection:**
+
 - Visitor Centers: Green Spaces that are associated with those specific Visitor Centers
 - Activities/Events: Green Spaces where specific Activities/Events take place
 
@@ -129,6 +133,7 @@ FitInNature is a website created to spread awareness and promote accessibility t
 **Estimated number of instances:** About 1000 instances
 
 **Attributes:**
+
 - Name
 - Location
 - Time
@@ -137,6 +142,7 @@ FitInNature is a website created to spread awareness and promote accessibility t
 - Cost
 
 **Attribute Connection:**
+
 - Visitor Centers: Activities/Events held in specific Green Spaces that are associated with those specific Visitor Centers
 - Green Spaces: Activities/Events that take place in specific Green Spaces
 

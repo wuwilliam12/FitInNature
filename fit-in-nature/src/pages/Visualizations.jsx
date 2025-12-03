@@ -189,6 +189,17 @@ function Visualizations() {
 
     const g = svg.append('g').attr('transform', `translate(10,${titleHeight})`);
 
+    const tooltip = d3
+      .select(wordCloudRef.current)
+      .append('div')
+      .style('position', 'absolute')
+      .style('padding', '6px 10px')
+      .style('background', '#000')
+      .style('color', '#fff')
+      .style('border-radius', '4px')
+      .style('pointer-events', 'none')
+      .style('opacity', 0);
+
     const cell = g
       .selectAll('g')
       .data(root.leaves())
@@ -202,10 +213,20 @@ function Visualizations() {
       .attr('fill', (d) => color(d.value))
       .attr('stroke', '#fff')
       .attr('stroke-width', 2)
-      .attr('rx', 4);
+      .attr('rx', 4)
+
+      .on('mouseover', (event, d) => {
+        tooltip.style('opacity', 1).html(`<strong>${d.data.name}</strong>: ${d.value}`);
+      })
+      .on('mousemove', (event) => {
+        const [x, y] = d3.pointer(event, wordCloudRef.current);
+        tooltip.style('left', `${x + 10}px`).style('top', `${y + 10}px`);
+      })
+      .on('mouseout', () => tooltip.style('opacity', 0));
 
     cell
       .append('text')
+      .attr('display', (d) => (d.x1 - d.x0 < 60 || d.y1 - d.y0 < 40 ? 'none' : 'block'))
       .attr('x', (d) => {
         const cellWidth = d.x1 - d.x0;
         return cellWidth < 70 ? cellWidth / 2 : 5;
