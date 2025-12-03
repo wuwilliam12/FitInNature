@@ -69,9 +69,10 @@ function DeveloperVisualizations() {
       partyShort: shortenParty(party),
       funding,
     })).sort((a, b) => b.funding - a.funding);
+    console.log(data);
 
     // Chart dimensions
-    const margin = { top: 40, right: 30, bottom: 60, left: 120 };
+    const margin = { top: 40, right: 80, bottom: 60, left: 80 };
     const width = 500 - margin.left - margin.right;
     const height = 350 - margin.top - margin.bottom;
 
@@ -395,6 +396,7 @@ function DeveloperVisualizations() {
       .attr('opacity', 0.75)
       .on('mouseover', function (event, d) {
         d3.select(this).attr('opacity', 1).attr('stroke-width', 2).attr('r', 10);
+        const [x, y] = d3.pointer(event, scatterChartRef.current); // << key fix
         const formatNum = d3.format(',');
         tooltip
           .style('opacity', 1)
@@ -403,8 +405,8 @@ function DeveloperVisualizations() {
               `Population: ${formatNum(d.county_population)}<br/>` +
               `Spanish Speaking: ${d.spanish_pct}%`
           )
-          .style('left', event.pageX + 15 + 'px')
-          .style('top', event.pageY - 10 + 'px');
+          .style('left', `${x + 15}px`)
+          .style('top', `${y - 10}px`);
       })
       .on('mouseout', function () {
         d3.select(this).attr('opacity', 0.75).attr('stroke-width', 1).attr('r', 7);
