@@ -146,17 +146,17 @@ function About() {
         </p>
         <br />
         <p>
-          <strong>Nature-Deprived Communities: </strong> Those typically living in areas
-          characterized with limited access to natural environments. Despite all the mental, social,
-          emotional, and physical benefits of nature, most American adults spend less than an 1
-          outside daily. Furthermore, individuals of certain demographics (such as female,
-          low-income, and non-white individuals) are significantly less likely to have nature
-          access.
+          <strong>Underserved Community: </strong> Nature-deprived communities are those typically
+          living in areas characterized with limited access to natural environments. Despite all the
+          mental, social, emotional, and physical benefits of nature, most American adults spend
+          less than an hour a day outside. Furthermore, individuals of certain demographics (such as
+          female, low-income, and non-white individuals) are significantly less likely to have
+          nature access.
         </p>
         <p>
-          <strong>Our Mission: </strong> Compile information about the National Parks Service’s
-          green spaces, visitor centers, and activities/events in order to make searching for nearby
-          natural locations and things to do in them simple for the user.
+          <strong>Our Mission: </strong> FitInNature compiles information about the National Parks
+          Service’s green spaces, visitor centers, and activities/events in order to make searching
+          for nearby natural locations and things to do in them simple for the user.
         </p>
 
         {/* Data Sources */}
