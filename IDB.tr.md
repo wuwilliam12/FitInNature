@@ -194,3 +194,7 @@ We implemented the database using SQLAlchemy ORM. To implement the tables that r
 ### **5.4: User Functionality**
 
 Since this is a small project with a limited scope, we chose the least resource-intensive method of implementing users. We decided to use JWT tokens for logging/authentication since it was the easiest to implement (very little overhead), and security was not a major issue (all we store is a username/password combo - no sensitive information). Session-based login was a bit overkill, and we didn’t want to stress server resources since they are limited. We tied user authentication to protect certain areas like reviews, bookmarking, and submitting user-created events.
+
+### **5.5: Data Visualization**
+
+We implemented data visualizations using D3.js to create three distinct charts for our developer visualizations page. Initially, we attempted to use a word cloud for displaying visitor center amenities frequency, but encountered significant challenges with the d3-cloud library. The library frequently failed to place high-frequency words like "Restroom" (123 occurrences) due to size and dynamic constraints, and even with troubleshoot, it kept missing important data from being presented. To fix this, we pivoted to implementing a treemap visualization. The treemap proved far more effective, accurately representing all amenities through proportionally-sized rectangles with a color gradient indicating frequency. We tuned the layout to handle small cells by implementing dynamic font sizing, text wrapping, and a visible color scale.
