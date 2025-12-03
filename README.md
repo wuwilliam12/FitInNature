@@ -46,6 +46,13 @@ Responsibilities:
 - Ensuring all team members are on track
 - Coordinating communication between team members
 
+### Phase 4: Project Leader
+Name: Asrith Sreeram<br>
+Responsibilities:
+- Tracking tasks and user stories
+- Spearheading presentation and demonstration tasks
+- Coordinating communication/scheduling times between team members
+
 
 ### Phase 1: Estimated/Actual Times
 - Meghana Chinta
@@ -108,6 +115,28 @@ Responsibilities:
 - User Stories
     - Estimated completion time: 2 hours
     - Actual completion time: 3 hours
+
+
+### Phase 4: Estimated/Actual Times
+- Meghana Chinta
+    - Estimated completion time: 8 hours
+    - Actual completion time: 8 hours
+- Aarish Rajwani
+    - Estimated completion time: 7 hours
+    - Actual completion time: 7 hours
+- Noga Rosenberg
+    - Estimated completion time: 15 hours
+    - Actual completion time: 14 hours
+- Asrith Sreeram
+    - Estimated completion time: 10 hours
+    - Actual completion time: 9 hours
+- William R. Wu
+    - Estimated completion time: 12 hours
+    - Actual completion time: 10 hours
+- User Stories
+    - Estimated completion time: 2 hours
+    - Actual completion time: 3 hours
+
 
 
 ### Git Info
