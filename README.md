@@ -52,6 +52,7 @@ Responsibilities:
 ### Phase 4: Project Leader
 Name: Asrith Sreeram<br>
 Responsibilities:
+
 - Tracking tasks and user stories
 - Spearheading presentation and demonstration tasks
 - Coordinating communication/scheduling times between team members
