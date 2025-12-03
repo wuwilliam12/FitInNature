@@ -56,15 +56,6 @@ Responsibilities:
 - Spearheading presentation and demonstration tasks
 - Coordinating communication/scheduling times between team members
 
-### Phase 4: Project Leader
-
-Name: ...<br>
-Responsibilities:
-
-- ...
-- ...
-- ...
-
 ### Phase 1: Estimated/Actual Times
 
 - Meghana Chinta
